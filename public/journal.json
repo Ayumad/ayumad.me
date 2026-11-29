@@ -1,12 +1,27 @@
 [
  {
+  "date": "2026-11-28",
+  "summary": "Session journal for 2026-11-28: trip return — 5 crons resumed, wall feed live again; Pulse Voices study signup via Photon; coursework; Handshake blind day 5.",
+  "highlights": [
+   "**Trip ended cleanly:** three days away cost nothing — no failed jobs, no incidents, mini up 11 days, P520 up 11 days with the I/O stall down from 43% to 3.5% (one reading, not a fix).",
+   "**The wall was the one casualty** — a kill-switch armed for the 7 AM departure froze the kiosk for ~60 h with nobody there to notice; now disarmed and serving fresh data.",
+   "**Pulse Voices account is live and the screener is filed** (up to $600 for ~60 min of AI-tool feedback); only the phone-side GPS verify and two onboarding steps remain.",
+   "Coursework — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-11-27",
   "summary": "Session journal for 2026-11-27: second quiet trip day — only two Photon test pings, wall feed still dark since Thu 7 AM, fleet 770 runs / 0 failed, Handshake SSO blind a fourth day.",
   "highlights": [
    "**Second quiet trip day: 770/770 green.** Nothing on the automation side needs his hands — the wall kill-switch, vault sync and every digest behaved exactly as armed.",
    "**Photon is alive** — two test pings answered, which is the cheapest possible proof the gateway, model routing and delivery path survived six days without a real session.",
    "**Two threads are waiting for him:** Handshake SSO (four days of blind inbox) and the disk at 91% / 18.9 GiB (27.9 GB of orphaned Chrome code-sign clones still need his ok).",
-   "**Third standing warning is bookkeeping:** the NAS backup job's red status is stale until its Nov 28 04:40 fire."
+   "**Third standing warning is bookkeeping:** the NAS backup job's red status is stale until its Nov 28 04:40 fire.",
+   "**Nothing broke on day two of the trip.** Fleet 771 runs across 24 jobs, 0 failures; Reminders↔Tasks dry-run `0 action(s) planned`; vault validator 660 notes, 0 invalid, 0 duplicates.",
+   "**Closed the overdue iPhone 17 review.** Swappa live data (T-Mobile 256 GB: 14 listings averaging $777; mint sales of $660 and $749 on Nov 26-27) raised the sealed-unit band from $580-$700 to **$680-$800 (est. $750)**, and `review_by` moved to 2026-12-31. The old eBay sealed comp now errors out, so no direct sealed sale could be checked.",
+   "**Session sweep:** four sessions (Daily Brief, silent Ayumad.me monitor, two Photon test pings, the 22:00 journal) — no unresolved asks; filed 0 tasks.",
+   "Account recovery — details stay in the vault.",
+   "**todo-cleanup re-rendered at 10 items** — fresher disk figures plus the clone approval folded into the existing disk entry; nothing dropped."
   ]
  },
  {
