@@ -152,6 +152,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             count: n(hl.backups.count),
             newest_age_h: n(hl.backups.newest_age_h),
             schedule: hl.backups.schedule ?? null,
+            destination: hl.backups.destination ?? null,
             offsite: hl.backups.offsite ?? null,
           }
         : null,
