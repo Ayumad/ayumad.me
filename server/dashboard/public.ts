@@ -201,8 +201,21 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
     },
     brain: publicBrain,
     recent: [],
-    fleet: [],
-    journal: [],
+    // Peer hostnames stay private; the roster is anonymised the same way guests
+    // are (vm-01, lxc-01) so the tailnet panel can still show an online ratio
+    // instead of rendering an empty "0 / —".
+    fleet: Array.isArray(v1.fleet)
+      ? v1.fleet.map((p: any, i: number) => ({
+          name: `node-${String(i + 1).padStart(2, "0")}`,
+          os: p?.os ?? null,
+          online: p?.online === true,
+          self: p?.self === true,
+        }))
+      : [],
+    // Dates only — the summary text is vault content and stays private.
+    journal: Array.isArray(v1.journal)
+      ? v1.journal.map((e: any) => ({ date: e?.date ?? null, summary: "" }))
+      : [],
     now: {
       active_projects: n(now.active_projects),
       planned_projects: n(now.planned_projects),
