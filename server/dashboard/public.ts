@@ -127,6 +127,15 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       datasets: [],
       snapshots: n(hl.snapshots),
       scrub_timers: n(hl.scrub_timers),
+      smart: Array.isArray(hl.smart)
+        ? hl.smart.map((d: any) => ({
+            device: d?.device ?? null,
+            pool: d?.pool ?? null,
+            health: d?.health ?? null,
+            temp_c: n(d?.temp_c),
+            hours: n(d?.hours),
+          }))
+        : [],
       backups: hl.backups
         ? {
             count: n(hl.backups.count),
