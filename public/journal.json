@@ -1,5 +1,15 @@
 [
  {
+  "date": "2026-11-29",
+  "summary": "Session journal for 2026-11-29: status page FAULT→OK/0 alerts, 670 GB tank reclaim + offsite backup cron; T3 Code router live; Hermes 0.23.5; vault RAG retuned; paid-study admin",
+  "highlights": [
+   "**The status page went FAULT/6 → OK/0 in one afternoon**, and most of it was real work: 55/55 containers, 7 SMART drives wired, fleet and journal panels restored (anonymised), Pi-hole and GPU cells live — plus 670 GB back on `tank` and the first genuine off-machine copy of `tank/photos` + `tank/MM`.",
+   "**Hermes now offloads code.** T3 Code is the default executor for project work behind a quota-aware router, and the 5-minute watcher delivered its first real alerts that evening. The late Codex thread on the same day retuned the vault RAG — a cross-encoder rerank took the held-out set from 0.750 to 0.958 recall@5 and proved the 3060 doesn't help retrieval, so search stays CPU-only on the mini.",
+   "**The updater was the hidden bug:** a network blip in `hermes update --check` was read as \"nothing to do\", so v0.23.5 sat uninstalled since Nov 22. Retries fixed it; 0.23.5 landed tonight and retired the old venv.",
+   "Paid-study admin — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-11-28",
   "summary": "Session journal for 2026-11-28: trip return — 5 crons resumed, wall feed live again; paid-study admin; coursework; job application pipeline work",
   "highlights": [
