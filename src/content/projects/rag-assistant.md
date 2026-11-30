@@ -1,38 +1,48 @@
 ---
 title: Obsidian RAG Assistant
 slug: rag-assistant
-summary: A planned private retrieval assistant for asking grounded questions about an Obsidian vault.
+summary: Fully local hybrid retrieval over my Obsidian vault — indexed and measured, with the answer UI still to build.
 stage: in-progress
-status_note: Not deployed · architecture in progress
+status_note: Retrieval measured · serving UI not built
 year: 2026
-stack: Python, Ollama, ChromaDB, Embeddings, Obsidian
+stack: Python, sentence-transformers, BM25, FastAPI, FastMCP
 order: 4
 ---
 
 ## Problem
 
-The vault contains decisions, build logs, and project context that are useful only when they can be found. Keyword search is a good first tool, but it cannot always connect a current question to the right older note. A retrieval-augmented assistant could make those connections while keeping the source vault private.
+The vault holds decisions, build logs, and project context that are only useful when they can be found. Keyword search gets most of the way, but it misses a question phrased differently from the note that answers it. I wanted retrieval that connects the two while the vault never leaves the machine.
 
 ## Approach
 
-The project is being designed as a private, read-first system. A future pipeline would parse approved notes, create embeddings, retrieve relevant passages, and ask a local model to answer with source context. Ollama, ChromaDB, and an RTX 3060 are the current architectural reference points, not evidence that a public service exists.
+Everything runs offline. A local `all-MiniLM-L6-v2` model embeds the notes on CPU, a numpy matrix holds the vectors, and an in-memory BM25 index covers exact terms. A query scores both and fuses them with a single weight. No API keys and no network at query time.
 
 ## Architecture and workflow
 
-The intended flow is ingestion, chunking, embedding, vector retrieval, model serving, and a small end-user interface. Each stage needs a clear contract: which notes are eligible, how updates are detected, what metadata travels with a chunk, and how an answer cites its sources. Read-only retrieval comes before any write-back capability so an incorrect answer cannot silently alter the canonical vault.
+`ingest.py` walks the vault, splits each note on its headings into roughly 800-character chunks with 100 characters of overlap, embeds them, and writes the index to disk. `retrieve.py` exposes `search(query, k)`. Two front doors sit on top: a small FastAPI app (`GET /health`, `POST /search`) and an MCP server, so coding agents on the same machine can search the vault as a tool.
+
+The vault lives in iCloud, which had evicted every note to a placeholder. Reads failed with a resource-deadlock error until the ingester learned to request a download, retry once, and otherwise skip and count the file.
 
 ## Important decisions
 
-Privacy is the primary constraint. Credentials, personal datasets, account information, and private operational details should never become a default corpus. The system also needs an explicit distinction between a retrieved fact, a model inference, and an unanswered question. Those requirements make the project slower than a demo, but more useful as infrastructure.
+Retrieval is measured before anything generates an answer. A 40-question eval set is built from real notes, and a hit only counts when the retrieved chunk comes from the right note **and** contains the answer text. That keeps the score honest about whether the system found the fact rather than a related page.
 
 ## Current result
 
-Architecture and infrastructure work are underway. The vault has been migrated and its contracts are documented, but indexing, model serving, vector storage, and the end-user interface are **not deployed**. There is no public RAG endpoint, and this article does not imply one.
+| Metric | Hybrid (α = 0.5) | Dense only |
+| --- | --- | --- |
+| Notes → chunks | 623 → 6,790 | 623 → 6,790 |
+| recall@5 | **0.95** | 0.80 |
+| recall@10 | **1.00** | 0.90 |
+| MRR | **0.81** | 0.62 |
+| p50 latency | 8.7 ms | 9.2 ms |
+
+Caveats stay attached: the fusion weight was swept on the same 40 questions it is reported on (no held-out split), so the hybrid numbers are mildly optimistic, and latency is host-noisy. The answer-generation layer and an end-user interface are **not built**. There is no public endpoint.
 
 ## Lessons
 
-Retrieval quality starts with corpus boundaries and note ownership, not with a larger model. If the source set is noisy or stale, a fluent answer only hides the problem.
+Hybrid beat dense-only by a wide margin because the questions reuse the vault's own terms — BM25 alone scores the same on this set. A harder, paraphrased question set is the next honest test.
 
 ## Next steps
 
-The next milestones are a privacy-safe indexing prototype, evaluation fixtures, local model serving, vector-store wiring, and a minimal read-only interface. Each milestone will be validated separately before the next one is treated as complete.
+A held-out eval split, harder paraphrased questions, then a minimal read-only answer UI that cites the chunks it used.

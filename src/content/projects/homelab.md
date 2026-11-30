@@ -29,7 +29,7 @@ Separating experiments from the host is the key tradeoff. It adds a little manag
 
 ## Current result
 
-The P520, Proxmox foundation, ZFS pool, and GPU-passthrough VM are working. AI services, NAS refinement, and the broader service layer are still in progress. “Working” here means the infrastructure milestone is complete, not that every planned application has been deployed.
+The P520 runs Proxmox with a RAIDZ1 `tank` pool (≈14.5 TiB usable) and a single RTX 3060 that switches between media transcoding and local AI. On top sit 40+ self-hosted services — media, photos, documents, password manager, git, home automation — with Prometheus/Grafana and Uptime Kuma watching them and nightly backups to the pool. A restore drill brought a cold backup up in a scratch guest in 11 seconds. Open work: off-machine backups for the Mac mini, backup retention, and publishing media through the reverse proxy. The live state is on [/status](/status).
 
 ## Lessons
 

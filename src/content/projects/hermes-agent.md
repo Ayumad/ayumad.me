@@ -30,7 +30,7 @@ Hermes is intentionally private infrastructure. The public article describes the
 
 ## Current result
 
-Hermes is operational privately and actively changing. Briefs, memory, routing, Telegram/WebUI access, and scheduled workflows are the working center of gravity. There is no public hosted Hermes endpoint, and the site does not claim one.
+Hermes is operational privately and actively changing. Briefs, memory, routing, Telegram/WebUI access, and scheduled workflows are the working center of gravity. In late November it also became an MCP server for Claude Code, and the two harnesses now share a self-hosted memory layer, so a fact written in one session comes back in another. The cron fleet runs 45 jobs; the week of Nov 23 logged 3,863 runs with zero failures. There is no public hosted Hermes endpoint, and the site does not claim one.
 
 ## Lessons
 
