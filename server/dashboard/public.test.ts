@@ -105,7 +105,8 @@ describe("public dashboard projection", () => {
     expect(out.brain.nodes[0]).toEqual({ id: "n0", group: "projects", activity: "projects", degree: 4, size: 3.1 });
     expect(out.brain.top_hub).toBeUndefined();
     expect(out.recent).toEqual([]);
-    expect(out.fleet).toEqual([]);
+    // Fleet peers stay useful (online ratio, OS mix) but hostnames are replaced.
+    expect(out.fleet).toEqual([{ name: "node-01", os: "macOS", online: true, self: false }]);
     for (const secret of ["secret-host", "secret-vm", "secret-nas", "secret-container", "secret task", "secret quiz", "secret-peer", "secret birthday", "secret class", "secret week", "secret-cal", "10.0.0.9", "secret-model", "secret hub", "secret folder", "secret note", "secret recent note"]) {
       expect(text).not.toContain(secret);
     }
