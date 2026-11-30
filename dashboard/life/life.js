@@ -240,7 +240,7 @@
     const codex = data.codex ?? {};
     const cloudTasks = list(codex.tasks).filter((task) =>
       /running|in.?progress|queued|pending/i.test(String(task?.status ?? "")));
-    const latestCodex = [
+    const latestWork = [
       { items: cloudTasks, source: "Codex Cloud", cloud: true },
       { items: list(codex.recent), source: "Codex session" },
       { items: list(codex.remote), source: "Codex account" },
@@ -249,17 +249,20 @@
       const reportedAge = count(item?.age_min);
       const age = ageInSeconds(Date.parse(item?.updated_at), now)
         ?? (reportedAge === undefined || snapshotAge === null ? null : reportedAge * 60 + snapshotAge);
-      return { item, title, source, cloud, age };
+      const t3 = item?.source === "t3";
+      const running = t3 && item.status === "running" && age !== null && age <= 3600;
+      const score = running ? 106 : cloud ? 105 : age <= 3600 ? 94 : age <= 3 * 3600 ? 88 : 78;
+      return { item, title, source: t3 ? "T3 Code" : source, cloud, running, age, score };
     })).filter(({ title, age, cloud }) => title && (cloud || (age !== null && age <= 12 * 3600)))
-      .sort((a, b) => Number(b.cloud) - Number(a.cloud) || (a.age ?? Infinity) - (b.age ?? Infinity))[0];
-    if (latestCodex) {
-      const { item, title, source, cloud, age } = latestCodex;
+      .sort((a, b) => b.score - a.score || (a.age ?? Infinity) - (b.age ?? Infinity))[0];
+    if (latestWork) {
+      const { item, title, source, cloud, running, age, score } = latestWork;
       candidates.push({
-        hub: "projects", item, kicker: "Codex",
+        hub: "projects", item, kicker: item.source === "t3" ? "T3 Code" : "Codex",
         title: shorten(title, 44),
-        detail: [source, age === null ? "active" : ageText(age), cloud ? item.status : null].filter(Boolean).join(" · "),
+        detail: [source, age === null ? "active" : ageText(age), cloud || running ? item.status : null].filter(Boolean).join(" · "),
         tone: "cyan",
-        score: cloud ? 105 : age <= 3600 ? 94 : age <= 3 * 3600 ? 88 : 78,
+        score,
       });
     }
 

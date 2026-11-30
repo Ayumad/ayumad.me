@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,7 @@ from pathlib import Path
 
 
 FEED = Path.home() / ".hermes" / "state" / "dashboard_codex_desktop.json"
+T3_DATABASE = Path.home() / ".t3" / "userdata" / "statev2.sqlite"
 LIVE = FEED.with_name("dashboard_live.json")
 PUBLISHED = FEED.with_name("dashboard_codex_published.json")
 PUBLISHER = FEED.parent.parent / "scripts" / "dashboard_refresh.sh"
@@ -44,6 +46,41 @@ def read_desktop_thread():
         return None
 
 
+def read_t3_thread(database=T3_DATABASE):
+    """Read only the title and activity metadata of a recent top-level T3 thread."""
+    if not database.is_file():
+        return None
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=12)
+    with sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=2) as connection:
+        row = connection.execute(
+            """SELECT t.title, t.updated_at,
+                      COALESCE((SELECT r.status = 'running'
+                                FROM orchestration_v2_projection_runs r
+                                WHERE r.thread_id = t.thread_id
+                                ORDER BY r.ordinal DESC LIMIT 1), 0) AS running
+               FROM orchestration_v2_projection_threads t
+               WHERE t.archived_at IS NULL AND t.deleted_at IS NULL
+                 AND t.updated_at >= ?
+                 AND json_extract(t.payload_json, '$.lineage.parentThreadId') IS NULL
+                 AND trim(t.title) <> ''
+                 AND lower(trim(t.title)) NOT LIKE 'reply with exactly%'
+                 AND lower(trim(t.title)) NOT LIKE 'say exactly%'
+                 AND lower(trim(t.title)) NOT LIKE 'do nothing%'
+               ORDER BY running DESC, t.updated_at DESC, t.thread_id
+               LIMIT 1""",
+            (cutoff.isoformat(timespec="milliseconds").replace("+00:00", "Z"),),
+        ).fetchone()
+    if row is None:
+        return None
+    title, updated_at, running = row
+    return {
+        "title": " ".join(title.split())[:180],
+        "updated_at": updated_at,
+        "source": "t3",
+        "status": "running" if running else "session",
+    }
+
+
 def replace_json(path, item):
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as handle:
         temporary = Path(handle.name)
@@ -63,8 +100,10 @@ def publish_if_changed():
             return
         with LIVE.open(encoding="utf-8") as handle:
             snapshot = json.load(handle)
-        latest = next((item for item in snapshot.get("codex", {}).get("recent", []) if item.get("source") == "desktop"), None)
-        digest = hashlib.sha256(latest["title"].encode("utf-8")).hexdigest() if latest else None
+        recent = snapshot.get("codex", {}).get("recent", [])
+        focus = {item["source"]: [item["title"], item.get("status")]
+                 for item in recent if item.get("source") in {"desktop", "t3"}}
+        digest = hashlib.sha256(json.dumps(focus, sort_keys=True).encode("utf-8")).hexdigest() if focus else None
         state = json.loads(PUBLISHED.read_text()) if PUBLISHED.exists() else {}
         if state.get("digest") == digest:
             return
