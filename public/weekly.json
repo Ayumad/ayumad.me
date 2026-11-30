@@ -1,5 +1,72 @@
 [
  {
+  "date": "2026-11-29",
+  "weekStart": "2026-11-22",
+  "summary": "Weekly review for Nov 23–29, 2026: vault rebuilt for AI parsing, Claude Code + Honcho memory bridges live, clean 3-day trip, 26 GB free after a disk sweep.",
+  "sections": [
+   {
+    "heading": "This Week's Highlights",
+    "items": [
+     "**The vault became machine-parseable, not just human-readable.** A Claude Code pass rebuilt it around an entry contract: root `CLAUDE.md` imports `AGENTS.md`, a generated [[99 System/Vault Index|Vault Index]] joined the contract, `rag_scope` landed on 242 notes, 574 controlled values got unquoted without bumping `updated:`, and [[90 Operations/Hermes/TODO Master|TODO Master]], [[90 Operations/Hermes/Hermes Operations Queue|Hermes Operations Queue]], [[02 Projects/Homelab|Homelab]] and [[90 Operations/Hermes/Cron & Automations/Cron Jobs|Cron Jobs]] were split into current + `— History` siblings. iCloud answered with **302 conflict copies** on the first deploy — all byte-identical, all removed in `d6ad975`; rollback point is tag `pre-rebuild-2026-11-25`.",
+     "**The harnesses now talk to each other and share memory.** Hermes runs as an MCP server for Claude Code (16 tools, official `mcp-serve` plugin at user scope), Claude Code got a `hermes` bridge skill, and Hermes got a rewritten `claude-code` v3.0.0 handoff that keeps runs on the flat subscription — proven with a real delegated `git status` ($0.0077, `subtype: success`). Two days earlier, self-hosted **Honcho** went live on docker-vm (`[redacted]`: API 8810, MCP 8811, pgvector) and the round trip was proven the hard way: facts written by one client came back verbatim through a *separate* Codex session.",
+     "**Three trip days cost nothing.** Trip mode paused five chatty jobs on Nov 25, the wall kill-switch went dark at exactly 07:00 Thu, and the fleet held **771–787 runs/day with zero failures** through Nov 26–28. Resume at 7:11 PM Nov 28 brought every job back within seconds, and the NAS backup cleared its stale red at 04:45 the same morning — nothing is failing fleet-wide.",
+     "**Sunday's sweep bought 5 GB and moved the backups off-machine.** Regenerable caches (playwright, pnpm, Spotify, Codex, Homebrew, Google, electron, ollama) took the mini from 21 → **26 GB free, 90% → 87%**; 1.98 GB of old encrypted Hermes recovery bundles were rsync'd to `/tank/backups/hermes-mac` and **byte-verified** (59 files, 1,981,504,043 B both sides). Two \"problems\" shrank on inspection: immich exited `143/0` at the same second on Nov 21 — a deliberate `compose down`, not a crash — and the dead `[redacted]` dashboard root is cosmetic.",
+     "Job application pipeline work — details stay in the vault."
+    ]
+   },
+   {
+    "heading": "Project Progress",
+    "items": [
+     "**[[02 Projects/Vault|Vault]]** — 661 active notes, validator clean (0 invalid, 0 duplicate, 0 unresolved, 0 ambiguous). 304 auto-sync commits this week. The iCloud hazard is unchanged and now demonstrated twice in eight days: the gitdir lives in `~/vault-git` while the worktree sits inside iCloud.",
+     "**Hermes / automation** — 45 enabled jobs across 11 stores, **3,863 runs, 3,856 completed, 5 missed (trip catch-ups), 0 failed**, 0 open incidents. Daily Brief produced its **seventh consecutive real brief** (6.5–7.0 KB) after the 19-day silence ended Nov 23. Maintenance report: 0 alerts, 2 warnings (two deliberate pauses, ten private network hosts offline).",
+     "**[[02 Projects/Homelab|Homelab]] / P520** — up 12d 2h, load ~0.9, root 10%. `tank` at 85% with **1.94 TB usable free**, five drives all SMART-passed, scrub clean (last Nov 12, next Dec 1), 327 snapshots. docker-vm runs 50 of 55 containers (immich off on purpose, `kamiyomu` exited two weeks ago); kiosk-vm is serving 200 again. Still wrong: `gpu-mode` doesn't know kiosk-vm 203 owns the 3060.",
+     "**[[02 Projects/Personal Website|Personal Website]]** — 28 commits, all automated (nightly journal feed + protected snapshots); deploy hash **D1gabkoq unchanged since Nov 21**, so no build shipped this week. `[redacted]` HTML root returns 503 because commit `45f7024` moved that page behind site auth — JSON endpoint fine.",
+     "Coursework — details stay in the vault.",
+     "**[[03 Areas/Technology/Loadout/Products/LG 38WN95C-W|LG 38WN95C-W]] / [[03 Areas/Technology/Loadout/Products/Samsung Odyssey OLED G8 (G80SD)|G80SD]]** — provenance filled in: the LG was **$1,599** at launch, shown at CES Jan 2020, on sale June 2020; the G80SD launched **June 4, 2024 at $1,299.99**. The LG's actual refresh rate (144 vs a launch claim of 170) is still unconfirmed.",
+     "Paid-study admin — details stay in the vault.",
+     "**Articles** — no movement: three open (CRT journey, AI as a Computer, Sunshine writeup)."
+    ]
+   },
+   {
+    "heading": "Blockers & Issues",
+    "items": [
+     "**The Hermes desktop app can no longer answer approvals — this is the keystone blocker.** Two commands today came back \"the attached client predates server→client requests (update the Hermes app)\" and every destructive op stopped there. Everything queued behind it: 30 GB of orphaned Chrome code-sign clones, 551 GB of `tank/backups` weekly snapshots, and the 1.9 GB of local bundles now that their NAS copy is verified.",
+     "**Disk is better, not fixed:** 87% used / 26 GB free. The next chunk is `~/Library/Caches/CloudKit` at 11 GB — safe in principle, but it forces an iCloud metadata re-sync and won't be touched without an explicit ok.",
+     "**The mini has no Time Machine destination.** `tank/timemachine` still holds 671 GB of old backups, but only `Ayumacpro.sparsebundle` — the Mac mini has never backed up there. That's the only off-machine protection for this machine and it is off.",
+     "**`tank/backups` weekly retention costs half a terabyte.** Not a sanoid bug — his own policy (`daily=2, weekly=1`); a weekly snapshot of a dataset that rewrites wholesale is 551 GB. Setting `weekly = 0` reclaims it.",
+     "Job application pipeline work — details stay in the vault.",
+     "Account recovery — details stay in the vault.",
+     "**SER8 (`omarchy`, [redacted]) is offline 12 days** against its always-on role; nothing reachable remotely, it needs physical power.",
+     "**`knowledge-sync` LaunchAgent is unloaded but still broken at the root.** npm dies with `errno -11` reading `package.json` inside the iCloud-evicted `Documents - Ayumacmini/GitHub/ayumad.github.io`; bootout cleared `spawn failed`, re-bootstrap is refused inside the gateway, and it returns at next login. Site content export has been stale 19 days.",
+     "**Vault's iCloud migration is still unapproved.** Optimize Mac Storage is on and Full Disk Access is still missing; 302 conflict copies was the second incident, not a one-off."
+    ]
+   },
+   {
+    "heading": "Next Week's Focus",
+    "items": [
+     "Coursework — details stay in the vault.",
+     "2. **Update the Hermes desktop app first thing.** It is the single unlock for the three destructive cleanups already measured and waiting (Chrome clones, `tank/backups` weekly, local recovery bundles).",
+     "3. **Re-add Time Machine** — System Settings → General → Time Machine → Add Backup Disk → `[redacted]` → `timemachine` (root + NAS password, GUI only).",
+     "Coursework — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault.",
+     "6. **Keep the cadence:** ACM Officer Meeting Mon 7:30 PM · Agentic Coding Series Workshop Wed 1:00 PM · EchoSphere Sprint W12 wrap Mon Nov 30."
+    ]
+   },
+   {
+    "heading": "Miscellaneous",
+    "items": [
+     "**Throughput:** 2,800 messages across 40 sessions. Interactive work was five desktop sessions (473 messages), the long-lived Photon thread (660), and one foreman CLI run (84). Nov 26–27 had only Photon test pings — correct shape for travel days.",
+     "**Cron fleet:** 3,863 runs over 11 stores, 0 failures. Busiest: Dashboard Live Refresh (981), Reminders ↔ Tasks (600), Vault auto-sync (600), Crosswalk poll (366), Google Token Watch (310).",
+     "Coursework — details stay in the vault.",
+     "**Codex:** three rollouts (Nov 23, Nov 24, Nov 29), all short — the Nov 24 one is the Honcho cross-harness read-back proof.",
+     "**Agent board drift:** the crosswalk `to/hermes` mirror carries 10 tasks all 21–27 days old, and the recurring Muse sweeps have missed 21–27 runs in a row. It is generating noise, not work — worth either arming Muse properly or retiring the mirror.",
+     "**Small wins worth recording:** `vault_git_sync.sh`'s mid-operation guard now resolves the gitdir pointer and refuses mass conflict-copy additions (tested four ways); a PATH audit across 159 scripts found and fixed the two real bare-binary calls (`hermes_update_apply.sh`, `hermes_update_worker.sh`); the iPhone 17 review closed with a Swappa-backed band of $680–800 (est. $750) and `review_by` moved to 2026-12-31.",
+     "**Media:** Goodreads and MyAnimeList status notes keep regenerating daily; Estate Sale Watch came back with a Hayward electronics sale and a Sunnyvale vinyl sale."
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-11-22",
   "weekStart": "2026-11-15",
   "summary": "Weekly review for Nov 16–22, 2026: nightly AI VM on the P520, Obsidian RAG live, dashboard v2 shipped, Spring 2027 registered, NAS storage bug fixed.",
@@ -59,7 +126,7 @@
      "**GitHub:** ~113 commits to `ayumad.me`, 274 auto-sync commits in `Ayumad/ayumad.vault`, and **no PRs or issues opened anywhere** — every owned repo still sits at zero open issues.",
      "**Codex:** 14 sessions, concentrated on Nov 18 (full Hermes audit + website audit + the Rex terminal migration) and Nov 19 (the \"Sol\" dashboard pass that became the constellation redesign).",
      "**Gear verdicts:** RS50 rig at $400 vs ≈$1,350 new · Canyon's RX 6600 is a 1080p card, so the ultrawide needs a 9070/5070-class swap before ACC or VR · Flow Z13 → CachyOS with Windows kept · LG 38WN95C-W beats the Quest 3 on pixels-per-degree (46–61 vs ~20–25 PPD) for sim racing.",
-     "**Reading/media:** Goodreads and MyAnimeList status notes regenerate daily; the vesting-date sweep labelled 90 research-incentive emails (`Unclaimed` 7 / `Claimed` 56 / `Expired` 27), of which the $200 Probe code is the only live one.",
+     "Paid-study admin — details stay in the vault.",
      "**Small wins worth recording:** the constellation wall un-stuck itself (kiosk had held a retired page since 03:42; `life.js` now polls its own ETag), `CLAUDE.md` rewritten from 125 to 350 lines sourced from the vault, and the SSH password loop turned out to be a typo'd username (`ayuma` vs `ayumad`)."
     ]
    }
@@ -105,7 +172,7 @@
      "Job application pipeline work — details stay in the vault.",
      "**P520 fix plan is written but unapproved** — ai-vm 24 GB → 16, docker-vm 16 → 24, qBittorrent capped at 4 GB with seed limits, ~1.3 TB of stale snapshots pruned, then `swapoff/swapon`. `tank` is at 97% capacity / 213 GB free / 69% fragmentation until that lands.",
      "Job application pipeline work — details stay in the vault.",
-     "**Two delivery paths are still broken in the fleet:** the vaultkeeper Session Journal job records `delivery_queued` (no gateway services that bot's queue), and the career-portal automation was found dead since Nov 9 — every hourly run logged `chrome/CDP unavailable - skipping` because Chrome binds `[redacted]` or `[::1]` depending on how it launches."
+     "Job application pipeline work — details stay in the vault."
     ]
    },
    {
@@ -231,7 +298,7 @@
      "Job application pipeline work — details stay in the vault.",
      "**[[02 Projects/Personal Website|Personal Website]]** — no content commits this week. The site is current on deploy hash `BaROTaAH` (unchanged since 10-20) and only automated `dashboard: refresh` / `journal:` commits landed. The Playwright e2e suite + CI workflow built on 10-29 (20/20 passing, desktop + 390×844) is still **untracked on disk**, so nothing runs in CI.",
      "**[[02 Projects/Homelab|Homelab]]** — new personal torrent stack, `/tank/shared/iso` as a host bind mount registered as Proxmox storage, 10 distros (39 GB), ai-vm at 200 GB disk / 24 GB RAM / 6 vCPU with three abliterated models aliased (`abl`, `ablgemma`, `gemma-abl`), and an observability package (6 SLOs, 34 alerts, 11 recording rules, runbooks) that is deliberately **deployable but not deployed**. Service Map regenerated 10-29; Home Assistant still sees no MQTT entities.",
-     "**Hermes / vault ops** — 998 of 1,000 cron executions completed in the retained window; the only two failures are the 10-29 `handshake_apply_pm.sh` 3600 s timeouts, then three consecutive clean days. Vault: `.git` was moved to `~/vault-git` on 10-31 with the index rebuilt from `HEAD` (a single `git add -A` would have committed a vault-wide deletion), and reads keep dying on iCloud eviction — 667 of 726 files were unreadable on 10-31 until a per-file `brctl download` sweep.",
+     "Job application pipeline work — details stay in the vault.",
      "Coursework — details stay in the vault.",
      "**[[02 Projects/EchoSphere/EchoSphere|EchoSphere]]** — Sprint W8 check-in closed 10-30; Sprint W9 runs Nov 2–6 with the IPMD progress check-in at 3 PM on Nov 6.",
      "**ACM** — *Intro to Homelab* delivered 10-28 from the outline, slides were never built; the **Agentic Coding Series workshop is Nov 4** and has no deck either.",
