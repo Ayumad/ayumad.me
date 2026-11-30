@@ -721,7 +721,11 @@ function sectionServices() {
       </div>`;
     })
     .join("");
-  return `${secHead("services", sourceBadge("docker_stack", src) + `<span class="nodata">· ${containers.length} containers</span>`)}
+  // The public projection strips container NAMES (so `containers` is empty) while
+  // still publishing the counts — fall back to the running count so the header
+  // does not read "· 0 containers" next to "RUNNING 55".
+  const containerCount = containers.length || g(S.data, "surfaces.docker_vm.counts.running") || 0;
+  return `${secHead("services", sourceBadge("docker_stack", src) + `<span class="nodata">· ${containerCount} containers</span>`)}
     ${cellsHtml}
     ${groups || emptyPanel("containers")}
   </section>`;
