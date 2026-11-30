@@ -57,6 +57,11 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
         name: `${g.type === "lxc" ? "lxc" : "vm"}-${String(i + 1).padStart(2, "0")}`,
         type: g.type ?? null,
         status: g.status ?? null,
+        onboot: typeof g.onboot === "boolean" ? g.onboot : null,
+        gpu: g.gpu === true,
+        activity: g.activity
+          ? { cpu_pct: n(g.activity.cpu_pct), mem_pct: n(g.activity.mem_pct) }
+          : null,
         // Per-guest memory is a capacity fact, not an identifier (the guest name
         // is already anonymised above).
         mem_mb: n(g.mem_mb),
@@ -120,6 +125,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
     },
     homelab: {
       reachable: hl.reachable ?? null,
+      checked_at: hl.checked_at ?? null,
       host: hl.host
         ? {
             name: "pve-host",
@@ -133,6 +139,10 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             mem_used_gb: n(hl.host.mem_used_gb),
             mem_total_gb: n(hl.host.mem_total_gb),
             failed_units: n(hl.host.failed_units),
+            // Link speed and state only; NIC names and addresses stay private.
+            nics: Array.isArray(hl.host.nics)
+              ? hl.host.nics.map((x: any) => ({ speed_mbps: n(x?.speed_mbps), state: x?.state ?? null }))
+              : null,
           }
         : null,
       guests,
@@ -140,6 +150,11 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       pools,
       datasets: [],
       snapshots: n(hl.snapshots),
+      // Only the timestamp part of the newest snapshot name; dataset paths stay private.
+      snapshot_newest:
+        typeof hl.snapshot_newest === "string" && /@(autosnap_\d{4}-\d\d-\d\d_\d\d:\d\d:\d\d)/.test(hl.snapshot_newest)
+          ? `@${hl.snapshot_newest.match(/@(autosnap_\d{4}-\d\d-\d\d_\d\d:\d\d:\d\d)/)[1]}`
+          : null,
       scrub_timers: n(hl.scrub_timers),
       smart: Array.isArray(hl.smart)
         ? hl.smart.map((d: any) => ({
@@ -157,6 +172,9 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             schedule: hl.backups.schedule ?? null,
             destination: hl.backups.destination ?? null,
             offsite: hl.backups.offsite ?? null,
+            offsite_detail: hl.backups.offsite_detail ?? null,
+            offsite_age_h: n(hl.backups.offsite_age_h),
+            offsite_gb: n(hl.backups.offsite_gb),
           }
         : null,
       containers: hl.containers
@@ -164,6 +182,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             running: n(hl.containers.running),
             total: n(hl.containers.total),
             unhealthy: [],
+            unhealthy_count: Array.isArray(hl.containers.unhealthy) ? hl.containers.unhealthy.length : null,
             restarting: [],
             names: [],
           }
@@ -178,6 +197,17 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             jellyfin_episodes: n(hl.media.jellyfin_episodes),
             sonarr_queue: n(hl.media.sonarr_queue),
             radarr_queue: n(hl.media.radarr_queue),
+            mount_free: typeof hl.media.mount_free === "string" ? hl.media.mount_free : null,
+          }
+        : null,
+      // Per-check health and latency by group; service names and URLs stay private.
+      services: Array.isArray(hl.services)
+        ? hl.services.map((x: any) => ({ group: x?.group ?? null, up: x?.up === true, ms: n(x?.ms) }))
+        : [],
+      nas: hl.nas
+        ? {
+            smb_lan: typeof hl.nas.smb_lan === "boolean" ? hl.nas.smb_lan : null,
+            smb_tailnet: typeof hl.nas.smb_tailnet === "boolean" ? hl.nas.smb_tailnet : null,
           }
         : null,
       services_up: n(hl.services_up),

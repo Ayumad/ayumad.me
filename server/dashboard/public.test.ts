@@ -26,7 +26,11 @@ vi.mock("./snapshot", () => {
         mem_total_gb: 62,
         failed_units: 0,
         pve_ui: "https://10.0.0.9:8006",
+        nics: [{ name: "secret-nic", speed_mbps: 2500, state: "up" }],
       },
+      services: [{ name: "secret-service", group: "media", up: true, ms: 30, url: "http://10.0.0.9:8096/" }],
+      nas: { lan: "10.0.0.9", smb_lan: true, smb_tailnet: false, shares: ["secret-share"] },
+      snapshot_newest: "tank/secret-dataset@autosnap_2026-11-30_21:00:15_hourly",
       guests: [
         { id: 200, name: "secret-vm", type: "qemu", status: "stopped", mem_mb: 24576 },
         { id: 100, name: "secret-nas", type: "lxc", status: "running", mem_mb: 1024 },
@@ -95,6 +99,10 @@ describe("public dashboard projection", () => {
     expect(out.homelab.guests[0].name).toBe("vm-01");
     expect(out.homelab.guests[1].name).toBe("lxc-02");
     expect(out.homelab.containers.names).toEqual([]);
+    expect(out.homelab.services).toEqual([{ group: "media", up: true, ms: 30 }]);
+    expect(out.homelab.nas).toEqual({ smb_lan: true, smb_tailnet: false });
+    expect(out.homelab.host.nics).toEqual([{ speed_mbps: 2500, state: "up" }]);
+    expect(out.homelab.snapshot_newest).toBe("@autosnap_2026-11-30_21:00:15");
     expect(out.tasks.items).toEqual([]);
     expect(out.school.next).toEqual([]);
     expect(out.calendar.count).toBe(2);
@@ -107,7 +115,7 @@ describe("public dashboard projection", () => {
     expect(out.recent).toEqual([]);
     // Fleet peers stay useful (online ratio, OS mix) but hostnames are replaced.
     expect(out.fleet).toEqual([{ name: "node-01", os: "macOS", online: true, self: false }]);
-    for (const secret of ["secret-host", "secret-vm", "secret-nas", "secret-container", "secret task", "secret quiz", "secret-peer", "secret birthday", "secret class", "secret week", "secret-cal", "10.0.0.9", "secret-model", "secret hub", "secret folder", "secret note", "secret recent note"]) {
+    for (const secret of ["secret-host", "secret-service", "secret-nic", "secret-share", "secret-dataset", "secret-vm", "secret-nas", "secret-container", "secret task", "secret quiz", "secret-peer", "secret birthday", "secret class", "secret week", "secret-cal", "10.0.0.9", "secret-model", "secret hub", "secret folder", "secret note", "secret recent note"]) {
       expect(text).not.toContain(secret);
     }
   });
