@@ -6,7 +6,7 @@ stage: in-progress
 status_note: Private infrastructure · active build
 year: 2026
 stack: ThinkStation P520, Proxmox VE, ZFS, GPU passthrough, Docker
-order: 3
+order: 4
 ---
 
 ## Problem

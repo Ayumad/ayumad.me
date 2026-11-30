@@ -6,7 +6,7 @@ stage: in-progress
 status_note: Operational privately · active development
 year: 2026
 stack: Hermes, Mnemosyne, Tailscale, OpenCode Go, Telegram
-order: 1
+order: 3
 featured: true
 ---
 

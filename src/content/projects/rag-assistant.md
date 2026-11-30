@@ -6,7 +6,7 @@ stage: in-progress
 status_note: Retrieval measured · serving UI not built
 year: 2026
 stack: Python, sentence-transformers, BM25, FastAPI, FastMCP
-order: 4
+order: 2
 ---
 
 ## Problem

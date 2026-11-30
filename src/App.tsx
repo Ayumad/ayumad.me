@@ -323,25 +323,24 @@ function HomePage() {
   const featuredWork: { index: string; title: string; description: string; to: string; external?: boolean; tag: string }[] = [
     {
       index: "01",
+      title: "EchoSphere",
+      description: "Emotional-companion robot built with a partner company: I lead the six-person hardware, software, and electronics team.",
+      to: "/projects/echosphere",
+      tag: "Team lead",
+    },
+    {
+      index: "02",
       title: "CRT Lab",
       description: "Local-first browser signal workstation for routing patterns, media, and emulation through an adjustable CRT display.",
       to: "/projects/crt-lab",
       tag: "Live V1",
     },
     {
-      index: "02",
-      title: "AI Engineering Curriculum",
-      description: "66-note practical map from LLM fundamentals and inference to reliable multi-agent systems.",
-      to: "/ai",
-      external: true,
-      tag: "66 notes",
-    },
-    {
       index: "03",
-      title: "G14 Controls",
-      description: "Native Quickshell/QML hardware, power, lighting, and GPU/MUX controls for ASUS G14 on Omarchy Linux.",
-      to: "/projects/g14-controls",
-      tag: "Open source",
+      title: "Vault RAG",
+      description: "Fully local hybrid retrieval over 623 notes: recall@5 0.95 and MRR 0.81 on a 40-question eval, p50 under 9 ms.",
+      to: "/projects/rag-assistant",
+      tag: "Measured",
     },
     {
       index: "04",

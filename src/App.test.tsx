@@ -37,7 +37,7 @@ describe("Ayumad.me", () => {
 
     const featured = screen.getByRole("region", { name: "Featured" });
     expect(within(featured).getByRole("link", { name: /CRT Lab/i })).toHaveAttribute("href", "/projects/crt-lab");
-    expect(within(featured).getByRole("link", { name: /AI Engineering Curriculum/i })).toHaveAttribute("href", "/ai");
+    expect(within(featured).getByRole("link", { name: /EchoSphere/i })).toHaveAttribute("href", "/projects/echosphere");
 
     const navigation = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(navigation).getAllByRole("link")).toHaveLength(5);
@@ -77,9 +77,9 @@ describe("Ayumad.me", () => {
     expect(screen.getByRole("heading", { name: "Deployed / Shipped" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "In Progress" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Planned" })).toBeInTheDocument();
-    expect(projectArticles).toHaveLength(12);
+    expect(projectArticles).toHaveLength(13);
     expect(projectArticles.filter((project) => project.stage === "deployed")).toHaveLength(5);
-    expect(projectArticles.filter((project) => project.stage === "in-progress")).toHaveLength(5);
+    expect(projectArticles.filter((project) => project.stage === "in-progress")).toHaveLength(6);
     expect(projectArticles.filter((project) => project.stage === "planned")).toHaveLength(2);
     const lifecycleNav = screen.getByRole("navigation", { name: "Project lifecycle sections" });
     expect(within(lifecycleNav).getByRole("link", { name: /Deployed/i })).toHaveAttribute("href", "#project-deployed");
