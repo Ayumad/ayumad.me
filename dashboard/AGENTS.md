@@ -26,7 +26,7 @@ Not allowed:
 node scripts/build-dashboard.mjs
 ```
 
-Writes `public/dashboard-next.html`. The build inlines `dashboard/src/*.css` and `dashboard/src/*.js` into one file. Missing files are skipped with a warning, so the project builds from day one.
+Writes `server/dashboard/status.html` (from `dashboard/src/`) and `server/dashboard/overview.html` (from `dashboard/life/`). The build inlines `dashboard/src/*.css` and `dashboard/src/*.js` into one file. Missing files are skipped with a warning, so the project builds from day one.
 
 ## Rules
 

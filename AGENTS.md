@@ -1,26 +1,27 @@
 # AGENTS.md
 
-## Active project: dashboard v2
+ayumad.me — React 19 + Vite + TypeScript SPA on Vercel, plus two vanilla sub-sites (`/status`, `/dashboard`) and a generated `/ai` section. Work lands on `main`; Vercel deploys on push.
 
-Work only in:
-- `dashboard/**`
-- `scripts/build-dashboard.mjs`
-- `public/dashboard-next.html` (generated)
+## Map
 
-Read in this order: `dashboard/BRIEF.md`, `dashboard/tokens.css`, `dashboard/fixtures/state.v2.json`, `dashboard/reference/ayumad-home.png`.
+| Surface | Source | Build / output |
+|---|---|---|
+| Main site (`/`, `/projects`, `/gear`, `/journal`, `/about`, `/renderer`, `/resume`) | `src/**`, `src/content/projects/*.md` | `npm run build` |
+| Serverless routes (Spotify, taste, Elo, dashboard data) | `api/**`, `server/**` | Vercel functions |
+| `/status` (ops) and `/dashboard` (life) | `dashboard/src/**`, `dashboard/life/**` | `node scripts/build-dashboard.mjs` → `server/dashboard/status.html`, `server/dashboard/overview.html` |
+| `/ai` curriculum | vault `~/Documents/Main/AI-Engineering/**` via `scripts/build-ai-section.mjs` | `npm run ai:build` → `public/ai/**` |
+| Journal feed | Hermes `~/.hermes/scripts/journal_export.py` + `weekly_export.py` (redaction in `journal_redact.py`) | `public/journal.json`, `public/weekly.json` — regenerate, don't hand-edit |
+| Headers, CSP, redirects | `vercel.json` | — |
 
-Build: `node scripts/build-dashboard.mjs` → `public/dashboard-next.html`.
+Dashboard work also follows `dashboard/AGENTS.md` and `dashboard/BRIEF.md`.
 
-Hard rules:
-- Vanilla HTML/CSS/ES2022 only. No new npm packages, frameworks, webfonts, images, analytics, or extra network calls.
-- Do not edit `src/**`, `api/**`, `vercel.json`, `package.json` dependencies, or any other page.
-- Tokens only; no hard-coded colors outside `dashboard/tokens.css`.
-- 1px borders, 2px radius max, no shadows/gradients/glows.
-- Every panel needs stale, empty, and error states.
-- Render only from the fixture/payload; missing key → `—`, never invent.
-- `npm run validate` must pass before committing.
-- Never `git add -A`: the repo has unrelated uncommitted changes. Stage only files in scope.
-- Create/switch to branch `dashboard-v2` before the first commit.
-- Commit after each session with the message named in `dashboard/BRIEF.md`.
+## Hard rules
 
-Detailed local rules: `dashboard/AGENTS.md`.
+- No new npm packages, frameworks, webfonts, analytics, or extra network calls without Ayush's approval. A new external fetch needs a matching `connect-src` entry in `vercel.json`.
+- Design: tokens only, 1px borders, 2px radius max, no shadows/gradients/glows. Every data panel has stale, empty, and error states.
+- Render only from real data; a missing value renders as `—`, never an invented one.
+- Public copy about Ayush must survive `~/workspace/resumes/RESUME_FACTS.md`. Journal output must pass `src/journalPrivacy.test.ts`; fix leaks in `journal_redact.py`, not in the JSON.
+- `npm run validate` (typecheck + lint + vitest + build) must pass before committing.
+- Never `git add -A` / `git add .`: the repo carries unrelated local files. Stage explicit paths.
+- Commit messages: `scope: lowercase imperative` (`site:`, `status:`, `journal:`, `ai:`).
+- A rejected push usually means the nightly journal job pushed first: `git rebase --autostash origin/main`, re-run validate, push. Never force-push.
