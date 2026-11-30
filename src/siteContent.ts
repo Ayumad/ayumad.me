@@ -125,6 +125,10 @@ export const pageMeta: Record<string, { title: string; description: string }> = 
     title: "Renderer — Ayumad.me",
     description: "A dedicated XY oscilloscope renderer: one signal, one clock, five display adapters.",
   },
+  "/resume": {
+    title: "Resume — Ayumad.me",
+    description: "Curriculum vitae for Ayush Madhukar — Computer Engineering, local AI, Linux, and systems projects.",
+  },
   "/about": {
     title: "About — Ayumad.me",
     description: "About Ayush Madhukar, his interests, listening habits, and contact details.",

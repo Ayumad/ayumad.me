@@ -134,7 +134,7 @@ export default function PhosphorLedger({ posts }: { posts: readonly JournalPost[
   return (
     <section className="phosphor-ledger section-shell" aria-labelledby="phosphor-title">
       <header className="phosphor-header">
-        <h2 id="phosphor-title">Phosphor Ledger</h2>
+        <h2 id="phosphor-title">Journal</h2>
         <Link className="text-link" to="/journal">All journal entries <span aria-hidden="true">↗</span></Link>
       </header>
       <div className="phosphor-sheet">

@@ -48,26 +48,28 @@ export function useScope(initial: ScopeState, mode: RenderMode, playing: boolean
     const host = hostRef.current;
     if (!host) return;
     const measure = () => {
-      // Probe with the SAME font the grid actually renders in (--mono), not
-      // the root font — mismatch made cols/rows wildly wrong on wide screens.
+      const target = preRef.current ?? host;
+      const preFont = getComputedStyle(target);
       const probe = document.createElement("span");
-      const preFont = getComputedStyle(host);
       probe.style.fontFamily = preFont.fontFamily;
       probe.style.fontSize = preFont.fontSize;
       probe.style.fontWeight = preFont.fontWeight;
+      probe.style.lineHeight = preFont.lineHeight;
       probe.style.whiteSpace = "pre";
       probe.style.position = "absolute";
       probe.style.visibility = "hidden";
       probe.textContent = "@".repeat(10);
       document.body.appendChild(probe);
-      const cw = probe.getBoundingClientRect().width / 10 || 9;
+      const rect = probe.getBoundingClientRect();
+      const cw = rect.width / 10 || 7;
+      const rh = parseFloat(preFont.lineHeight) || rect.height || cw * 1.15;
       probe.remove();
       const w = host.clientWidth || 800;
       const h = host.clientHeight || 400;
       setGrid((prev) => {
         const next = {
-          cols: Math.max(20, Math.floor(w / cw)),
-          rows: Math.max(10, Math.floor(h / (cw * 1.6))),
+          cols: Math.max(24, Math.floor(w / cw)),
+          rows: Math.max(12, Math.floor(h / rh)),
         };
         return next.cols === prev.cols && next.rows === prev.rows ? prev : next;
       });
@@ -76,7 +78,7 @@ export function useScope(initial: ScopeState, mode: RenderMode, playing: boolean
     const ro = new ResizeObserver(measure);
     ro.observe(host);
     return () => ro.disconnect();
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     const host = hostRef.current;

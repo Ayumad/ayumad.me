@@ -17,7 +17,7 @@ const fullGearCategories: GearCategory[] = [
     item("Creekwood", "The main fixed desktop: Ryzen 7 5800X3D, RTX 5080 Founders Edition, 64 GB DDR4, and a large mixed fast/bulk storage footprint. It handles high-end gaming and local desktop workloads.", "Main desktop"),
     item("Dell Alienware m16 (Ryzen 9, GeForce RTX 4080)", "A desk-tethered 16-inch desktop-class gaming laptop with Ryzen 9, RTX 4080, and a QHD 240 Hz display. It is more novelty big-screen rig than primary laptop.", "Big-screen gaming rig"),
     item("Desktop PC (Core i7-6700K, GeForce GTX 1070 Ti)", "An older but usable 1080p/legacy gaming desktop. It is stronger than the older RX 5500 XT and GTX 780 Ti systems, but secondary to the current gaming fleet."),
-    item("Desktop PC (Core i7-9700K, GPU Unconfirmed)", "A useful 8-core i7-9700K platform with modest SSD-plus-HDD storage. Its present GPU status is unresolved, so its eventual role is still open."),
+    item("Desktop PC (Core i7-9700K)", "A useful 8-core i7-9700K platform with modest SSD-plus-HDD storage, kept flexible as a spare build while its final GPU and role stay open."),
     item("Desktop PC (Core i9-12900K, GeForce RTX 4080)", "An owned Gigabyte prebuilt with i9-12900K and a Gigabyte RTX 4080—the only DDR5 desktop in the collection. It overlaps with Creekwood and is currently lent out.", undefined, "lent"),
     item("Framework Laptop 13", "A repairable i7-1260P / 32 GB Omarchy Linux laptop with a 1 TB encrypted Btrfs system, tuned for terminal, development, and touchpad-driven workspace use.", "Main Linux laptop"),
     item("Lenovo ThinkPad T480", "A flexible compatibility workhorse: modern enough for practical Windows/Linux tasks, old enough to risk on experiments, and set up to dual boot Windows and Omarchy.", "Compatibility workhorse"),
@@ -27,7 +27,7 @@ const fullGearCategories: GearCategory[] = [
     item("Lenovo ThinkPad Yoga 260", "The newer of the older convertible ThinkPads, associated with bare Arch Linux practice. It overlaps with the X220 Tablet as an experimental convertible.", "Older Linux laptop"),
     item("Lenovo ThinkStation P520", "The active Proxmox homelab server and NAS/media/self-hosting platform. Its actual configuration includes fast storage, a three-HDD RAIDZ pool, and RTX 3060 passthrough for local AI and transcoding experiments.", "Homelab server"),
     item("Minisforum V3", "A Windows 3-in-1 that works as tablet, keyboarded laptop, or portable monitor through DisplayPort input. Its 14-inch high-refresh touch display and USB4 make it unusually flexible for travel and troubleshooting.", "Portable tablet / secondary monitor"),
-    item("Minisforum X1 Lite", "A compact Ryzen 7 255 mini PC with Radeon 780M graphics, user-expandable DDR5, dual M.2 storage, 2.5 GbE, USB4, and OCuLink expansion. It is the semi-permanent CAD and general-use machine at the Uline desk."),
+    item("Minisforum X1 Lite", "A compact Ryzen 7 255 mini PC with Radeon 780M graphics, user-expandable DDR5, dual M.2 storage, 2.5 GbE, USB4, and OCuLink expansion. It is the semi-permanent CAD and general-use machine at the electronics workbench."),
     item("NVIDIA GeForce RTX 2060 6 GB", "A redundant standalone GPU: still useful for budget 1080p gaming, NVENC, or a low-cost CUDA build, but constrained by 6 GB of VRAM and no longer the P520 GPU.", undefined, "available"),
     item("Panasonic Let's Note SV1", "A compact JIS-keyboard laptop for Japanese learning, note-taking, visual novels, and Linux experimentation. It is an 11th-gen Tiger Lake machine, with NixOS or Arch/Hyprland still under consideration.", "Japanese-learning laptop"),
     item("Raspberry Pi 4 Model B", "The low-power infrastructure companion to the P520: useful for DNS, monitoring, Tailscale/Wake-on-LAN support, or a voice-assistant endpoint when larger machines are offline.", "Homelab helper"),
@@ -73,8 +73,8 @@ const fullGearCategories: GearCategory[] = [
     item("Acer PM161Q Jbmiuux Portable Monitor", "A straightforward 15.6-inch FHD IPS portable monitor with Mini HDMI, USB-C, low weight, and VESA mounting. It is for server-console and wallboard work rather than color-critical, HDR, or gaming use."),
     item("Apple TV 4K (3rd Generation, 64 GB)", "A fast A15-based living-room source for the older Sony X850G, bringing current streaming apps, Apple ecosystem features, and modern HDR support. This 64 GB Wi-Fi model does not have Ethernet or Thread."),
     item("BenQ ZOWIE XL2411P", "An older esports-oriented 1080p/144 Hz TN monitor. Its responsiveness, low input lag, and adjustability make it a good spare gaming or troubleshooting display beside newer Odyssey screens.", undefined, "stored"),
-    item("Dell E773c", "A 17-inch VGA CRT used as a workbench side monitor for the Minisforum X1 Lite at the Uline desk.", "Workbench CRT"),
-    item("Samsung 1080p 120 Hz Monitor (Model Unknown)", "A functional Samsung 1080p/120 Hz spare display whose exact model is still unknown. It is a low-stakes auxiliary screen for bench work, troubleshooting, or extra desktop output.", undefined, "lent"),
+    item("Dell E773c", "A 17-inch VGA CRT used as a workbench side monitor for the Minisforum X1 Lite.", "Workbench CRT"),
+    item("Samsung 1080p 120 Hz Monitor", "A functional Samsung 1080p/120 Hz spare display used as a low-stakes auxiliary screen for bench work, troubleshooting, or extra desktop output.", undefined, "lent"),
     item("Samsung Odyssey G4 (25-inch)", "A compact high-refresh 1080p IPS gaming monitor that adds VRR support and 240 Hz refresh over the older BenQ. It is currently lent out.", undefined, "lent"),
     item("Samsung Odyssey G7 (32-inch)", "A fast QHD curved VA gaming monitor: high refresh, lower GPU load than 4K, and better native contrast than IPS. Its sharp curve and variable-refresh quirks make it strongest for gaming. It is currently lent out.", undefined, "lent"),
     item("Samsung Odyssey OLED G8 (G80SD)", "A 32-inch 4K/240 Hz OLED for high-end gaming, HDR media, and sharp desktop use. It is the obvious display match for Creekwood, with normal OLED care needed around static UI.", "Main 4K OLED"),
@@ -144,9 +144,9 @@ const fullGearCategories: GearCategory[] = [
 ];
 
 const excludedPublicCategories = new Set(["Accessories & Network"]);
-const excludedPublicItems = new Set(["NVIDIA GeForce RTX 2060 6 GB"]);
+const excludedPublicItems = new Set(["NVIDIA GeForce RTX 2060 6 GB", "Desktop PC (Radeon RX 6600)"]);
 const publicItemOverrides = new Map<string, GearItem>([
-  ["AMD Radeon RX 6600 8 GB", item("Engineering Desktop (Radeon RX 6600)", "The engineering desktop is built around the owned Radeon RX 6600 8 GB. Its NVMe, Windows reinstall, and SolidWorks/KiCad/LTspice setup are the next pass; the exact host chassis, CPU, and board partner still need a physical check.", "Engineering workstation")],
+  ["AMD Radeon RX 6600 8 GB", item("Engineering Desktop (Radeon RX 6600)", "Engineering desktop build (SolidWorks/KiCad/LTspice target) built around an owned Radeon RX 6600 8 GB. Windows reinstall and CAD tooling are next up.", "Engineering workstation")],
 ]);
 
 export const gearCategories = fullGearCategories

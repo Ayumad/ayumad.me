@@ -23,6 +23,16 @@ const MONTHS = [
 ];
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+function cleanSummary(text: string): string {
+  const stripped = text.replace(/^(?:Session\s+)?journal(?:\s+for)?\s+\d{4}-\d{2}-\d{2}\s*[:—-]\s*/i, "").trim();
+  if (!stripped) return text;
+  return stripped.charAt(0).toUpperCase() + stripped.slice(1);
+}
+
+function visibleHighlights(lines?: string[]): string[] {
+  return (lines ?? []).filter((line) => !/details stay in the vault\.?$/i.test(line.trim()));
+}
+
 function renderRichText(text: string): ReactNode {
   const parts = text.split(/\*\*(.+?)\*\*/g);
   if (parts.length === 1) return text;
@@ -291,7 +301,7 @@ export default function JournalCalendar() {
                       >
                         <span className="jcal-weekday">{WEEKDAY_SHORT[day.getDay()]}</span>
                         <span className="jcal-daynum">{day.getDate()} {MONTHS_SHORT[day.getMonth()]}</span>
-                        <span className="jcal-snippet">{entry.summary}</span>
+                        <span className="jcal-snippet">{cleanSummary(entry.summary)}</span>
                       </button>
                     );
                   }
@@ -383,10 +393,10 @@ export default function JournalCalendar() {
                   {openWeekDays.map(({ iso, entry }) => (
                     <div key={iso} className="jcal-week-day">
                       <p className="jcal-week-day-title">{formatFullDate(iso)}</p>
-                      <p className="jcal-week-day-summary">{entry.summary}</p>
-                      {entry.highlights && entry.highlights.length > 0 ? (
+                      <p className="jcal-week-day-summary">{cleanSummary(entry.summary)}</p>
+                      {visibleHighlights(entry.highlights).length > 0 ? (
                         <ul className="jcal-highlights">
-                          {entry.highlights.map((line, index) => <li key={index}>{renderRichText(line)}</li>)}
+                          {visibleHighlights(entry.highlights).map((line, index) => <li key={index}>{renderRichText(line)}</li>)}
                         </ul>
                       ) : null}
                     </div>
@@ -397,10 +407,10 @@ export default function JournalCalendar() {
           ) : activeEntry ? (
             <>
               <p className="jcal-detail-date">{formatFullDate(activeEntry.date)}</p>
-              <p className="jcal-detail-summary">{activeEntry.summary}</p>
-              {activeEntry.highlights && activeEntry.highlights.length > 0 ? (
+              <p className="jcal-detail-summary">{cleanSummary(activeEntry.summary)}</p>
+              {visibleHighlights(activeEntry.highlights).length > 0 ? (
                 <ul className="jcal-highlights">
-                  {activeEntry.highlights.map((line, index) => (
+                  {visibleHighlights(activeEntry.highlights).map((line, index) => (
                     <li key={index}>{renderRichText(line)}</li>
                   ))}
                 </ul>

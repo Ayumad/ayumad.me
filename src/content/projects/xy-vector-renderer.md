@@ -38,23 +38,3 @@ Visual consistency comes from shared constraints, not from repeating a color pal
 ## Next steps
 
 The renderer can grow through more input adapters, better profiling on lower-power mobile devices, and additional documented presets. Those are incremental extensions to a live system.
-
-## Working detail
-
-The shared frame buffer gives each adapter a common vocabulary: normalized points, intensity, phase, and time. A waveform can become a horizontal trace, an XY figure, or a particle field without changing the source’s meaning. Presentation adapters then add the site’s surface language—ASCII density, ordered dither, CRT persistence, or a restrained glitch—while keeping controls and labels outside the canvas.
-
-That split also helps with accessibility and failure recovery. The canvas is allowed to be decorative when the user chooses a reduced mode, while the controls remain native inputs with readable names and values. If an audio source is unavailable, the renderer can keep drawing a deterministic signal rather than leaving the whole page blank. If a scene scrolls offscreen, its loop can pause and release work.
-
-The renderer is intentionally not marketed as a hardware oscilloscope. It is a visual instrument for the site: useful for seeing relationships, tuning a treatment, and giving a project page a consistent signal, with the browser’s limits made explicit.
-
-That honesty is visible in the controls. The page names the renderer mode, frequency, dimensions, and energy state instead of presenting a canvas with no explanation. It gives a reader enough information to reproduce a visual treatment and enough escape hatches to turn the effect down. The visual system can be expressive while still behaving like an interface rather than a screensaver.
-
-The small frame loop is therefore both an implementation detail and a design constraint: every new visual idea has to earn its CPU time and its place in the signal vocabulary.
-
-It is a useful constraint for the site as a whole. Effects can stay expressive, but they must remain legible, interruptible, and cheap enough to share with a reader on an ordinary phone.
-
-That balance is the renderer’s shipped result.
-
-It is enough to support the site’s current scenes while leaving a clear path for later adapters and performance work.
-
-That is a deliberately bounded result, and it is already useful.

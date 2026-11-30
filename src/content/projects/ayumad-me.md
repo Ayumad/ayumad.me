@@ -43,15 +43,3 @@ A portfolio is a product with editorial infrastructure. A polished card cannot c
 ## Next steps
 
 Future work will continue to improve article depth, renderer performance, and publishing checks as new builds earn a public outcome. The architecture is intentionally ready for that growth without reintroducing duplicate project records.
-
-## Working detail
-
-The site’s route model is intentionally boring. A project card points to one canonical slug, the article loader validates that slug at build time, and old paths redirect instead of generating a second record. That is especially important for a personal portfolio: a broken bookmark or two competing “current” descriptions can make a small project look abandoned when it is simply represented twice.
-
-The content pipeline mirrors the visual language. Frontmatter supplies the short facts that belong in a scan—stage, year, stack, and availability—while Markdown carries the longer argument. The page can therefore show a status badge without reducing the story to a marketing sentence. Journal articles and project articles share the same typography, but their metadata and purpose remain distinct.
-
-The site is also a test of progressive enhancement. Motion can be reduced, the renderer can switch to text, and each card remains a semantic link. The contact links are deliberately repeated on the home and About surfaces because they are part of the site’s utility, not decoration. Production checks verify the published routes and hashed assets after a push so “works locally” is not the final definition of done.
-
-The portfolio overhaul extends that idea to editorial maintenance. The article files are ordinary Markdown, so a future update can be reviewed as prose and frontmatter in a pull request. The parser owns the invariants, the page owns the presentation, and the vault remains background evidence rather than an accidental publishing source. That division should make the next twelve articles easier to keep current than the old duplicated records.
-
-It also gives the site a durable publishing rhythm: build something, document the evidence, decide what is public, and then give it one canonical route. The portfolio is healthier when that rhythm is visible to a reader.

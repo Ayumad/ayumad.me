@@ -83,10 +83,9 @@ export function TasteSection() {
     };
   }, []);
 
-  const maxWeight =
-    taste?.genres && taste.genres.length > 0
-      ? Math.max(...taste.genres.map((genre) => genre.weight))
-      : 1;
+  const hasRatedAlbums = Boolean(elo && elo.count > 0);
+  const recentAlbums = taste?.recentAlbums ?? [];
+  const taggedArtists = (taste?.topArtists ?? []).filter((artist) => artist.genres.length > 0).length;
 
   return (
     <section className="about-taste" id="taste" aria-labelledby="taste-title">
@@ -98,11 +97,11 @@ export function TasteSection() {
           </p>
           <h2 id="taste-title">Listening, ranked.</h2>
           <p className="page-intro">
-            Genre breakdown, top artists, and the album Elo board — updated
-            from my actual Spotify history.
+            Recent albums, top artists, and genre signals — updated from my
+            actual Spotify history.
           </p>
         </div>
-        <AsciiScene className="heading-field art-now about-taste-art" scene="now" />
+        <AsciiScene className="heading-field art-taste about-taste-art" scene="taste" />
       </header>
 
       <div className="taste-panels">
@@ -124,7 +123,7 @@ export function TasteSection() {
                     <div
                       className="taste-genre-fill"
                       style={{
-                        width: `${Math.max(4, (genre.weight / maxWeight) * 100)}%`,
+                        width: `${Math.min(100, Math.max(4, genre.share))}%`,
                       }}
                     />
                   </div>
@@ -134,11 +133,58 @@ export function TasteSection() {
             </div>
             <p className="taste-note taste-meta">
               {taste.generatedAt
-                ? `Sampled ${formatWhen(taste.generatedAt)} · weighted by recent plays`
+                ? `Sampled ${formatWhen(taste.generatedAt)}${taggedArtists > 0 ? ` · from ${taggedArtists} genre-tagged artists` : " · weighted by recent plays"}`
                 : ""}
             </p>
           </>
         )}
+
+        {recentAlbums.length > 0 ? (
+          <div className="taste-recent">
+            <h3 className="taste-subhead">Recent albums</h3>
+            <ul className="taste-album-list">
+              {recentAlbums.slice(0, 6).map((album) => {
+                const body = (
+                  <>
+                    {album.artwork ? (
+                      <img
+                        className="taste-album-art"
+                        src={album.artwork}
+                        alt=""
+                        width={44}
+                        height={44}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="taste-album-art taste-album-art-empty" aria-hidden="true" />
+                    )}
+                    <span className="taste-album-copy">
+                      <strong className="taste-album-name">{album.name}</strong>
+                      <span className="taste-album-artist">{album.artist}</span>
+                    </span>
+                    <span className="taste-album-arrow" aria-hidden="true">↗</span>
+                  </>
+                );
+                return (
+                  <li key={album.id}>
+                    {album.url ? (
+                      <a
+                        className="taste-album-row"
+                        href={album.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {body}
+                      </a>
+                    ) : (
+                      <div className="taste-album-row">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <section className="taste-panel" aria-labelledby="taste-artists">
@@ -155,58 +201,55 @@ export function TasteSection() {
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="taste-artist-name">{artist.name}</span>
-                <span className="taste-artist-genres">
-                  {artist.genres.slice(0, 2).join(" · ")}
-                </span>
+                {artist.genres.length > 0 ? (
+                  <span className="taste-artist-genres">
+                    {artist.genres.slice(0, 2).join(" · ")}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="taste-panel taste-panel-wide" aria-labelledby="taste-elo">
-        <h2 id="taste-elo">Album Elo board</h2>
-        {eloError ? (
-          <p className="taste-note">Couldn&apos;t reach the Elo endpoint.</p>
-        ) : !elo ? (
-          <p className="taste-note">Loading…</p>
-        ) : elo.count === 0 ? (
-          <p className="taste-note">
-            No albums rated yet — finish an album and rate it in Telegram to
-            seed the board.
-          </p>
-        ) : (
-          <>
-            <ol className="taste-elo-list">
-              {elo.leaderboard.map((entry, index) => (
-                <li className="taste-elo-row" key={entry.albumId}>
-                  <span className="taste-elo-rank">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="taste-elo-copy">
-                    <a
-                      className="taste-elo-title"
-                      href={entry.url ?? undefined}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {entry.albumName}
-                    </a>
-                    <span className="taste-elo-artist">{entry.artist}</span>
-                  </span>
-                  <span className="taste-elo-rating">
-                    {Math.round(entry.rating)}
-                    <small>· {entry.games}g</small>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className="taste-note taste-meta">
-              {elo.median ? `Board median: ${Math.round(elo.median)}` : ""}
-            </p>
-          </>
-        )}
-      </section>
+      {eloError || hasRatedAlbums ? (
+        <section className="taste-panel taste-panel-wide" aria-labelledby="taste-elo">
+          <h2 id="taste-elo">Album Elo board</h2>
+          {eloError ? (
+            <p className="taste-note">Couldn&apos;t reach the Elo endpoint.</p>
+          ) : (
+            <>
+              <ol className="taste-elo-list">
+                {elo!.leaderboard.map((entry, index) => (
+                  <li className="taste-elo-row" key={entry.albumId}>
+                    <span className="taste-elo-rank">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="taste-elo-copy">
+                      <a
+                        className="taste-elo-title"
+                        href={entry.url ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {entry.albumName}
+                      </a>
+                      <span className="taste-elo-artist">{entry.artist}</span>
+                    </span>
+                    <span className="taste-elo-rating">
+                      {Math.round(entry.rating)}
+                      <small>· {entry.games}g</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="taste-note taste-meta">
+                {elo!.median ? `Board median: ${Math.round(elo!.median)}` : ""}
+              </p>
+            </>
+          )}
+        </section>
+      ) : null}
       </div>
     </section>
   );

@@ -36,21 +36,3 @@ Preserving the original gesture creates better creative affordances than flatten
 ## Next steps
 
 The next milestone is an actual Xcode build on a supported environment, followed by Pencil input testing, geometry edge cases, and a small export loop. Those checks must pass before the project can be called shipped.
-
-## Working detail
-
-The normalized stroke model is the prototype’s most important seam. It lets the capture layer preserve the gesture while geometry experiments can change independently. An extrusion can use the same points as a ribbon or a lathe, and a future exporter can consume the resulting scene without needing to understand PencilKit’s view state. That makes iteration safer and keeps the app’s behavior explainable to a designer.
-
-The current source also keeps platform capabilities honest. Pencil Pro support is a target for testing, not a feature to assume from an API name. SceneKit is a practical first geometry surface, but its limitations will inform whether a later renderer is necessary. The project’s documentation records those decisions alongside the syntax checks so a future build can start from evidence rather than memory.
-
-Until Xcode compiles the target on a supported environment, the right status remains prototype. A clean parser run is valuable progress, but it is not a TestFlight artifact.
-
-That distinction is especially important for a creative tool. A screenshot of a promising mesh can prove that an idea is visually interesting, but it cannot prove that strokes survive editing, that geometry handles edge cases, or that an export can be reopened. The next validation pass will treat those as separate outcomes and update the project status only when the complete loop is real.
-
-That sequence also leaves room for learning from the platform. If SceneKit or PencilKit imposes a meaningful constraint, the prototype can record it before a renderer or input abstraction is replaced. The article will evolve with those tests.
-
-The public status can then follow the evidence: prototype when the source is only syntax-checked, beta when the interaction loop is exercised, and shipped only when a real build and export path have been verified.
-
-That evidence trail is part of the creative process. It lets the app stay playful at the surface while the underlying transformations remain testable and reversible.
-
-The prototype is valuable precisely because it makes that loop visible.

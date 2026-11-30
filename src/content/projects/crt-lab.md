@@ -41,13 +41,3 @@ Simulation feels better when it explains its compromises. A clear “this browse
 ## Next steps
 
 The next pass will improve emulator QA, add more documented presets, and make capture workflows easier to understand. Those are roadmap items, not claims about the shipped V1.
-
-## Working detail
-
-The source-bay model is also a testing strategy. A generated pattern can exercise geometry without involving a codec; a local image can test scaling and color; a browser source can test the security and timing boundary; and an emulator can test sustained frame delivery. When a change crosses those boundaries, the failure usually tells me which adapter or presentation layer needs attention.
-
-The display presets are intentionally descriptive rather than nostalgic labels. A preset records the visible behavior—scanline density, bloom, curvature, tint, and geometry—so two people can discuss what changed. That makes the lab useful for calibration and design work, not just for producing a “retro” screenshot. The same discipline keeps the oscilloscope view honest: it is a different presentation of a signal, not a claim that the browser has become test equipment.
-
-Local-first does introduce practical limits. Browser security can prevent sampling a remote page, and a user’s codec support may decide whether a video plays. Those are product constraints worth documenting because the tool is meant to help someone understand a signal, not hide the conditions under which it was generated.
-
-The editorial layer follows the same rule. A case study can describe a completed calibration milestone and then name emulator QA as the next step. It should not collapse those into a single “fully supported” claim. That distinction keeps the public page useful to someone deciding whether to try the live V1 and keeps the roadmap honest for the next iteration.

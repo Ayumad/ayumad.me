@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
+import { gearCategories } from "./gearContent";
+import { projectArticles } from "./projectContent";
 import { type RenderMode, useRenderMode } from "./renderMode";
 
 export type AsciiSceneName =
@@ -8,6 +10,7 @@ export type AsciiSceneName =
   | "systems"
   | "gear"
   | "now"
+  | "taste"
   | "about"
   | "contact";
 
@@ -175,25 +178,25 @@ function renderProjects(frame: number) {
     ["PLAN", "ALBUM APP", "○"],
   ];
 
-  write(buffer, 2, 1, "YEAR");
-  write(buffer, 10, 1, "PROJECT");
+  write(buffer, 1, 1, "STAGE");
+  write(buffer, 11, 1, "PROJECT");
   write(buffer, 39, 1, "STATE");
-  line(buffer, { x: 6, y: 3 }, { x: 6, y: 19 }, "│");
+  line(buffer, { x: 7, y: 3 }, { x: 7, y: 19 }, "│");
 
-  entries.forEach(([year, project, state], index) => {
+  entries.forEach(([stage, project, state], index) => {
     const y = 4 + index * 3;
-    put(buffer, 6, y, "├");
-    line(buffer, { x: 7, y }, { x: 9, y }, "─");
-    write(buffer, 1, y, year);
-    write(buffer, 10, y, project);
+    put(buffer, 7, y, "├");
+    line(buffer, { x: 8, y }, { x: 10, y }, "─");
+    write(buffer, 1, y, stage);
+    write(buffer, 11, y, project);
     write(buffer, 41, y, state);
   });
 
-  for (let x = 9; x < 39; x += 1) {
+  for (let x = 11; x < 39; x += 1) {
     if ((x + frame) % 3 === 0) put(buffer, x, scanRow, "·");
   }
   write(buffer, 2, 20, `BUILD ${active}`);
-  write(buffer, 34, 20, "12 ARTICLES");
+  write(buffer, 34, 20, `${projectArticles.length} ARTICLES`);
   addDither(buffer, frame);
   return buffer;
 }
@@ -233,11 +236,12 @@ function renderGear(frame: number) {
     { left: 1, top: 3, right: 15, bottom: 8, label: "DESK", detail: "5080 / OLED" },
     { left: 32, top: 3, right: 46, bottom: 8, label: "FIELD", detail: "M4 / X100VI" },
     { left: 1, top: 14, right: 15, bottom: 19, label: "HOME", detail: "P520 / ZFS" },
-    { left: 32, top: 14, right: 46, bottom: 19, label: "PLAY", detail: "DECK / SWITCH" },
+    { left: 32, top: 14, right: 46, bottom: 19, label: "PLAY", detail: "DECK / NSW2" },
   ];
 
+  const coreCount = gearCategories.reduce((sum, category) => sum + category.items.length, 0);
   write(buffer, 17, 1, "LOADOUT");
-  write(buffer, 19, 3, "96 CORE");
+  write(buffer, 19, 3, `${coreCount} CORE`);
   write(buffer, 17, 20, "FIELD NOTES");
   stations.forEach((station, index) => {
     box(buffer, station.left, station.top, station.right, station.bottom, station.label);
@@ -346,12 +350,46 @@ function renderContact(frame: number) {
   return buffer;
 }
 
+function renderTaste(frame: number) {
+  const buffer = createBuffer();
+  const phase = frame * 0.22;
+  const cursor = Math.floor(frame / 2) % 36;
+
+  write(buffer, 2, 1, "SIGNAL / AUDIO");
+  write(buffer, 35, 1, "44.1 KHZ");
+  line(buffer, { x: 1, y: 3 }, { x: 46, y: 3 }, "─");
+
+  const bands = 14;
+  for (let band = 0; band < bands; band += 1) {
+    const x = 3 + band * 3;
+    const energy = 0.5 + 0.5 * Math.sin(phase + band * 0.58) * Math.cos(phase * 0.45 + band * 0.31);
+    const height = Math.max(1, Math.round(energy * 10));
+    for (let step = 0; step < height; step += 1) {
+      const y = 15 - step;
+      const glyph = step === height - 1 ? "▓" : step > height - 3 ? "▒" : "█";
+      put(buffer, x, y, glyph);
+      put(buffer, x + 1, y, glyph);
+    }
+  }
+
+  line(buffer, { x: 2, y: 16 }, { x: 45, y: 16 }, "─");
+  for (let i = 0; i < 36; i += 1) {
+    put(buffer, 10 + i, 18, i === cursor ? "◆" : "·");
+  }
+  write(buffer, 2, 18, "PLAY");
+  write(buffer, 2, 20, "SPOTIFY");
+  write(buffer, 36, 20, "STEREO");
+  addDither(buffer, frame);
+  return buffer;
+}
+
 const renderers: Record<AsciiSceneName, (frame: number) => Buffer> = {
   work: renderWork,
   projects: renderProjects,
   systems: renderSystems,
   gear: renderGear,
   now: renderNow,
+  taste: renderTaste,
   about: renderAbout,
   contact: renderContact,
 };

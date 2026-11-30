@@ -29,11 +29,15 @@ describe("Ayumad.me", () => {
     expect(screen.getByRole("figure", { name: /interactive real-time ASCII XY oscilloscope/i })).toBeInTheDocument();
     expect(document.querySelector(".oscilloscope-grid")?.textContent?.length).toBeGreaterThan(1_000);
 
-    const ledger = screen.getByRole("region", { name: "Phosphor Ledger" });
+    const ledger = screen.getByRole("region", { name: "Journal" });
     expect(within(ledger).getByRole("link", { name: /all journal entries/i })).toHaveAttribute("href", "/journal");
     for (const post of journalPosts.slice(0, 4)) {
       expect(within(ledger).getByText(post.title).closest("a")).toHaveAttribute("href", "/journal/" + post.slug);
     }
+
+    const featured = screen.getByRole("region", { name: "Featured" });
+    expect(within(featured).getByRole("link", { name: /CRT Lab/i })).toHaveAttribute("href", "/projects/crt-lab");
+    expect(within(featured).getByRole("link", { name: /AI Engineering Curriculum/i })).toHaveAttribute("href", "/ai");
 
     const navigation = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(navigation).getAllByRole("link")).toHaveLength(5);
@@ -78,7 +82,7 @@ describe("Ayumad.me", () => {
     expect(projectArticles.filter((project) => project.stage === "in-progress")).toHaveLength(5);
     expect(projectArticles.filter((project) => project.stage === "planned")).toHaveLength(2);
     const lifecycleNav = screen.getByRole("navigation", { name: "Project lifecycle sections" });
-    expect(within(lifecycleNav).getByRole("link", { name: /Completed/i })).toHaveAttribute("href", "#project-deployed");
+    expect(within(lifecycleNav).getByRole("link", { name: /Deployed/i })).toHaveAttribute("href", "#project-deployed");
     expect(within(lifecycleNav).getByRole("link", { name: /In progress/i })).toHaveAttribute("href", "#project-in-progress");
     expect(within(lifecycleNav).getByRole("link", { name: /Planned/i })).toHaveAttribute("href", "#project-planned");
     expect(document.getElementById("project-deployed")).toBeInTheDocument();
@@ -123,14 +127,19 @@ describe("Ayumad.me", () => {
   it("renders Gear and the merged About contact section", async () => {
     renderAt("/gear");
     expect(screen.getByRole("heading", { name: "Gear" })).toBeInTheDocument();
-    expect(screen.getByText("29 products")).toBeInTheDocument();
+    expect(screen.getByText("28 products")).toBeInTheDocument();
     expect(screen.queryByText("Accessories & Network")).not.toBeInTheDocument();
     expect(screen.queryByText("AMD Radeon RX 6600 8 GB")).not.toBeInTheDocument();
     expect(screen.queryByText("NVIDIA GeForce RTX 2060 6 GB")).not.toBeInTheDocument();
+    expect(screen.queryByText("Desktop PC (Radeon RX 6600)")).not.toBeInTheDocument();
     expect(screen.getByText("Engineering Desktop (Radeon RX 6600)")).toBeInTheDocument();
     expect(screen.getByText("Apple Mac mini (M4, 2024)")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Apple Mac mini (M4, 2024) gear page" })).toHaveAttribute("href", "/gear/computers-apple-mac-mini-m4-2024");
     expect(document.querySelector('[data-ascii-scene="gear"]')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search gear" }), { target: { value: "Creekwood" } });
+    expect(document.querySelector(".gear-count")?.textContent).toBe("3 / 98");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search gear" }), { target: { value: "" } });
 
     renderAt("/gear/computers-apple-mac-mini-m4-2024");
     expect(screen.getByRole("heading", { name: "Apple Mac mini (M4, 2024)" })).toBeInTheDocument();
@@ -148,7 +157,21 @@ describe("Ayumad.me", () => {
     expect(screen.getByRole("link", { name: /X@Ayumadbro/ })).toHaveAttribute("href", "https://x.com/Ayumadbro");
     expect(await screen.findByRole("heading", { name: "Listening, ranked." })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Genre mix" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Album Elo board" })).toBeInTheDocument();
+  });
+
+  it("renders the resume page and opens the command palette with Cmd+K", async () => {
+    await renderReady("/resume");
+    expect(screen.getByRole("heading", { name: "Ayush Madhukar", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Education" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Print \/ Save PDF/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    const dialog = screen.getByRole("dialog", { name: "Command palette" });
+    expect(dialog).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search site" }), { target: { value: "Creekwood" } });
+    expect(within(dialog).getByRole("option", { name: /Creekwood/i })).toBeInTheDocument();
+    fireEvent.keyDown(within(dialog).getByRole("searchbox", { name: "Search site" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
   });
 
   it("redirects the old Taste page into the About section", async () => {

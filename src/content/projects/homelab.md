@@ -38,23 +38,3 @@ Infrastructure becomes easier to reason about when the host has fewer responsibi
 ## Next steps
 
 Next steps are service hardening, storage and backup documentation, and carefully staged local AI workloads. Public updates will stay at the architectural level.
-
-## Working detail
-
-The P520 is useful because it is not treated as one giant computer. Proxmox gives the host a narrow responsibility, ZFS makes the storage layer explicit, and guests provide a place to test a driver or service without turning a temporary experiment into a host-wide dependency. GPU passthrough is similarly a boundary: a workload must earn access to the card rather than assuming it is available to every container.
-
-This arrangement changes the debugging question. Instead of asking why the entire homelab is “down,” I can ask whether the host, storage pool, guest, or one service is unhealthy. That makes documentation and recovery more practical. It also makes public writing safer: the architecture and lessons can be shared without publishing a home address, an internal route, or a credential.
-
-The active build is therefore a platform project. The next application may be local AI, media, or storage automation, but each should fit the same failure and privacy boundaries before it becomes a permanent service.
-
-The staged approach also keeps hardware changes legible. A passthrough test can be documented as an infrastructure milestone, while a model server or media service gets its own readiness check. That prevents a successful boot from being mistaken for an operational platform. It is a useful habit for any self-hosted system whose parts evolve at different speeds.
-
-The same principle makes capacity decisions calmer. A future service can be measured against the host and guest boundaries it needs instead of being added because the machine happens to have spare resources. That keeps the lab a dependable platform while it grows.
-
-It also creates a useful record for future articles: the public result can describe a stable boundary, while the private note can retain the operational detail needed to maintain it.
-
-That split makes the lab a good companion to the public P520 journal: enough detail to explain the engineering decision, with the sensitive operational surface kept private.
-
-The platform earns its place in the portfolio through those boundaries and the work they make possible.
-
-As services are added, the same language will make it clear which layer changed and which recovery path still works.

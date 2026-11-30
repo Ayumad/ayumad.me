@@ -36,11 +36,3 @@ A ranking becomes interesting when it preserves the comparison that produced it.
 ## Next steps
 
 The first milestone is a small web prototype for pairwise comparisons and an explainable Elo board. Product scope, privacy boundaries, and the shape of the genre map should be resolved before any integration or social layer is built.
-
-## Working detail
-
-The prototype should make one comparison feel complete. Show two albums, record the choice, update the provisional rating, and explain why the board moved. A small history of those comparisons is more valuable than a large catalog because it gives the listener a way to question the result. Genre groupings can then act as an invitation to explore rather than as a hidden classifier.
-
-The product’s trust boundary needs to be decided early. A Spotify permission could help detect completion, but it should not silently publish a listening history. Social recommendations should be opt-in and attributable, and the app should work for a listener who never connects an external service. These are design constraints for the planned prototype, not current features.
-
-The concept is deliberately smaller than a full streaming service. It does not need to host audio, replace a listener’s library, or solve every recommendation problem. A focused comparison loop, a transparent rating history, and a respectful sharing model would be enough to learn whether the idea helps people articulate taste. If that experiment is useful, the later dashboard and mobile client can be justified by evidence rather than assumed scope.

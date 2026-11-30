@@ -42,13 +42,3 @@ An explicit information architecture is a technical feature. It prevents a reade
 ## Next steps
 
 Future revisions will add more evaluation recipes, operational checklists, and cross-links between the curriculum and relevant build notes. The public source remains the best place to follow those changes.
-
-## Working detail
-
-The twelve-section shape is intentionally not a promise that every reader should move at one speed. A practitioner can enter through inference or retrieval, follow the links back to prerequisites, and then jump forward to evaluation or operations once a prototype exists. Each section has a “why this exists” question, a vocabulary boundary, and a short list of failure modes. That editorial scaffolding is what turns a pile of notes into a usable curriculum.
-
-Examples are written to reveal interfaces. A retrieval example names the corpus and the evaluation question before discussing a vector store. An agent example names the tools and write boundary before discussing orchestration. An operations example names the receipt or metric that would prove a routine ran. These patterns are intentionally portable across providers and local deployments.
-
-The public mirror is a presentation layer, not a dump of the Obsidian vault. The source repository and the published app contain only the curated curriculum. Personal project notes may inform an example, but private context is not silently folded into a lesson. That separation is part of the curriculum’s reliability story: readers should know which statements are general evidence and which are local observations.
-
-The writing process benefits from the same status discipline used on the portfolio. A published section has a stable reading path and checked sources; a draft idea stays a draft until its evidence and examples are ready. When a library changes, the durable concept can remain while the implementation note is revised. That is a small but important defense against a curriculum becoming a time capsule of yesterday’s API.

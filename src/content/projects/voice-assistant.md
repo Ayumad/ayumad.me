@@ -36,13 +36,3 @@ Voice interfaces hide complexity behind a single sentence. A reliable system nee
 ## Next steps
 
 The project can resume once the audio hardware and dependency path are available. The first implementation should measure false activations, transcription quality, latency, and confirmation behavior before adding autonomous home actions.
-
-## Working detail
-
-The first useful experiment would be a single, observable round trip rather than a general-purpose smart speaker. The device should show when it is listening, expose the transcript, and ask for confirmation before a consequential action. Logs can measure wake-word false positives, speech-to-text confidence, end-to-end latency, and whether the spoken response was intelligible in the room.
-
-Keeping Hermes as the reasoning boundary also limits scope. The voice device would capture and speak; it would not become a second memory system or a collection of hidden automations. That separation should make it possible to replace the wake-word, speech, or home-automation layer without rewriting the agent. Until the hardware and dependency path are available, this remains a forward-looking design.
-
-The planned status is therefore useful information, not an apology. It tells a reader that the interaction model is being considered, that hardware and dependency constraints are unresolved, and that no public endpoint should be expected. A small, measured prototype can earn a different status later; the current page should remain a clear statement of intent.
-
-The design can stay intentionally modest until those constraints clear. One room, one wake word, and one read-only request path would be enough to establish whether voice adds value to Hermes before the project expands. That experiment would produce the evidence needed to decide whether the concept belongs in the active portfolio or should remain a note. Until that experiment happens, the article stays deliberately specific about what is proposed and what is absent.

@@ -46,7 +46,9 @@ import {
   navItems,
   socialLinks,
 } from "./siteContent";
-import { findProjectArticle, projectsByStage, type ProjectArticle, type ProjectStage } from "./projectContent";
+import { findProjectArticle, projectArticles, projectsByStage, type ProjectArticle, type ProjectStage } from "./projectContent";
+import { CommandPalette } from "./CommandPalette";
+import ResumePage from "./ResumePage";
 
 import { migrateLegacyHash } from "./legacyNavigation";
 import { routeMeta, siteOrigin } from "./routeMeta";
@@ -185,12 +187,17 @@ function Header({
   path,
   renderMode,
   setRenderMode,
+  theme,
+  toggleTheme,
+  onOpenPalette,
 }: {
   path: string;
   renderMode: RenderMode;
   setRenderMode: (mode: RenderMode) => void;
+  theme: "dark" | "light";
+  toggleTheme: () => void;
+  onOpenPalette: () => void;
 }) {
-  const { theme, toggleTheme } = useThemePreference();
   const [menuOpen, setMenuOpen] = useState(false);
   const visibleNav = navItems.filter((item) => item.path !== "/journal" || journalPosts.length > 0);
 
@@ -227,6 +234,15 @@ function Header({
           })}
         </nav>
         <div className="header-actions">
+          <button
+            type="button"
+            className="plain-button icon-control cmdk-trigger"
+            onClick={onOpenPalette}
+            aria-label="Open command palette"
+            title="Search site (⌘K or /)"
+          >
+            <span aria-hidden="true">⌘K</span>
+          </button>
           <label className="render-control">
             <span className="sr-only">Renderer</span>
             <select
@@ -304,13 +320,40 @@ function SocialIcon({ label }: { label: string }) {
 }
 
 function HomePage() {
-  const descriptions = [
-    "Current work, systems, and experiments.",
-    "The devices and tools I use.",
-    "Curated field notes and essays.",
-    "Background, interests, taste, and contact.",
+  const featuredWork: { index: string; title: string; description: string; to: string; external?: boolean; tag: string }[] = [
+    {
+      index: "01",
+      title: "CRT Lab",
+      description: "Local-first browser signal workstation for routing patterns, media, and emulation through an adjustable CRT display.",
+      to: "/projects/crt-lab",
+      tag: "Live V1",
+    },
+    {
+      index: "02",
+      title: "AI Engineering Curriculum",
+      description: "66-note practical map from LLM fundamentals and inference to reliable multi-agent systems.",
+      to: "/ai",
+      external: true,
+      tag: "66 notes",
+    },
+    {
+      index: "03",
+      title: "G14 Controls",
+      description: "Native Quickshell/QML hardware, power, lighting, and GPU/MUX controls for ASUS G14 on Omarchy Linux.",
+      to: "/projects/g14-controls",
+      tag: "Open source",
+    },
+    {
+      index: "04",
+      title: "Hermes Agent",
+      description: "Always-on Mac mini operations agent for daily briefs, memory, scheduled routines, and multi-model routing.",
+      to: "/projects/hermes-agent",
+      tag: "Active build",
+    },
   ];
-  const homeNav = navItems.slice(1).filter((item) => item.path !== "/journal" || journalPosts.length > 0);
+  const hermesBand = "░░▒▒▓▓████".repeat(4);
+  const hermesMid = "░▒▓█▓▒░".repeat(6);
+  const hermesLow = "████▓▓▒▒░░".repeat(4);
 
   return (
     <>
@@ -333,19 +376,39 @@ function HomePage() {
         </aside>
       </section>
       <PhosphorLedger posts={journalPosts} />
-      <section className="home-index section-shell" aria-labelledby="index-title">
+      <section className="home-index section-shell" aria-labelledby="featured-title">
         <AsciiDivider />
-        <div className="section-title"><p className="label">Navigation</p><h2 id="index-title">Index</h2></div>
+        <div className="section-title section-title-split">
+          <div>
+            <p className="label">Selected work</p>
+            <h2 id="featured-title">Featured</h2>
+          </div>
+          <Link className="text-link" to="/projects">All {projectArticles.length} projects <span aria-hidden="true">↗</span></Link>
+        </div>
         <div className="index-list">
-          {homeNav.map((item, index) => (
-            <motion.div key={item.path} whileHover={{ x: 6 }} transition={{ duration: 0.14 }}>
-              <Link to={item.path} className="index-row"><span>{item.index}</span><h3>{item.label}</h3><p>{descriptions[index]}</p><i aria-hidden="true">↗</i></Link>
+          {featuredWork.map((item) => (
+            <motion.div key={item.title} whileHover={{ x: 6 }} transition={{ duration: 0.14 }}>
+              {item.external ? (
+                <a href={item.to} className="index-row">
+                  <span>{item.index}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <i aria-hidden="true">↗</i>
+                </a>
+              ) : (
+                <Link to={item.to} className="index-row">
+                  <span>{item.index}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                  <i aria-hidden="true">↗</i>
+                </Link>
+              )}
             </motion.div>
           ))}
         </div>
       </section>
       <section className="current section-shell">
-        <div className="current-art" aria-hidden="true"><span>░░▒▒▓▓████</span><span>░▒▓█▓▒░</span><span>████▓▓▒▒░░</span></div>
+        <div className="current-art" aria-hidden="true"><span>{hermesBand}</span><span>{hermesMid}</span><span>{hermesLow}</span></div>
         <div><p className="label">Current</p><h2>{homeContent.current.title}</h2></div>
         <p>{homeContent.current.description}</p>
         <Link className="text-link" to="/projects/hermes-agent">Hermes <span aria-hidden="true">↗</span></Link>
@@ -361,19 +424,42 @@ function statusLabel(stage: ProjectStage) {
 }
 
 function ProjectCard({ project, index }: { project: ProjectArticle; index: number }) {
+  const liveExternal = Boolean(project.liveUrl && (project.liveUrl.startsWith("http") || project.liveUrl.startsWith("/ai")));
   return (
     <motion.div initial={false} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ delay: index * 0.04 }}>
-      <Link className={`project-row project-row-${project.stage} ${project.featured ? "project-row-featured" : ""}`} to={`/projects/${project.slug}`}>
+      <article className={`project-row project-row-${project.stage} ${project.featured ? "project-row-featured" : ""}`}>
         <div className="project-index" aria-hidden="true"><span>0{index + 1}</span><i>░▒▓█</i></div>
         <div className="project-main">
           <div className="project-meta"><span className={`status status-${project.stage}`}>{statusLabel(project.stage)}</span><span>{project.year}</span></div>
-          <h2>{project.title}</h2><p>{project.summary}</p>
+          <Link className="project-card-hit" to={`/projects/${project.slug}`}>
+            <h2>{project.title}</h2>
+            <p>{project.summary}</p>
+          </Link>
         </div>
         <div className="project-detail">
           <ul className="tag-list" aria-label={`${project.title} technologies`}>{project.stack.map((tool) => <li key={tool}>{tool}</li>)}</ul>
-          <div className="project-card-links"><span className="project-availability">{project.statusNote}</span><span className="project-link-label">Read article <span aria-hidden="true">↗</span></span></div>
+          <div className="project-card-links">
+            <span className="project-availability">{project.statusNote}</span>
+            <span className="project-quick-actions">
+              {project.liveUrl ? (
+                liveExternal ? (
+                  <a className="project-quick-link" href={project.liveUrl} target={project.liveUrl.startsWith("http") ? "_blank" : undefined} rel={project.liveUrl.startsWith("http") ? "noreferrer" : undefined}>
+                    Live ↗
+                  </a>
+                ) : (
+                  <Link className="project-quick-link" to={project.liveUrl}>Live ↗</Link>
+                )
+              ) : null}
+              {project.sourceUrl ? (
+                <a className="project-quick-link" href={project.sourceUrl} target="_blank" rel="noreferrer">
+                  Source ↗
+                </a>
+              ) : null}
+              <Link className="project-link-label" to={`/projects/${project.slug}`}>Read article <span aria-hidden="true">↗</span></Link>
+            </span>
+          </div>
         </div>
-      </Link>
+      </article>
     </motion.div>
   );
 }
@@ -415,7 +501,7 @@ function ProjectDetailRoute() {
 
 function ProjectsPage() {
   const groups: { stage: ProjectStage; label: string; jumpLabel: string; description: string }[] = [
-    { stage: "deployed", label: "Deployed / Shipped", jumpLabel: "Completed", description: "Public work with a live surface or released source." },
+    { stage: "deployed", label: "Deployed / Shipped", jumpLabel: "Deployed", description: "Public work with a live surface or released source." },
     { stage: "in-progress", label: "In Progress", jumpLabel: "In progress", description: "Active systems and prototypes being built now." },
     { stage: "planned", label: "Planned", jumpLabel: "Planned", description: "Forward-looking concepts that are not released." },
   ];
@@ -431,9 +517,127 @@ function ProjectsPage() {
   );
 }
 
+const gearStatusFilters = ["all", "active", "lent", "stored", "sale-planned", "available"] as const;
+type GearStatusFilter = (typeof gearStatusFilters)[number];
+
+function categoryAnchor(name: string) {
+  return `gear-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
 function GearPage() {
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<GearStatusFilter>("all");
   const productCount = gearCategories.reduce((count, category) => count + category.items.length, 0);
-  return <section className="section-shell page-section"><SectionHeading index="02" label="Gear" title="Gear" description={`A working index of the ${productCount} core devices and tools in my loadout. I leave smaller accessories and network hardware out; open a field note for the role, configuration, or reason each system stays.`} scene="gear" /><div className="gear-categories">{gearCategories.map((category, categoryIndex) => <motion.section className="gear-category" key={category.category} initial={false} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ delay: categoryIndex * 0.04 }}><div className="gear-category-heading"><h2>{category.category}</h2><span>{category.items.length} products</span></div><div className="gear-table">{category.items.map((item) => <div className="gear-row" key={`${category.category}-${item.name}`}><Link className="gear-name" to={`/gear/${gearSlug(category.category, item.name)}`} aria-label={`Open ${item.name} gear page`}>{item.name}</Link><span className="gear-role">{item.role ?? "Open field note"}</span><span className={`gear-status gear-status-${item.status}`}>{item.status.replace("-", " ")}</span></div>)}</div></motion.section>)}</div></section>;
+  const needle = query.trim().toLowerCase();
+
+  const filteredCategories = gearCategories
+    .map((category) => ({
+      ...category,
+      items: category.items.filter((item) => {
+        if (statusFilter !== "all" && item.status !== statusFilter) return false;
+        if (!needle) return true;
+        return `${item.name} ${item.role ?? ""} ${item.note} ${category.category}`.toLowerCase().includes(needle);
+      }),
+    }))
+    .filter((category) => category.items.length > 0);
+
+  const visibleCount = filteredCategories.reduce((count, category) => count + category.items.length, 0);
+
+  return (
+    <section className="section-shell page-section">
+      <SectionHeading
+        index="02"
+        label="Gear"
+        title="Gear"
+        description={`A working index of the ${productCount} core devices and tools in my loadout. I leave smaller accessories and network hardware out; open any row for the role, configuration, or reason each system stays.`}
+        scene="gear"
+      />
+      <div className="gear-toolbar" role="region" aria-label="Filter gear">
+        <div className="gear-toolbar-top">
+          <input
+            type="search"
+            className="gear-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`Search ${productCount} devices by name, role, or spec…`}
+            aria-label="Search gear"
+          />
+          <div className="gear-status-pills" role="group" aria-label="Filter by status">
+            {gearStatusFilters.map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={statusFilter === status ? "is-active" : undefined}
+                aria-pressed={statusFilter === status}
+                onClick={() => setStatusFilter(status)}
+              >
+                {status === "all" ? "All" : status === "sale-planned" ? "Sale" : status}
+              </button>
+            ))}
+          </div>
+          <span className="gear-count" aria-live="polite">
+            {visibleCount} / {productCount}
+          </span>
+        </div>
+        <nav className="gear-jumps" aria-label="Gear categories">
+          {filteredCategories.map((category) => (
+            <a key={category.category} href={`#${categoryAnchor(category.category)}`}>
+              <span>{category.category}</span>
+              <small>{category.items.length}</small>
+            </a>
+          ))}
+        </nav>
+      </div>
+      {filteredCategories.length === 0 ? (
+        <div className="gear-empty">
+          <p>No gear matches “{query}”.</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setQuery("");
+              setStatusFilter("all");
+            }}
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <div className="gear-categories">
+          {filteredCategories.map((category, categoryIndex) => (
+            <motion.section
+              className="gear-category"
+              id={categoryAnchor(category.category)}
+              key={category.category}
+              initial={false}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ delay: categoryIndex * 0.04 }}
+            >
+              <div className="gear-category-heading">
+                <h2>{category.category}</h2>
+                <span>{category.items.length} products</span>
+              </div>
+              <div className="gear-table">
+                {category.items.map((item) => (
+                  <Link
+                    className="gear-row"
+                    key={`${category.category}-${item.name}`}
+                    to={`/gear/${gearSlug(category.category, item.name)}`}
+                    aria-label={`Open ${item.name} gear page`}
+                  >
+                    <span className="gear-name">{item.name}</span>
+                    <span className="gear-role">{item.role ?? "—"}</span>
+                    <span className={`gear-status gear-status-${item.status}`}>{item.status.replace("-", " ")}</span>
+                  </Link>
+                ))}
+              </div>
+            </motion.section>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 const relatedGearPages: Record<string, { label: string; to: string }[]> = {
@@ -444,7 +648,7 @@ const relatedGearPages: Record<string, { label: string; to: string }[]> = {
   [gearSlug("Computers", "ASUS ROG Zephyrus G14")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
   [gearSlug("Computers", "Dell Alienware m16 (Ryzen 9, GeForce RTX 4080)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
   [gearSlug("Computers", "ASUS ROG Flow Z13 (2025)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
-  [gearSlug("Computers", "Desktop PC (Radeon RX 6600)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
+  [gearSlug("Computers", "Engineering Desktop (Radeon RX 6600)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
   [gearSlug("Computers", "SFF PC (Ryzen 5 5600, Radeon RX 9070 XT)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
   [gearSlug("Computers", "SFF PC (Ryzen 5 3600, Radeon RX 9060 XT)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
   [gearSlug("Computers", "Desktop PC (Core i9-12900K, GeForce RTX 4080)")]: [{ label: "Read the gaming fleet benchmark", to: "/journal/gaming-fleet-roundup" }],
@@ -459,7 +663,8 @@ function GearDetailPage() {
   const gear = slug ? findGearItem(slug) : undefined;
   if (!gear) return <NotFoundPage />;
   const related = relatedGearPages[gearSlug(gear.category, gear.item.name)] ?? [];
-  return <section className="section-shell page-section gear-detail-page"><Link className="article-back" to="/gear">← All gear</Link><SectionHeading index="02 / GEAR" label={gear.category} title={gear.item.name} description={gear.item.role ?? gear.item.note} scene="gear" /><div className="gear-detail-grid"><div><p className="label">Status</p><p className={`gear-detail-status gear-status-${gear.item.status}`}>{gear.item.status.replace("-", " ")}</p></div><div><p className="label">Category</p><p>{gear.category}</p></div><div><p className="label">Related pages</p>{related.length ? <ul className="gear-related-links">{related.map((link) => <li key={link.to}><Link className="text-link" to={link.to}>{link.label} ↗</Link></li>)}</ul> : <p className="gear-detail-muted">No dedicated notes yet.</p>}</div></div><article className="gear-detail-note"><p className="label">Field note</p><p>{gear.item.note}</p></article><Link className="button" to="/gear">Back to Gear</Link></section>;
+  const heroSubtitle = gear.item.role ?? `${gear.category} · ${gear.item.status.replace("-", " ")}`;
+  return <section className="section-shell page-section gear-detail-page"><Link className="article-back" to="/gear">← All gear</Link><SectionHeading index="02 / GEAR" label={gear.category} title={gear.item.name} description={heroSubtitle} scene="gear" /><div className="gear-detail-grid"><div><p className="label">Status</p><p className={`gear-detail-status gear-status-${gear.item.status}`}>{gear.item.status.replace("-", " ")}</p></div><div><p className="label">Category</p><p>{gear.category}</p></div><div><p className="label">Related pages</p>{related.length ? <ul className="gear-related-links">{related.map((link) => <li key={link.to}><Link className="text-link" to={link.to}>{link.label} ↗</Link></li>)}</ul> : <p className="gear-detail-muted">No dedicated notes yet.</p>}</div></div><article className="gear-detail-note"><p className="label">Field note</p><p>{gear.item.note}</p></article><Link className="button" to="/gear">Back to Gear</Link></section>;
 }
 
 function subscribeToCalendar() {
@@ -536,6 +741,7 @@ function AboutPage() {
 ██║  ██║██║ ╚═╝ ██║
 ╚═╝  ╚═╝╚═╝     ╚═╝`}</pre></div>
           <p>Ayush Madhukar</p><span>Bay Area, California</span>
+          <Link className="button about-resume-link" to="/resume">Resume / CV ↗</Link>
         </aside>
       </div>
       <div className="about-data">
@@ -608,8 +814,27 @@ function NotFoundPage() {
   return <section className="section-shell not-found"><p className="label">404</p><h1>Not found</h1><p>The requested page does not exist.</p><Link className="button primary" to="/">Home</Link></section>;
 }
 
+const FOOTER_TEXTURE = Array.from({ length: 24 }, () => "░▒▓█▓▒░").join(" · ");
+
 function Footer() {
-  return <footer className="site-footer"><div className="footer-texture" aria-hidden="true">░▒▓█▓▒░ · ░▒▓█▓▒░ · ░▒▓█▓▒░ · ░▒▓█▓▒░ · ░▒▓█▓▒░</div><div className="section-shell footer-inner"><p>AYUMAD.ME</p><p>2026</p><nav aria-label="Footer links"><a href="/dashboard">Dashboard</a><a href="mailto:Ayumadbro123@gmail.com">Email ↗</a></nav></div></footer>;
+  return (
+    <footer className="site-footer">
+      <div className="footer-texture" aria-hidden="true">{FOOTER_TEXTURE}</div>
+      <div className="section-shell footer-inner">
+        <p>AYUMAD.ME</p>
+        <p>2026</p>
+        <nav aria-label="Footer links">
+          <a href="/status">Status</a>
+          <a href="/dashboard">Dashboard</a>
+          <a href="/ai">AI Curriculum</a>
+          <Link to="/renderer">Renderer</Link>
+          <Link to="/resume">Resume</Link>
+          <a href="https://github.com/ayumad" target="_blank" rel="noreferrer">GitHub ↗</a>
+          <a href="mailto:Ayumadbro123@gmail.com">Email ↗</a>
+        </nav>
+      </div>
+    </footer>
+  );
 }
 
 function LegacyWriteupRedirect() {
@@ -620,7 +845,29 @@ function LegacyWriteupRedirect() {
 export function RoutedSite() {
   const location = useLocation();
   const { renderMode, setRenderMode } = useRendererPreference();
+  const { theme, toggleTheme } = useThemePreference();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const path = location.pathname;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+        return;
+      }
+      if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const target = event.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
     <RenderModeContext.Provider value={renderMode}>
       <MotionConfig reducedMotion="user">
@@ -629,7 +876,14 @@ export function RoutedSite() {
         <div className="dither-wash" aria-hidden="true" />
         <div className="render-overlay" aria-hidden="true" />
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <Header path={path} renderMode={renderMode} setRenderMode={setRenderMode} />
+        <Header
+          path={path}
+          renderMode={renderMode}
+          setRenderMode={setRenderMode}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          onOpenPalette={() => setPaletteOpen(true)}
+        />
         <main id="main-content" tabIndex={-1}>
           <div className="route-frame" key={path}>
             <Routes>
@@ -646,6 +900,7 @@ export function RoutedSite() {
               <Route path="/journal" element={<JournalPage />} />
               <Route path="/journal/:slug" element={<JournalArticleRoute />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/resume" element={<ResumePage />} />
               <Route path="/renderer" element={
                 <Suspense fallback={<p className="label">Loading renderer…</p>}>
                   <SpotifyPlaybackProvider><RendererPage /></SpotifyPlaybackProvider>
@@ -665,6 +920,15 @@ export function RoutedSite() {
           </div>
         </main>
         <Footer />
+        {paletteOpen ? (
+          <CommandPalette
+            onClose={() => setPaletteOpen(false)}
+            renderMode={renderMode}
+            setRenderMode={setRenderMode}
+            theme={theme}
+            toggleTheme={toggleTheme}
+          />
+        ) : null}
       </MotionConfig>
     </RenderModeContext.Provider>
   );

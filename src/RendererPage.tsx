@@ -4,7 +4,7 @@
  * Energy modulator: derived from live Spotify playback when available.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useScope } from "./renderer-v2/useScope";
 import { renderModes } from "./renderMode";
@@ -82,12 +82,61 @@ function trackEnergy(
 export default function RendererPage() {
   const { renderMode: mode, setRenderMode } = useRendererPreference();
   const [playing, setPlaying] = useState(true);
+  const [audioOn, setAudioOn] = useState(false);
+  const audioRef = useRef<{ ctx: AudioContext; oscX: OscillatorNode; oscY: OscillatorNode; gain: GainNode } | null>(null);
   const { playback, requestFailed } = useSpotifyPlayback();
-  const energy = trackEnergy(requestFailed ? null : playback);
+  const spotifyEnergy = trackEnergy(requestFailed ? null : playback);
+  const energy = audioOn ? Math.max(0.45, spotifyEnergy) : spotifyEnergy;
   const { state, dispatch, hostRef, preRef, canvasRef } = useScope(
     { settings: defaultSettings, units: 140 }, mode, playing, energy,
   );
   const { settings, units } = state;
+
+  useEffect(() => {
+    if (!audioOn || !playing) {
+      if (audioRef.current) {
+        audioRef.current.gain.gain.setTargetAtTime(0, audioRef.current.ctx.currentTime, 0.03);
+      }
+      return;
+    }
+    try {
+      if (!audioRef.current) {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const merger = ctx.createChannelMerger(2);
+        const gain = ctx.createGain();
+        gain.gain.value = 0.05;
+        const oscX = ctx.createOscillator();
+        const oscY = ctx.createOscillator();
+        oscX.type = "sine";
+        oscY.type = "sine";
+        oscX.connect(merger, 0, 0);
+        oscY.connect(merger, 0, 1);
+        merger.connect(gain);
+        gain.connect(ctx.destination);
+        oscX.start();
+        oscY.start();
+        audioRef.current = { ctx, oscX, oscY, gain };
+      }
+      const { ctx, oscX, oscY, gain } = audioRef.current;
+      if (ctx.state === "suspended") void ctx.resume();
+      oscX.frequency.setTargetAtTime(settings.frequency, ctx.currentTime, 0.02);
+      oscY.frequency.setTargetAtTime(settings.frequency * (settings.yRatio / Math.max(1, settings.xRatio)), ctx.currentTime, 0.02);
+      gain.gain.setTargetAtTime(0.05, ctx.currentTime, 0.03);
+    } catch {
+      /* browser audio blocked or unavailable */
+    }
+  }, [audioOn, playing, settings.frequency, settings.xRatio, settings.yRatio]);
+
+  useEffect(() => () => {
+    if (audioRef.current) {
+      audioRef.current.oscX.stop();
+      audioRef.current.oscY.stop();
+      void audioRef.current.ctx.close();
+      audioRef.current = null;
+    }
+  }, []);
 
   const applyPreset = (id: string) => {
     const p = presets.find((item) => item.id === id);
@@ -108,6 +157,8 @@ export default function RendererPage() {
     });
   };
 
+  const signalReadout = energy > 0 ? `ENERGY ${(energy * 100).toFixed(0)}%` : playing ? "SIGNAL LIVE" : "PAUSED";
+
   return (
     <section className="section-shell page-section renderer-page">
       <Link className="article-back" to="/">← Home</Link>
@@ -125,7 +176,7 @@ export default function RendererPage() {
           <span>{mode === "ascii" ? "XY MODE" : `${mode.toUpperCase()} ADAPTER`}</span>
           <span>{units} PTS</span>
           <span>{settings.frequency.toFixed(0)} Hz</span>
-          <span aria-live="off">ENERGY {(energy * 100).toFixed(0)}%</span>
+          <span aria-live="off">{signalReadout}</span>
         </div>
         {mode === "ascii" ? (
           <pre className="oscilloscope-grid renderer-grid" ref={preRef} aria-hidden="true" />
@@ -135,9 +186,19 @@ export default function RendererPage() {
       </div>
 
       <div className="renderer-controls">
-        <button type="button" className="button" onClick={() => setPlaying(!playing)}>
-          {playing ? "Pause animation" : "Resume animation"}
-        </button>
+        <div className="renderer-actions-cell">
+          <button type="button" className="button" onClick={() => setPlaying(!playing)}>
+            {playing ? "Pause animation" : "Resume animation"}
+          </button>
+          <button
+            type="button"
+            className={`button${audioOn ? " primary" : ""}`}
+            aria-pressed={audioOn}
+            onClick={() => setAudioOn((on) => !on)}
+          >
+            {audioOn ? "Audio on" : "Audio off"}
+          </button>
+        </div>
         <label className="scope-control">
           <span>Shape</span>
           <select
@@ -164,6 +225,7 @@ export default function RendererPage() {
               dispatch({ type: "settings", patch: { frequency: Number(event.target.value) } })
             }
           />
+          <output>{settings.frequency.toFixed(0)}</output>
         </label>
 
         <label className="scope-control">
@@ -179,6 +241,7 @@ export default function RendererPage() {
               dispatch({ type: "settings", patch: { motion: Number(event.target.value) } })
             }
           />
+          <output>{Math.round((settings.motion / 3) * 100)}%</output>
         </label>
 
         <label className="scope-control">
@@ -192,6 +255,7 @@ export default function RendererPage() {
             value={units}
             onChange={(event) => dispatch({ type: "units", units: Number(event.target.value) })}
           />
+          <output>{units}</output>
         </label>
 
         <div className="scope-control renderer-mode-group" role="group" aria-label="Display adapter">
