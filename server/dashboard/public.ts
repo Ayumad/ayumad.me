@@ -57,7 +57,9 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
         name: `${g.type === "lxc" ? "lxc" : "vm"}-${String(i + 1).padStart(2, "0")}`,
         type: g.type ?? null,
         status: g.status ?? null,
-        mem_mb: null,
+        // Per-guest memory is a capacity fact, not an identifier (the guest name
+        // is already anonymised above).
+        mem_mb: n(g.mem_mb),
         disk_gb: null,
       }))
     : [];
@@ -122,6 +124,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
         ? {
             name: "pve-host",
             proxmox: hl.host.proxmox ?? null,
+            cpu: hl.host.cpu ?? null,
             uptime_s: n(hl.host.uptime_s),
             load: Array.isArray(hl.host.load)
               ? hl.host.load.map((x: unknown) => Number(x)).filter((x: number) => Number.isFinite(x))
