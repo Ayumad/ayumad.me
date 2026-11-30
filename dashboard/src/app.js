@@ -430,7 +430,7 @@ function heroCells() {
       small: cts ? `/ ${num(cts.defined) ?? "—"}` : "",
       dotState: ctrShort ? "warn" : "good",
       meter: { pct: ratio(L.containers_running, cts?.defined), cls: ctrShort ? "warn" : "" },
-      sub: cts ? "docker-vm" : waitCopy("total pending v2 collector"),
+      sub: cts ? "docker-vm" : waitCopy("total not collected yet"),
     }),
     cell({
       label: "devices online",
@@ -502,7 +502,7 @@ function sectionAutomations() {
   const pend = g(S.data, "surfaces.mac_mini.cron.pending");
   const launchd = g(S.data, "surfaces.mac_mini.launchd");
   const ports = g(S.data, "surfaces.mac_mini.ports");
-  const hint = `${sourceBadge("hermes", src)}${pend ? `<span class="nodata">· ${waitCopy("rows pending v2")}</span>` : jobs ? `<span class="nodata">· ${jobs.length} jobs</span>` : ""}`;
+  const hint = `${sourceBadge("hermes", src)}${pend ? `<span class="nodata">· ${waitCopy("per-job rows not collected yet")}</span>` : jobs ? `<span class="nodata">· ${jobs.length} jobs</span>` : ""}`;
 
   let cells = "";
   if (S.data) {
@@ -574,7 +574,7 @@ function sectionAutomations() {
       .join("");
     launchdHtml = `<div class="subhead">launchd · mac mini</div><div class="trows">${rows}</div>`;
   } else if (S.data) {
-    launchdHtml = `<div class="subhead">launchd · mac mini</div><div class="state" data-state="empty"><span class="t">launchd services</span><span>${waitCopy("not in v1 payload · pending v2")}</span></div>`;
+    launchdHtml = `<div class="subhead">launchd · mac mini</div><div class="state" data-state="empty"><span class="t">launchd services</span><span>${waitCopy("no collector yet")}</span></div>`;
   }
 
   let portsHtml = "";
@@ -583,7 +583,7 @@ function sectionAutomations() {
       .map((p) => chip({ name: `${esc(p.name)} · ${valNum(p.port)}`, state: p.state === "listen" ? "good" : "off", right: esc(p.state ?? "—") }))
       .join("")}</div>`;
   } else if (S.data) {
-    portsHtml = `<div class="subhead">ports · mac mini</div><div class="state" data-state="empty"><span class="t">listening ports</span><span>${waitCopy("not in v1 payload · pending v2")}</span></div>`;
+    portsHtml = `<div class="subhead">ports · mac mini</div><div class="state" data-state="empty"><span class="t">listening ports</span><span>${waitCopy("no collector yet")}</span></div>`;
   }
 
   return `${secHead("automations", hint)}${cells}
@@ -733,7 +733,7 @@ function sectionServices() {
   const containerCount = containers.length || g(S.data, "surfaces.docker_vm.counts.running") || 0;
   return `${secHead("services", sourceBadge("docker_stack", src) + `<span class="nodata">· ${containerCount} containers</span>`)}
     ${cellsHtml}
-    ${groups || (S.source === "public" ? pendingPanel("containers", "sign in for detail") : emptyPanel("containers"))}
+    ${groups || (S.source === "public" ? pendingPanel("containers") : emptyPanel("containers"))}
   </section>`;
 }
 
@@ -787,7 +787,7 @@ function sectionPersonal() {
             }),
         )
         .join("")}</div>`
-    : (S.source === "public" ? pendingPanel("task items", "sign in for detail") : emptyPanel("task items"));
+    : (S.source === "public" ? pendingPanel("task items") : emptyPanel("task items"));
 
   const schoolRows = (sc.next || []).length
     ? `<div class="trows">${(S.mem.school = sc.next.slice(0, 6))
@@ -801,7 +801,7 @@ function sectionPersonal() {
             }),
         )
         .join("")}</div>`
-    : (S.source === "public" ? pendingPanel("upcoming school items", "sign in for detail") : emptyPanel("upcoming school items"));
+    : (S.source === "public" ? pendingPanel("upcoming school items") : emptyPanel("upcoming school items"));
 
   const apCells = ap
     ? `<div class="cells">
@@ -809,7 +809,7 @@ function sectionPersonal() {
         ${cell({ label: "total sent", value: valNum(ap.total) })}
         ${cell({ label: "weekly cap", value: valNum(ap.cap), sub: num(ap.week) > 0 ? "in progress" : "idle week" })}
       </div>`
-    : `<div class="state" data-state="empty"><span class="t">applications</span><span>${waitCopy("not in v1 payload · pending v2")}</span></div>`;
+    : `<div class="state" data-state="empty"><span class="t">applications</span><span>${waitCopy("no collector yet")}</span></div>`;
 
   const lcells = `<div class="cells">
     ${cell({ label: "active projects", value: valNum(L.active_projects) })}
@@ -875,7 +875,7 @@ function sectionTimeline() {
     <div class="chips" role="group" aria-label="Timeline filters">
       <span class="nodata">level</span>${lvlChips}<span class="nodata">source</span>${srcChips}
     </div>
-    ${rows ? `<div class="tl">${rows}</div>` : (S.source === "public" ? pendingPanel("timeline events", "sign in for detail") : emptyPanel("timeline events"))}
+    ${rows ? `<div class="tl">${rows}</div>` : (S.source === "public" ? pendingPanel("timeline events") : emptyPanel("timeline events"))}
   </section>`;
 }
 

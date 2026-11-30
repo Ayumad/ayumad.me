@@ -404,6 +404,7 @@
       if (isPublic) {
         disclosure.hidden = true;
         disclosure.open = false;
+        appendRow(events, "Sign in for schedule details", { tone: "muted" });
         return;
       }
       const nextEntries = list(data.calendar?.week)
