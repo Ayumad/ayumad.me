@@ -1,7 +1,5 @@
 // Local integration check for /status.
-// Serves server/dashboard/status.html with the live Hermes payload as /status/data,
-// once as the signed-in snapshot and once through the real public projection
-// (server/dashboard/public.ts, bundled on the fly), then renders both in Chromium.
+// Renders the live snapshot, its real public projection, and the sanitized fixture in Chromium.
 // Usage: node scripts/build-dashboard.mjs && node dashboard/verify.mjs
 // Screenshots go to $TMPDIR/status-verify/ so they never land in the repo.
 import fs from "node:fs";
@@ -13,13 +11,14 @@ import { chromium } from "playwright";
 
 const ROOT = process.cwd();
 const PAGE = fs.readFileSync(path.join(ROOT, "server/dashboard/status.html"), "utf8");
+const FIXTURE = fs.readFileSync(path.join(ROOT, "dashboard/fixtures/state.v2.json"), "utf8");
 const LIVE_PATH = path.join(os.homedir(), ".hermes/state/dashboard_live.json");
-const FULL = fs.readFileSync(LIVE_PATH, "utf8");
+const FULL = fs.existsSync(LIVE_PATH) ? fs.readFileSync(LIVE_PATH, "utf8") : FIXTURE;
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "status-verify-"));
 const PORT = 4174;
 
 // Bundle public.ts with its snapshot reader swapped for the local payload.
-async function publicProjection() {
+async function loadProjection() {
   const result = await build({
     entryPoints: [path.join(ROOT, "server/dashboard/public.ts")],
     bundle: true,
@@ -31,7 +30,7 @@ async function publicProjection() {
       setup(b) {
         b.onResolve({ filter: /\/snapshot(\.js)?$/ }, () => ({ path: "snapshot", namespace: "local" }));
         b.onLoad({ filter: /.*/, namespace: "local" }, () => ({
-          contents: `export const readSnapshot = async () => ${JSON.stringify(FULL)};`,
+          contents: "export const readSnapshot = async (env) => env.snapshot;",
           loader: "js",
         }));
       },
@@ -40,10 +39,11 @@ async function publicProjection() {
   const file = path.join(OUT, "public.mjs");
   fs.writeFileSync(file, result.outputFiles[0].text);
   const { readPublicSnapshot } = await import(file);
-  return readPublicSnapshot({});
+  return (snapshot) => readPublicSnapshot({ snapshot });
 }
 
-const PUBLIC = await publicProjection();
+const publicProjection = await loadProjection();
+const PUBLIC = await publicProjection(FULL);
 let payload = FULL;
 
 const server = http.createServer((req, res) => {
@@ -73,13 +73,13 @@ const check = (name, ok, extra = "") => {
 await new Promise((resolve) => server.listen(PORT, "127.0.0.1", resolve));
 const browser = await chromium.launch();
 
-async function render(name, viewport) {
+async function render(name, viewport, query = "") {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`http://127.0.0.1:${PORT}/status`, { waitUntil: "networkidle" });
+  await page.goto(`http://127.0.0.1:${PORT}/status${query}`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => document.querySelector(".vword")?.textContent !== "—");
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   check(`${name}: zero JS errors`, errors.length === 0, errors.join(" | "));
@@ -95,7 +95,7 @@ async function render(name, viewport) {
   const word = (await page.textContent(".vword")).trim();
   check("full: verdict word", ["NOMINAL", "DEGRADED", "FAULT"].includes(word), word);
   check("full: pill says signed in", /signed in/i.test(await page.textContent(".pill")));
-  for (const id of ["mac", "p520", "guests", "pools", "protect", "disks", "svc", "net", "media"]) {
+  for (const id of ["mac", "p520", "guests", "containers", "pools", "protect", "disks", "svc", "net", "media"]) {
     check(`full: panel ${id}`, (await page.locator(`#p-${id}`).count()) === 1);
   }
   check("full: per-service rows render", (await page.locator(".sname").count()) > 0);
@@ -114,15 +114,86 @@ await (await render("full-390", { width: 390, height: 844 })).context.close();
   const secrets = [
     ...(full.homelab?.services ?? []).map((s) => s.name),
     ...(full.homelab?.guests ?? []).map((g) => g.name),
-    ...(full.homelab?.host?.failed_list ?? []),
+    ...(full.homelab?.containers?.stats ?? []).map((c) => c.name),
+    ...(full.homelab?.prom?.down_targets ?? []),
     ...(full.fleet ?? []).map((p) => p.name),
   ].filter((s) => typeof s === "string" && s.length > 3);
   // Pool names are public, and "docker-vm" is fixed page copy, not payload data.
-  const allowed = new Set(["docker-vm", ...(full.homelab?.pools ?? []).map((p) => p.name)]);
-  secrets.splice(0, secrets.length, ...secrets.filter((s) => !allowed.has(s)));
-  const leaked = secrets.filter((s) => text.includes(s));
-  check("public: no service, guest, unit or peer names", leaked.length === 0, leaked.join(", "));
+  const projected = JSON.parse(PUBLIC);
+  const allowed = new Set(["docker-vm", ...(full.homelab?.pools ?? []).map((p) => p.name),
+    ...(projected.homelab.containers?.stats ?? []).map((c) => c.name)]);
+  if (projected.homelab.prom) allowed.add("Prometheus");
+  const leaked = secrets.filter((s) => !allowed.has(s) && text.includes(s));
+  check("public: no private service, guest, container, target or peer identifiers", leaked.length === 0, leaked.join(", "));
   await context.close();
+}
+
+const phone = { width: 390, height: 844 };
+const panel = (page, id) => page.locator(`section[aria-labelledby="p-${id}"]`);
+const finding = (page, title) => page.locator(".find[data-state=warn]").filter({ has: page.getByText(title, { exact: true }) });
+const kvValue = (page, id, label) => panel(page, id).locator(".kv").filter({ has: page.getByText(label, { exact: true }) }).locator(".v");
+
+{
+  const { context, page } = await render("fixture-390", phone, "?fixture=1");
+  check("fixture: pill says fixture", (await page.textContent(".pill")) === "fixture");
+  const units = finding(page, "2 failed systemd units");
+  check("fixture: failed systemd units name foo.service and bar.service", (await units.locator(".fdetail").allTextContents()).join() === "foo.service, bar.service");
+
+  const top = panel(page, "containers");
+  const rows = top.locator(".kv");
+  check("fixture: Top containers panel", (await top.locator("h2").textContent()) === "Top containers");
+  const topName = (await rows.first().locator(".ctr-name").textContent()).trim();
+  const metrics = await rows.first().locator(".v span").allTextContents();
+  check("fixture: hottest container first with CPU, RAM and traffic", topName === "ctr-01" && metrics.join(" | ") === "202% CPU · 5,900 MB RAM | RX 500 MB · TX 12 MB");
+  check("fixture: missing container measurements render dashes", /— CPU · — RAM\s+RX — · TX —/.test(await rows.last().textContent()));
+  check("fixture: one top-container warning", (await finding(page, "ctr-01 · 5.9 GB · 202% CPU").count()) === 1);
+
+  const services = panel(page, "svc");
+  const traffic = (name) => services.locator("li.srow").filter({ has: page.getByText(name, { exact: true }) }).locator(".service-traffic");
+  check("fixture: zero service bytes are idle", (await traffic("svc-01").allTextContents()).join() === "idle");
+  check("fixture: service traffic totals 12 MB and 1.2 GB", (await traffic("svc-02").allTextContents()).join() === "12 MB" && (await traffic("svc-03").allTextContents()).join() === "1.2 GB");
+  check("fixture: missing service bytes have no tag", (await traffic("svc-04").count()) === 0);
+  check("fixture: Prometheus 2/4 targets row", (await services.getByText("Prometheus 2/4 targets", { exact: true }).count()) === 1);
+  check("fixture: one Prometheus warning", (await finding(page, "Prometheus: 2/4 node targets down").count()) === 1);
+  await context.close();
+}
+
+{
+  const fixture = JSON.parse(FIXTURE);
+  Object.assign(fixture.homelab.host, { proxmox: "sample-version", cpu: "sample-model" });
+  Object.assign(fixture.homelab.backups, { destination: "/sample/backup", offsite_detail: "sample site" });
+  fixture.hermes.tokens = { month_calls: 2000, month_out_m: 0.5, cache_share: 90 };
+  fixture.homelab.containers.stats[0].name = "sample-private-container";
+  payload = JSON.stringify(fixture);
+  const full = await render("full-fixture-390", phone);
+  check("full fixture: private rows and values render", (await kvValue(full.page, "p520", "Proxmox").textContent()) === "sample-version"
+    && (await kvValue(full.page, "p520", "CPU").textContent()) === "sample-model"
+    && (await kvValue(full.page, "protect", "Target").textContent()) === "/sample/backup"
+    && (await kvValue(full.page, "protect", "Off-machine copy").textContent()).startsWith("sample site · ")
+    && (await kvValue(full.page, "mac", "LLM · month").textContent()) === "2.0k calls · 0.5M out · 90% cached");
+  check("full fixture: top container warning uses its real name", (await finding(full.page, "sample-private-container · 5.9 GB · 202% CPU").count()) === 1);
+  await full.context.close();
+
+  payload = await publicProjection(JSON.stringify(fixture));
+  const { context, page } = await render("public-fixture-390", phone);
+  const privateRows = await page.locator(".kv .k").allTextContents();
+  check("public fixture: Proxmox, CPU, backup target and LLM rows omitted", ["Proxmox", "CPU", "Target", "LLM · month"].every((label) => !privateRows.includes(label)));
+  check("public fixture: off-machine copy shows yes, age and size", (await kvValue(page, "protect", "Off-machine copy").textContent()) === "yes · 5.0h ago · 42.00 GB");
+  check("public fixture: failed-unit names reach the page", (await finding(page, "2 failed systemd units").locator(".fdetail").allTextContents()).join() === "foo.service, bar.service");
+  check("public fixture: top container warning is anonymized", (await finding(page, "ctr-01 · 5.9 GB · 202% CPU").count()) === 1 && !(await page.innerText("#app")).includes("sample-private-container"));
+  check("public fixture: service traffic omitted", (await page.locator(".service-traffic").count()) === 0);
+  check("public fixture: Prometheus target counts without instances", (await page.getByText("Prometheus 2/4 targets", { exact: true }).count()) === 1 && !(await page.innerText("#app")).includes("192.0.2."));
+  await context.close();
+
+  fixture.homelab.prom = null;
+  delete fixture.homelab.containers.stats;
+  fixture.homelab.backups.offsite = false;
+  payload = await publicProjection(JSON.stringify(fixture));
+  const missing = await render("missing-fixture-390", phone);
+  check("missing fixture: no stats renders a dash and no resource warning", (await panel(missing.page, "containers").locator(".empty").textContent()) === "—" && (await missing.page.locator(".find .area").filter({ hasText: /^docker-vm$/ }).count()) === 0);
+  check("missing fixture: no Prometheus row or warning", (await missing.page.getByText(/Prometheus/).count()) === 0);
+  check("missing fixture: off-machine copy shows no", (await kvValue(missing.page, "protect", "Off-machine copy").textContent()) === "no · 5.0h ago · 42.00 GB");
+  await missing.context.close();
 }
 
 // Snapshot unavailable: error state, never a blank page

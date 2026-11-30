@@ -19,16 +19,21 @@ vi.mock("./snapshot", () => {
       reachable: true,
       host: {
         name: "secret-host",
+        proxmox: "secret-hypervisor-version",
+        cpu: "secret-cpu-model",
         uptime_s: 79200,
         load: ["0.5", "0.4", "0.4"],
         cores: 12,
         mem_used_gb: 30.3,
         mem_total_gb: 62,
-        failed_units: 0,
+        failed_units: 2,
+        failed_list: ["mnt-secret.mount", "/secret/path.service", "foo.service", 12,
+          "bar.service", "foo.timer", "bar.socket", "extra.service"],
         pve_ui: "https://10.0.0.9:8006",
         nics: [{ name: "secret-nic", speed_mbps: 2500, state: "up" }],
       },
-      services: [{ name: "secret-service", group: "media", up: true, ms: 30, url: "http://10.0.0.9:8096/" }],
+      services: [{ name: "secret-service", group: "media", up: true, ms: 30, url: "http://10.0.0.9:8096/",
+        net_in_bytes: 8_000_000, net_out_bytes: 4_000_000 }],
       nas: { lan: "10.0.0.9", smb_lan: true, smb_tailnet: false, shares: ["secret-share"] },
       snapshot_newest: "tank/secret-dataset@autosnap_2026-11-30_21:00:15_hourly",
       guests: [
@@ -38,8 +43,13 @@ vi.mock("./snapshot", () => {
       pools: [{ name: "tank", size_gb: 18636, alloc_gb: 15462, free_gb: 3174, used_pct: 83, health: "ONLINE", scan: "secret scan" }],
       snapshots: 332,
       scrub_timers: 2,
-      backups: { count: 115, newest_age_h: 5.2, schedule: "daily 03:30", offsite: false, destination: "/tank/backups" },
-      containers: { running: 49, total: 50, names: ["secret-container"], unhealthy: [], restarting: [] },
+      backups: { count: 115, newest_age_h: 5.2, schedule: "daily 03:30", offsite: true,
+        destination: "/tank/backups", offsite_detail: "secret-backup-site", offsite_age_h: 8.2, offsite_gb: 42 },
+      containers: { running: 49, total: 50, names: ["secret-container"], unhealthy: [], restarting: [], stats: [
+        { name: "secret-container", cpu_pct: 202, mem_mb: 5900, net_in_bytes: 0, net_out_bytes: 12_000_000 },
+        { name: "secret-other-container", cpu_pct: 4, mem_mb: 1024, net_in_bytes: null, net_out_bytes: 0 },
+      ] },
+      prom: { total: 4, up: 2, down: 2, down_targets: ["192.0.2.1:9100", "192.0.2.2:9100"] },
       media: { torrents: 109, torrents_active: 0, down_mbps: 0, jellyfin_movies: 220, jellyfin_series: 13, jellyfin_episodes: 401, sonarr_queue: 26, radarr_queue: 0 },
       services_up: 33,
       services_total: 33,
@@ -120,4 +130,23 @@ describe("public dashboard projection", () => {
     }
   });
 
+  it("publishes sanitized ops signals and omits private keys and identifiers", async () => {
+    const text = (await readPublicSnapshot({}))!;
+    const out = JSON.parse(text);
+    expect(out.homelab.host.failed_units).toBe(2);
+    expect(out.homelab.host.failed_list).toEqual(["foo.service", "bar.service", "foo.timer", "bar.socket"]);
+    expect(out.homelab.containers.stats).toEqual([
+      { name: "ctr-01", cpu_pct: 202, mem_mb: 5900, net_in_bytes: 0, net_out_bytes: 12_000_000 },
+      { name: "ctr-02", cpu_pct: 4, mem_mb: 1024, net_in_bytes: null, net_out_bytes: 0 },
+    ]);
+    expect(out.homelab.prom).toEqual({ total: 4, up: 2, down: 2 });
+    expect(out.homelab.backups).toEqual({ count: 115, newest_age_h: 5.2, schedule: "daily 03:30",
+      offsite: true, offsite_age_h: 8.2, offsite_gb: 42 });
+    expect(out.homelab.services).toEqual([{ group: "media", up: true, ms: 30 }]);
+    for (const secret of ['"proxmox"', '"cpu"', '"destination"', '"offsite_detail"', '"tokens"',
+      "secret-hypervisor-version", "secret-cpu-model", "/tank/backups", "secret-backup-site",
+      "mnt-secret.mount", "/secret/path.service", "secret-other-container", "192.0.2.1", "192.0.2.2"]) {
+      expect(text).not.toContain(secret);
+    }
+  });
 });
