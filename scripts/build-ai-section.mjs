@@ -41,6 +41,8 @@ const vaultRoot = process.env.AI_VAULT_DIR || path.join(process.env.HOME, "Docum
 const srcDir = path.join(vaultRoot, "AI-Engineering");
 const outDir = path.join(repoRoot, "public", "ai");
 const URL_BASE = "/ai/";
+// vercel.json 308s /ai/ -> /ai, so links to the index skip the hop
+const HOME_URL = "/ai";
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 
 if (!fs.existsSync(srcDir)) throw new Error(`AI-Engineering source not found: ${srcDir}`);
@@ -48,12 +50,14 @@ console.log(`reading ${srcDir}`);
 
 // ---------- collect notes ----------
 const notes = [];
+// agent instructions and the lint log are vault plumbing, not curriculum pages
+const INTERNAL_NOTES = new Set(["AGENTS.md", "log.md"]);
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     const rel = path.relative(srcDir, full).replaceAll(path.sep, "/");
     if (entry.isDirectory()) walk(full);
-    else if (entry.name.endsWith(".md")) notes.push({ full, rel });
+    else if (entry.name.endsWith(".md") && !INTERNAL_NOTES.has(rel)) notes.push({ full, rel });
   }
 }
 walk(srcDir);
@@ -109,17 +113,18 @@ for (const n of notes) {
 }
 
 function resolveTarget(raw) {
-  const t = raw.trim();
+  // vault-root links like [[AI-Engineering/index]] point inside this source dir
+  const t = raw.trim().replace(/^AI-Engineering\//, "");
   if (t.includes("/")) {
     const p = t.endsWith(".md") ? t : t + ".md";
-    if (fs.existsSync(path.join(srcDir, p))) return p;
+    if (fs.existsSync(path.join(srcDir, p)) && !INTERNAL_NOTES.has(p)) return p;
   }
   return byTitle.get(t.toLowerCase()) || null;
 }
 
 /** URL for a note from anywhere: root-absolute, short slug, no extension. */
 function hrefFor(fromRel, rel) {
-  if (rel === "AI_Home.md") return URL_BASE;
+  if (rel === "AI_Home.md") return HOME_URL;
   return URL_BASE + slugByRel.get(rel);
 }
 
@@ -445,10 +450,11 @@ function topbarHtml(r) {
     ? `<a class="tb-btn" rel="next" href="${hrefFor(r.rel, next)}" title="${escapeHtml(next.slice(0, -3).split("/").pop())}">→</a>`
     : `<span class="tb-btn" disabled title="no next note">→</span>`;
   return `<header class="topbar">
-  <a class="brand" href="${URL_BASE}" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="${HOME_URL}" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">${crumbPath}</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="${URL_BASE}" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="${HOME_URL}" title="Home">⌂ Home</a>
     ${prevBtn}${nextBtn}
   </nav>
   <div class="tb-search" role="search">
@@ -467,7 +473,9 @@ function pageHtml(r) {
   if (h1m && h1m[1].trim() === r.title) {
     bodyText = bodyText.replace(/^#\s+[^\n]*\n?/, "").replace(/^\n+/, "");
   }
-  const bodyHtml = marked.parse(resolveWikilinks(bodyText, r.rel), { gfm: true, breaks: false });
+  // a list item that only points at an excluded internal note would be a dead bullet
+  const bodyHtml = marked.parse(resolveWikilinks(bodyText, r.rel), { gfm: true, breaks: false })
+    .replace(/<li><span class="wl-x">Wiki log<\/span>[^<]*<\/li>\n?/g, "");
   const prev = r.meta.prev ? resolveTarget(r.meta.prev) : null;
   const next = r.meta.next ? resolveTarget(r.meta.next) : null;
   const nav = [
@@ -490,7 +498,7 @@ function pageHtml(r) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="${desc}">
-<title>${escapeHtml(r.title)} — AI Engineering</title>
+<title>${isHome ? "AI Engineering" : `${escapeHtml(r.title)} — AI Engineering`}</title>
 <link rel="stylesheet" href="${URL_BASE}ai.css">
 </head><body>
 ${topbarHtml(r)}
@@ -505,7 +513,7 @@ ${isHome ? renderTreeIndex() : ""}
 <nav class="bar" id="section-nav">${nav}</nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat ${footPath}</span><a href="${URL_BASE}">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat ${footPath}</span><a href="${HOME_URL}">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="${URL_BASE}ai.js"></script>
 </body></html>`;
 }

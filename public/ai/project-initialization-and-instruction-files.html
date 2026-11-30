@@ -5,25 +5,27 @@
 <meta name="description" content="A practical method for turning an idea into a discoverable project context package: a PRD for what to build, repository instructions for how to work, and execut">
 <title>Project initialization and instruction files — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/project-initialization-and-instruction-files">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/project-initialization-and-instruction-files</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/large-project-navigation-and-context-scaling" title="Large Project Navigation and Context Scaling">←</a><a class="tb-btn" rel="next" href="/ai/behavior-and-communication-controls" title="Behavior and Communication Controls">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Project initialization and instruction files</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, project-initialization, prd, instruction-files, agents-md, specifications</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, project-initialization, prd, instruction-files, agents-md, specifications</span></div>
 <blockquote>
 <p>[!summary] The gist
 Before an agent changes a project, hand it a small, inspectable context package: a PRD for what to build, repo instructions for how to work, and verifiable facts for done. This note covers the artifact map, a safe initialization sequence, and templates for PRDs and instruction files.</p>
@@ -31,7 +33,7 @@ Before an agent changes a project, hand it a small, inspectable context package:
 <hr>
 <h2>The artifact map</h2>
 <p>Use the smallest set of files that gives the project a reliable shared memory. Names vary by ecosystem; purpose matters more than filename.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Artifact</th>
@@ -88,7 +90,7 @@ Before an agent changes a project, hand it a small, inspectable context package:
 <td>Audience, tone, terminology, structure, examples, exclusions</td>
 <td>Safety policy or product requirements</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>The same repository may combine some of these. Preserve the distinctions even when the files are combined: requirements, working instructions, executable facts, and temporary state have different owners and lifetimes.</p>
 <h2>A safe initialization sequence</h2>
 <ol>
@@ -192,7 +194,7 @@ These instructions apply to &lt;path&gt;. More specific instructions may add con
 <p>Do not claim a hierarchy that the harness does not implement. If multiple instruction files are supported, document the actual discovery and precedence rules and test them with a harmless conflicting example. A nearer file should narrow scope, not silently weaken a broader safety rule.</p>
 <h2>Instruction-file precedence and ecosystem differences</h2>
 <p>When multiple instruction files exist in a project, the agent must know which one wins. Precedence rules vary by tool:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>File</th>
@@ -219,7 +221,7 @@ These instructions apply to &lt;path&gt;. More specific instructions may add con
 <td>Project-level and directory-level</td>
 <td>Technical hierarchy: project-level → directory-level. Gemini CLI also reads <code>AGENTS.md</code> for compatibility, so both can coexist.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Key ecosystem differences:</strong></p>
 <ul>
 <li><strong>AGENTS.md</strong> has no required fields. Sections typically cover: project overview, build/test commands, code style, testing instructions, security. Can be updated anytime. Symlink migration for repos with existing <code>AGENT.md</code>: <code>mv AGENT.md AGENTS.md &amp;&amp; ln -s AGENTS.md AGENT.md</code>.</li>
@@ -258,15 +260,16 @@ These instructions apply to &lt;path&gt;. More specific instructions may add con
 <h2>Related</h2>
 <p><a href="/ai/context-engineering">Context Engineering</a> · <a href="/ai/large-project-navigation-and-context-scaling">Large Project Navigation and Context Scaling</a> · <a href="/ai/prompting-for-agents">Prompting for Agents</a> · <a href="/ai/planning-state-and-persistence">Planning State and Persistence</a> · <a href="/ai/agent-harness">Agent Harness</a> · <a href="/ai/agent-task-template">Prompt Template</a> · <a href="/ai/ai-engineering-template-library">Template Library</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/large-project-navigation-and-context-scaling">Large Project Navigation and Context Scaling</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/behavior-and-communication-controls">Behavior and Communication Controls</a> →</strong></p>
+<p><strong>← <a href="/ai/large-project-navigation-and-context-scaling">Large Project Navigation and Context Scaling</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/behavior-and-communication-controls">Behavior and Communication Controls</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/large-project-navigation-and-context-scaling">← Large Project Navigation and Context Scaling</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/behavior-and-communication-controls">Behavior and Communication Controls →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/large-project-navigation-and-context-scaling">← Large Project Navigation and Context Scaling</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/behavior-and-communication-controls">Behavior and Communication Controls →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Project Initialization and Instruction Files.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Project Initialization and Instruction Files.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Reasoning models buy accuracy by spending compute per request instead of per training run; this note covers the trade, the knobs, and when to route.">
+<title>Test-Time Compute and Reasoning Models — AI Engineering</title>
+<link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/test-time-compute-and-reasoning-models">
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <span class="crumbs">~/ai/test-time-compute-and-reasoning-models</span>
+  <nav class="tb-nav" aria-label="Note navigation">
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
+    <a class="tb-btn" rel="prev" href="/ai/kv-cache-and-long-context-costs" title="KV Cache and Long-Context Costs">←</a><a class="tb-btn" rel="next" href="/ai/fine-tuning-decision-framework" title="Fine-Tuning Decision Framework">→</a>
+  </nav>
+  <div class="tb-search" role="search">
+    <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
+    <div id="ai-panel" hidden></div>
+  </div>
+  <span id="status">74 notes<kbd>/</kbd></span>
+</header>
+<div class="page">
+<main>
+<article class="md">
+<h1 class="crt-title">Test-Time Compute and Reasoning Models</h1>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, inference, reasoning, test-time-compute</span></div>
+<blockquote>
+<p>[!summary] The gist
+Training compute is not the only knob. Reasoning models spend extra tokens thinking before they answer. That buys accuracy on hard problems and adds latency to every problem. You set a budget, route by difficulty, and pay for thinking only where it helps. Like a contractor who inspects before quoting: great for a rewire, silly for a lightbulb swap.</p>
+</blockquote>
+<hr>
+<h2>The second scaling axis</h2>
+<p>For years the recipe for a better model was fixed: more data, more parameters, more training FLOPs. Test-time compute is the other axis. The model stays frozen and you spend more compute per request. Sample more answers, search over them, verify, let the model think out loud before committing.</p>
+<p>Snell et al. (2024) studied this directly. They asked: given a fixed, non-trivial inference compute budget, how much can a model improve on a hard prompt? Two mechanisms: searching against dense process-based verifier reward models, and adaptively updating the model&#39;s response distribution given the prompt at test time.</p>
+<p>Their findings, in numbers:</p>
+<ul>
+<li>Effectiveness depends on prompt difficulty. Easy prompts and hopeless prompts gain little; mid-difficulty prompts gain the most.</li>
+<li>A &quot;compute-optimal&quot; strategy that allocates test-time compute adaptively per prompt improves scaling efficiency by more than 4x over a best-of-N baseline.</li>
+<li>In a FLOPs-matched evaluation, a smaller model given test-time compute outperformed a 14x larger model on problems where the small model already had non-trivial success rates.</li>
+</ul>
+<p>That last result is the headline. On some math and reasoning tasks, spending at inference beats spending at training, per FLOP.</p>
+<h2>What reasoning models actually do</h2>
+<p>OpenAI&#39;s o1 was the mainstream arrival of this idea. The model emits internal reasoning tokens before the visible answer. Large-scale reinforcement learning taught it to build a chain of thought, catch its own mistakes, break problems into steps, and switch approaches when one stalls. OpenAI reports o1&#39;s performance improves with more RL (train-time compute) and with more time spent thinking (test-time compute).</p>
+<p>DeepSeek-R1 (2025) showed the same thing without human-labeled reasoning traces. Pure RL made reasoning patterns emerge: self-reflection, verification, dynamic strategy adaptation. The patterns could then be distilled into smaller models.</p>
+<p>The o1 announcement has a clean test-time scaling ladder. On the 2024 AIME math exam:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Score</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GPT-4o, single sample</td>
+<td>12%</td>
+</tr>
+<tr>
+<td>o1, single sample (pass@1)</td>
+<td>74%</td>
+</tr>
+<tr>
+<td>o1, consensus of 64 samples</td>
+<td>83%</td>
+</tr>
+<tr>
+<td>o1, re-ranking 1000 samples with a learned scorer</td>
+<td>93%</td>
+</tr>
+</tbody></table></div>
+<p>Same model in the last three rows. Only the inference spend changed. On GPQA diamond (PhD-level science), o1 hit 77.3% pass@1 vs 50.6% for GPT-4o, above the recruited PhD experts.</p>
+<p>One design note: OpenAI does not show o1&#39;s raw chain of thought to users, only a summary. They want the reasoning legible for monitoring but not styled for the user.</p>
+<h2>Why this changes cost and latency</h2>
+<p>Reasoning tokens are output tokens. You pay for them and wait for them.</p>
+<p>OpenAI&#39;s reasoning guide is explicit: reasoning models introduce reasoning tokens in addition to input and output tokens, visible in the usage object under <code>output_tokens_details.reasoning_tokens</code>. Depending on problem complexity, a model may generate anywhere from a few hundred to tens of thousands of reasoning tokens. OpenAI recommends reserving at least 25,000 tokens for reasoning plus output when starting out.</p>
+<p>Two failure modes fall out of this:</p>
+<ul>
+<li><strong>The invisible bill.</strong> If generation hits <code>max_output_tokens</code> during reasoning, you get <code>status: incomplete</code> and possibly zero visible output. You still paid for input and reasoning tokens.</li>
+<li><strong>Context pressure.</strong> Reasoning tokens eat context window. Long agent loops with thinking enabled can exhaust the window on thinking alone. Anthropic&#39;s docs note newer Claude models keep prior turns&#39; thinking blocks in context and bill them as input tokens.</li>
+</ul>
+<p>Latency changes shape too. Time to first <em>visible</em> token gets worse because thinking happens first. OpenAI&#39;s suggested workaround: ask for a short preamble before deeper reasoning, so the user sees something while the model works.</p>
+<h2>Budgeted thinking: the adjustable knob</h2>
+<p>Both major labs expose the dial.</p>
+<p><strong>Anthropic — <code>budget_tokens</code>.</strong> Set <code>thinking: {type: &quot;enabled&quot;, budget_tokens: N}</code>. Minimum 1,024 tokens; must be less than <code>max_tokens</code>. It&#39;s a target, not a hard cap — Claude may stop well before exhausting it. Anthropic&#39;s tuning guidance: start near the 1,024 minimum for simple tasks, start at 16,000+ for complex ones, and expect diminishing returns plus rising latency. Above 32k thinking tokens, use batch processing; long-running requests hit system timeouts. Track real spend via <code>usage.output_tokens_details.thinking_tokens</code>. Newer models moved to <code>thinking: {type: &quot;adaptive&quot;}</code> plus <code>output_config: {effort: ...}</code>, where Claude decides per request whether to think at all — at low effort it can skip thinking on easy inputs entirely.</p>
+<p>Two operational gotchas from the same docs: changing <code>budget_tokens</code> between requests invalidates prompt cache breakpoints (the budget is rendered into the prompt), so pick a budget and hold it for a cached conversation. And with a fixed budget, the model thinks on <em>every</em> request — the adaptive mode is what gives you selective skipping.</p>
+<p><strong>OpenAI — <code>reasoning.effort</code>.</strong> Values include <code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>, model-dependent. Their effort table maps directly onto workload types:</p>
+<ul>
+<li><code>none</code>: latency-critical, no reasoning benefit — voice, fast retrieval, classification.</li>
+<li><code>low</code>: modest latency bump, tool use and planning — data analysis, drafting, support chats.</li>
+<li><code>medium</code>: default for most workloads, the balanced pareto point — agentic coding, research.</li>
+<li><code>high</code>: hard reasoning, complex debugging, where quality beats latency.</li>
+<li><code>xhigh</code>: deep research and long agentic runs; OpenAI says use it only when evals show a clear benefit justifying the extra latency and cost.</li>
+</ul>
+<p>The models also reason adaptively within a setting: fewer tokens on simpler tasks, more on complex ones.</p>
+<p>So the same frozen model becomes a family of models across the effort axis. That reframes the buy decision.</p>
+<h2>The trade-offs, honestly</h2>
+<p>Test-time compute is not free accuracy. The costs:</p>
+<ul>
+<li><strong>Cost multiplier.</strong> Reasoning tokens bill as output tokens. A single thinking call can spend multiples of a normal completion&#39;s tokens. At scale that&#39;s the line item that surprises.</li>
+<li><strong>Latency everywhere.</strong> Thinking delays the first visible token on <em>every</em> request, including the easy ones — unless you have adaptive thinking or route by effort.</li>
+<li><strong>Non-monotonic returns.</strong> Snell et al. found gains depend on prompt difficulty; on very easy or very hard prompts, extra compute buys little. Anthropic&#39;s docs say the same: diminishing returns that depend on the task.</li>
+<li><strong>Overthinking.</strong> OpenAI&#39;s own evals found o1-preview was <em>not</em> preferred over GPT-4o on some natural-language tasks. Spending reasoning on a task that doesn&#39;t need it makes things slower without making them better. Adaptive modes exist precisely to let the model skip thinking on easy inputs.</li>
+<li><strong>Cache interaction.</strong> Changing the thinking config invalidates prompt caching. Reasoning and your cost-optimization stack can fight each other.</li>
+</ul>
+<h2>Reasoning model vs bigger base model vs smarter harness</h2>
+<p>Three ways to buy quality, with different price shapes:</p>
+<ol>
+<li><strong>Bigger base model.</strong> Higher per-token price, applied to every request. Helps broadly, including easy requests. Snell et al.&#39;s FLOPs-matched result says this is not always the best use of the money on reasoning-heavy tasks.</li>
+<li><strong>Reasoning model at high effort.</strong> Best for verifiable, multi-step work: math, code, agentic planning. o1&#39;s AIME/GPQA jumps show where the ceiling moved. Cost scales with the thinking budget, and you can dial it per request.</li>
+<li><strong>Smarter harness.</strong> Best-of-N sampling, verifier/reward-model reranking, tool use, retries. Snell et al.&#39;s search-against-verifiers mechanism is exactly this — and it&#39;s what OpenAI used to go from 74% to 93% on AIME with the same model. The o-series IOI result is the extreme version: a learned test-time selection strategy was worth nearly 60 competition points, and with 10,000 submissions per problem the raw model crossed the gold-medal threshold without any selection at all. Brute force works when you can afford it.</li>
+</ol>
+<p>Rules of thumb:</p>
+<ul>
+<li>Verifiable tasks with a clear right answer (math, tests-passing code): reasoning models and search shine because the verifier can score candidates.</li>
+<li>Open-ended language tasks (chat, copy, support): a good base model at low effort usually wins. o1 wasn&#39;t preferred there.</li>
+<li>If accuracy is stuck, ask which axis is starved before paying for the next model size. Sometimes the answer is N samples and a checker, not new weights.</li>
+</ul>
+<h2>Routing: spend where it pays</h2>
+<p>The Snell et al. finding that optimal allocation varies <em>per prompt</em> is the whole argument for routing. A static &quot;always think hard&quot; policy wastes money on easy prompts and still underbuys hard ones.</p>
+<p>A practical router:</p>
+<ul>
+<li><strong>Classify first, cheaply.</strong> A small fast model (or rules) scores incoming prompts for difficulty. Voice, retrieval, classification go to <code>none</code>/<code>low</code> effort or a non-thinking model.</li>
+<li><strong>Tier the spend.</strong> Easy → cheap fast model, no thinking. Medium → mid-size model, <code>low</code>/<code>medium</code> effort. Hard → reasoning model, <code>high</code>/<code>xhigh</code> effort or a large <code>budget_tokens</code>.</li>
+<li><strong>Escalate on failure.</strong> Start low; if the answer fails validation (test suite, schema check, self-consistency across samples), retry at higher effort. Pay for depth only on the prompts that proved they need it.</li>
+<li><strong>Batch the heavy stuff.</strong> Anything above ~32k thinking tokens belongs in batch/async pipelines, not user-facing requests.</li>
+<li><strong>Measure, don&#39;t guess.</strong> OpenAI&#39;s guidance for <code>xhigh</code> is explicit: use it only when your evals show a benefit that justifies the latency and cost. Track accuracy-per-dollar per route, not accuracy alone.</li>
+</ul>
+<p>The routing layer is where test-time compute stops being a curiosity and becomes an engineering system: one frozen model, many price/performance points, allocated per request.</p>
+<h2>Sources and further reading</h2>
+<ul>
+<li>Snell et al., 2024, &quot;Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters&quot; — <a href="https://arxiv.org/abs/2408.03314">https://arxiv.org/abs/2408.03314</a> — the compute-optimal scaling result: 4x over best-of-N, 14x-larger-model comparison, difficulty-dependent gains.</li>
+<li>OpenAI, 2024, &quot;Learning to Reason with LLMs&quot; — <a href="https://openai.com/index/learning-to-reason-with-llms/">https://openai.com/index/learning-to-reason-with-llms/</a> — the o1 announcement: AIME ladder (12% → 74% → 83% → 93%), GPQA above PhD experts, IOI test-time selection worth ~60 points, o1-preview not preferred on some NL tasks.</li>
+<li>DeepSeek-AI, 2025, &quot;DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning&quot; — <a href="https://arxiv.org/abs/2501.12948">https://arxiv.org/abs/2501.12948</a> — reasoning patterns emerge from pure RL, then distill into smaller models.</li>
+<li>OpenAI, &quot;Reasoning models&quot; API guide — <a href="https://developers.openai.com/api/docs/guides/reasoning">https://developers.openai.com/api/docs/guides/reasoning</a> — reasoning tokens, the <code>reasoning.effort</code> table, the 25k-token reservation, incomplete-response billing trap, adaptive reasoning.</li>
+<li>Anthropic, &quot;Extended thinking&quot; platform docs — <a href="https://docs.claude.com/en/docs/build-with-claude/extended-thinking">https://docs.claude.com/en/docs/build-with-claude/extended-thinking</a> — <code>budget_tokens</code> rules (1,024 min, &lt; max_tokens), tuning guidance (16k+ for complex, batch above 32k), cache invalidation, adaptive thinking and effort.</li>
+</ul>
+<p>All links verified 2026-09-09.</p>
+<h2>Related</h2>
+<ul>
+<li><a href="/ai/context-windows-and-inference">Context Windows and Inference</a> — general decoding and sampling lives there; this note covers the compute dimension only.</li>
+<li><a href="/ai/inference-engines-and-serving">Inference Engines and Serving</a> — where reasoning tokens hit the serving stack.</li>
+<li><a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a> — thinking tokens consume context and cache.</li>
+<li><a href="/ai/what-is-an-llm">What Is an LLM</a> — baseline model mechanics.</li>
+<li><a href="/ai/latency-and-cost-engineering">Latency and Cost Engineering</a> — TTFT, cost multipliers, and the routing economics.</li>
+</ul>
+<hr>
+<blockquote>
+<p><strong>← <a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/fine-tuning-decision-framework">Fine-Tuning Decision Framework</a> →</strong></p>
+</blockquote>
+
+</article>
+
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/kv-cache-and-long-context-costs">← KV Cache and Long-Context Costs</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/fine-tuning-decision-framework">Fine-Tuning Decision Framework →</a></nav>
+</main>
+</div>
+<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/Test-Time Compute and Reasoning Models.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<script type="module" src="/ai/ai.js"></script>
+</body></html>

@@ -5,25 +5,27 @@
 <meta name="description" content="An LLM is a learned function that maps a sequence of tokens and other inputs to a probability distribution over possible next tokens or structured outputs. In p">
 <title>What is an LLM? — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/what-is-an-llm">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/what-is-an-llm</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/foundations" title="Foundations Hub">←</a><a class="tb-btn" rel="next" href="/ai/context-windows-and-inference" title="Context Windows and Inference">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">What is an LLM?</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, models, llm</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, models, llm</span></div>
 <blockquote>
 <p>[!summary] The gist
 An LLM is autocomplete at scale. It predicts the next word based on patterns from training data. It doesn&#39;t look things up or take actions—those are engineering problems solved around the model. This note covers tokenization, embeddings, model families, and what isn&#39;t built in.</p>
@@ -46,7 +48,7 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <p><strong>Trade-off:</strong> Static embeddings are fast and cheap but ignore context. Contextual embeddings capture polysemy and nuance but require the full model forward pass.</p>
 <h2>Model families snapshot</h2>
 <p>The landscape as of 2026-08-27:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Family</th>
@@ -105,11 +107,11 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <td>Efficiency-focused, strong small models, Apache 2.0</td>
 <td>Open</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Parameter counts are approximate; MoE models store more parameters than they activate per token (see <a href="/ai/local-ai-hardware-and-inference">Local AI Hardware and Inference</a>).</p>
 <h2>Evaluation benchmarks</h2>
 <p>Common benchmarks and why single numbers mislead:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Benchmark</th>
@@ -142,12 +144,12 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <td>Crowdsourced pairwise preference, Elo rating</td>
 <td>Most referenced live leaderboard; rankings shift by task type</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Why single numbers mislead:</strong> (a) Saturation—top models cluster near ceiling. (b) Prompt sensitivity—same model scores vary 4–5% across formats. (c) No single benchmark covers all capabilities. (d) Contamination—training data may contain benchmark questions. (e) Arena shows rankings shift by task type.</p>
 <h2>What is not built in</h2>
 <p>An LLM does not automatically possess current web access, private files, durable memory, a todo list, authentication, safe execution, or a goal that persists after the request. Engineers add these around the model through a <a href="/ai/agent-harness">Agent Harness</a>.</p>
 <h2>Useful distinctions</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Thing</th>
@@ -174,7 +176,7 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <td>Harness</td>
 <td>Runtime that gives an agent context, tools, state, and guardrails</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>How to use this mental model</h2>
 <p>When a system fails, locate the missing layer before changing the model. A wrong current fact suggests retrieval; an invalid JSON field suggests a schema/validator; an action the model cannot take suggests a tool; repeated unsafe behavior suggests a harness policy. This prevents the common mistake of trying to solve every problem with a longer prompt or a larger model.</p>
 <p>Build a small exercise around one request: record the exact input context, model output distribution/decoding settings where available, validator result, and final user-facing answer. Change one variable at a time. You will quickly see that the system surrounding inference controls much of real-world reliability.</p>
@@ -224,15 +226,16 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <h2>Related</h2>
 <p><a href="/ai/context-windows-and-inference">Context Windows and Inference</a> · <a href="/ai/structured-outputs-and-tool-calling">Structured Outputs and Tool Calling</a> · <a href="/ai/what-is-an-agent">What Is an Agent</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/foundations">Foundations Hub</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/context-windows-and-inference">Context Windows and Inference</a> →</strong></p>
+<p><strong>← <a href="/ai/foundations">Foundations Hub</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/context-windows-and-inference">Context Windows and Inference</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/foundations">← Foundations Hub</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/context-windows-and-inference">Context Windows and Inference →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/foundations">← Foundations Hub</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/context-windows-and-inference">Context Windows and Inference →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/What Is an LLM.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/What Is an LLM.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

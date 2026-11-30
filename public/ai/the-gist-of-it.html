@@ -5,25 +5,27 @@
 <meta name="description" content="One-paragraph plain-English digest of every content note in the curriculum, in table-of-contents order.">
 <title>The gist of it — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/the-gist-of-it">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/the-gist-of-it</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/ai-engineering-full-table-of-contents" title="Full Table of Contents">←</a><a class="tb-btn" rel="next" href="/ai/how-to-use-this-vault" title="How to Use This Vault">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">The gist of it</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span></div>
 <p>Every content note in the curriculum, one plain-English paragraph each, in the same order as the <a href="/ai/ai-engineering-full-table-of-contents">table of contents</a>.</p>
 <h2>Unit 1 — Models, inference, and local hardware (~8–10h)</h2>
 <ol>
@@ -48,7 +50,25 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 2 — Instructions and capabilities (~10–12h)</h2>
+<h2>Unit 2 — Inference engineering and long-context serving (~8–10h)</h2>
+<ol>
+<li><p><strong><a href="/ai/inference-engines-and-serving">Serving engines: prefill, decode, batching, and paged attention</a></strong></p>
+<blockquote>
+<p>A trained model is just weights. An inference engine turns it into a service. Prefill is compute-bound, decode is memory-bandwidth-bound. That split drives everything. Batching, paging, caching, and quantization are the throughput and cost levers. TTFT is how long you wait for token one. TPOT is the gap between the rest.</p>
+</blockquote>
+</li>
+<li><p><strong><a href="/ai/kv-cache-and-long-context-costs">KV cache and long-context memory economics</a></strong></p>
+<blockquote>
+<p>Long context costs memory, and the memory is the bill you actually pay. Every token you feed a model adds a fixed chunk of cache. It stays put until the request ends. Llama-3-70B at 128K tokens wants about 40GB of cache. The weights are a separate 140GB. Your GPU holds both, so the cache is what decides how many users you can serve. Architecture and precision fixes shrink it 4-40x. But a bigger window never meant better recall.</p>
+</blockquote>
+</li>
+<li><p><strong><a href="/ai/test-time-compute-and-reasoning-models">Test-time compute and reasoning models</a></strong></p>
+<blockquote>
+<p>Training compute is not the only knob. Reasoning models spend extra tokens thinking before they answer. That buys accuracy on hard problems and adds latency to every problem. You set a budget, route by difficulty, and pay for thinking only where it helps. Like a contractor who inspects before quoting: great for a rewire, silly for a lightbulb swap.</p>
+</blockquote>
+</li>
+</ol>
+<h2>Unit 3 — Instructions and capabilities (~10–12h)</h2>
 <ol>
 <li><p><strong><a href="/ai/prompting-for-agents">Prompting for agents</a></strong></p>
 <blockquote>
@@ -81,7 +101,7 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 3 — Knowledge, retrieval, memory, and context (~10–12h)</h2>
+<h2>Unit 4 — Knowledge, retrieval, memory, and context (~10–12h)</h2>
 <ol>
 <li><p><strong><a href="/ai/context-engineering">Context engineering</a></strong></p>
 <blockquote>
@@ -114,7 +134,7 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 4 — Single agents and safe execution (~10–12h)</h2>
+<h2>Unit 5 — Single agents and safe execution (~10–12h)</h2>
 <ol>
 <li><p><strong><a href="/ai/what-is-an-agent">Agent loops and stopping conditions</a></strong></p>
 <blockquote>
@@ -147,7 +167,7 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 5 — Voice and multimodal agents (~8–10h)</h2>
+<h2>Unit 6 — Voice and multimodal agents (~8–10h)</h2>
 <ol>
 <li><p><strong><a href="/ai/voice-and-audio-agents">Voice and audio agents</a></strong></p>
 <blockquote>
@@ -160,7 +180,7 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 6 — Workflows, orchestration, and teams (~10–12h)</h2>
+<h2>Unit 7 — Workflows, orchestration, and teams (~10–12h)</h2>
 <ol>
 <li><p><strong><a href="/ai/workflow-patterns">Workflow patterns</a></strong></p>
 <blockquote>
@@ -183,7 +203,7 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 7 — Resource engineering (~8–10h)</h2>
+<h2>Unit 8 — Resource engineering (~8–10h)</h2>
 <ol>
 <li><p><strong><a href="/ai/local-models-subscriptions-apis-and-hybrid-designs">Local, subscription, API, and hybrid deployment</a></strong></p>
 <blockquote>
@@ -196,7 +216,7 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 8 — Evaluation, observability, and AgentOps (~10–12h)</h2>
+<h2>Unit 9 — Evaluation, observability, and AgentOps (~10–12h)</h2>
 <ol>
 <li><p><strong><a href="/ai/evaluation-engineering">Evaluation engineering</a></strong></p>
 <blockquote>
@@ -219,11 +239,16 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 9 — Security, oversight, and adaptation (~10–12h)</h2>
+<h2>Unit 10 — Security, oversight, and adaptation (~10–12h)</h2>
 <ol>
 <li><p><strong><a href="/ai/security-jailbreaks-and-prompt-injection">Security and jailbreak resistance</a></strong></p>
 <blockquote>
 <p>Jailbreaking is lock-picking for AI. Attackers try to make models ignore their rules through fake personas, hidden instructions in documents, encoded payloads, or slow trust-building across turns. No single defense holds. This note catalogs the main attack families and the layered countermeasures: input scanning, output filtering, tool allowlists, sandboxing, and taint-aware context assembly.</p>
+</blockquote>
+</li>
+<li><p><strong><a href="/ai/ai-fingerprints-and-generated-text-detection">AI fingerprints and generated-text detection</a></strong></p>
+<blockquote>
+<p>Generated text has detectable habits: models pick predictable words, so machine prose reads flatter than human writing. Detection splits into two schools — statistical fingerprints (perplexity, burstiness) and watermarks (signals added at generation). Both are fragile: rewriting erodes them, and detectors badly misfire on careful or non-native human writing. Signed provenance metadata is the more honest lever.</p>
 </blockquote>
 </li>
 <li><p><strong><a href="/ai/defensive-red-team-labs">Defensive red-team labs</a></strong></p>
@@ -242,7 +267,25 @@
 </blockquote>
 </li>
 </ol>
-<h2>Unit 10 — Capstone and continuing reference (~12–15h)</h2>
+<h2>Unit 11 — Long-horizon tasks and reliability (~10–12h)</h2>
+<ol>
+<li><p><strong><a href="/ai/long-horizon-tasks-and-failure-modes">Long-horizon failure modes: compounding error, planning, and forgetting</a></strong></p>
+<blockquote>
+<p>Agents break when tasks stretch past a few linked steps. Errors compound: a small per-step failure rate multiplies across dependent steps. HORIZON shows the failure mix itself shifts as horizons grow. Planning and memory break first. LongCLI-Bench is brutal: per-step scores above 98%, end-to-end pass rates of 70-88%. The fix is engineering, not bigger models. Durable state, checkpoints, summarization, verification gates.</p>
+</blockquote>
+</li>
+<li><p><strong><a href="/ai/long-horizon-evaluation-and-benchmarks">Long-horizon evaluation and benchmarks</a></strong></p>
+<blockquote>
+<p>Long-horizon benchmarks grade agents over hours and hundreds of steps, not one prompt and reply. Every one trades realism for verifiability, and the score leaks at whichever side got shortchanged. Two leaks: the harness exposes the answer, or the model sandbags because it knows it&#39;s being graded. A leaderboard is a first cycle with no second cycle. Grade the grader, instrument trajectories, and don&#39;t trust the average.</p>
+</blockquote>
+</li>
+<li><p><strong><a href="/ai/long-horizon-task-review">Long-horizon task review playbook</a></strong></p>
+<blockquote>
+<p>Long runs fail quietly. You can&#39;t watch every tool call, so you watch the shape instead. Contract before the run, checkpoints during, trajectory review after. Errors compound: a small per-step mistake turns into systematic failure by step 40. Like a road trip — you check the map at rest stops, not at every mile marker.</p>
+</blockquote>
+</li>
+</ol>
+<h2>Unit 12 — Capstone and continuing reference (~12–15h)</h2>
 <ol>
 <li><strong><a href="/ai/staged-learning-projects">Learning projects and capstone</a></strong><blockquote>
 <p>Nine projects, roughly in difficulty order, that build real agent skills: structured output, tool use, memory, evaluation, multi-agent coordination. Each lists the time, difficulty, and the curriculum note behind it. Do them in order and you end with a governed, production-ready system instead of a demo.</p>
@@ -278,15 +321,16 @@
 </li>
 </ul>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/ai-engineering-full-table-of-contents">Full Table of Contents</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/how-to-use-this-vault">How to Use This Vault</a> →</strong></p>
+<p><strong>← <a href="/ai/ai-engineering-full-table-of-contents">Full Table of Contents</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/how-to-use-this-vault">How to Use This Vault</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/ai-engineering-full-table-of-contents">← Full Table of Contents</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/how-to-use-this-vault">How to Use This Vault →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/ai-engineering-full-table-of-contents">← Full Table of Contents</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/how-to-use-this-vault">How to Use This Vault →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 00 Start Here/The Gist of It.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 00 Start Here/The Gist of It.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

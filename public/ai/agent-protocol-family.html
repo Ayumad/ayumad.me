@@ -5,31 +5,33 @@
 <meta name="description" content="| Protocol | Boundary | Typical concern | |||| | ACP | Editor/client ↔ agent | Sessions, updates, permissions, cancellation | | A2A | Agent ↔ agent | Discovery,">
 <title>Agent protocol family — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/agent-protocol-family">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/agent-protocol-family</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/model-context-protocol-mcp" title="MCP">←</a><a class="tb-btn" rel="next" href="/ai/reliability-evaluation-and-observability" title="Reliability Evals and Observability">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Agent protocol family</h1>
-<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, protocols, interoperability</span></div>
+<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, protocols, interoperability</span></div>
 <blockquote>
 <p>[!summary] The gist
 AI systems talk to editors, other agents, user interfaces, and tools — each boundary needs its own protocol. The industry has built a family of five: ACP, A2A, AG-UI, A2UI, and MCP. Understanding which protocol fits which boundary is key to building secure, composable systems.</p>
 </blockquote>
 <hr>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Protocol</th>
@@ -62,7 +64,7 @@ AI systems talk to editors, other agents, user interfaces, and tools — each bo
 <td>Agent application ↔ tools/data</td>
 <td>Capabilities and context</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Adjacent standards may also cover commerce, identity, payments, and agent authorization. Treat these as separate trust and liability boundaries: an agent-to-agent message is not proof of identity, authority, consent, payment settlement, or user intent.</p>
 <p>Protocols compose, but every boundary adds identity, trust, schema, and replay questions. A2A should not be treated as permission to act; ACP should not imply a tool is safe; MCP discovery should not silently grant credentials.</p>
 <h2>Per-protocol internals</h2>
@@ -104,7 +106,7 @@ AI systems talk to editors, other agents, user interfaces, and tools — each bo
 </ul>
 <h2>Interop and composition</h2>
 <p>Protocols are complementary, not competing:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Composition</th>
@@ -127,7 +129,7 @@ AI systems talk to editors, other agents, user interfaces, and tools — each bo
 <td>App streams agent state via AG-UI; agent generates UI via A2UI</td>
 <td>AG-UI: connection auth; A2UI: content sanitization</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Every composition boundary adds latency, failure modes, and trust questions. Document the trust model at each crossing. Minimize unnecessary boundaries.</p>
 <h2>Sources and further reading</h2>
 <ul>
@@ -139,15 +141,16 @@ AI systems talk to editors, other agents, user interfaces, and tools — each bo
 </ul>
 <p>All links verified 2026-08-27.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/model-context-protocol-mcp">MCP</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/reliability-evaluation-and-observability">Reliability Evals and Observability</a> →</strong></p>
+<p><strong>← <a href="/ai/model-context-protocol-mcp">MCP</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/reliability-evaluation-and-observability">Reliability Evals and Observability</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/model-context-protocol-mcp">← MCP</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/reliability-evaluation-and-observability">Reliability Evals and Observability →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/model-context-protocol-mcp">← MCP</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/reliability-evaluation-and-observability">Reliability Evals and Observability →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 05 Protocols and Tools/Agent Protocols.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 05 Protocols and Tools/Agent Protocols.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

@@ -145,3 +145,18 @@ footer a:hover{color:var(--phos)}
   .tb-search{min-width:100px;max-width:130px}
 }
 @media print{body{background:#fff;color:#000}.page{max-width:none}.topbar,footer{display:none}}
+:root { --faint: #9d9c93; }
+.md a { text-decoration: underline; text-underline-offset: .17em; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.table-scroll table { margin-block: 0; }
+:focus-visible { outline: 2px solid var(--phos); outline-offset: 3px; }
+#ai-search:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+#ai-panel { right: 0; overflow-y: auto; }
+@media (max-width: 640px) {
+  .topbar { padding-inline: 10px; gap: 6px; }
+  .tb-search { min-width: 0; max-width: none; }
+  #ai-search { text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-dot { animation: none; }
+}

@@ -5,32 +5,34 @@
 <meta name="description" content="| Category | Examples | Design question | |||| | Sandboxes | E2B, Daytona, Modal, Docker, microVMs | What can an agent destroy or reach? | | Browser automation ">
 <title>Infrastructure and observability tools — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/infrastructure-and-observability-tools">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/infrastructure-and-observability-tools</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/agent-runtimes-and-frameworks" title="Agent Runtimes and Frameworks">←</a><a class="tb-btn" rel="next" href="/ai/practical-playbooks" title="Playbooks Hub">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Infrastructure and observability tools</h1>
-<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, sandboxes, browsers, gateways, observability</span></div>
+<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, sandboxes, browsers, gateways, observability</span></div>
 <blockquote>
 <p>[!summary] The gist
 Production agents need sandboxes for safe code execution, browser tools for web interaction, gateways for model routing, and observability stacks for tracing failures. This guide covers each category: execution and browser environments, model routing with LiteLLM and OpenRouter, self-hosted vs hosted observability, four-layer guardrails architectures, prompt management, and serving platforms from Replicate to Modal. Each section includes comparison tables and selection heuristics so you can pick the right pieces for your stack.</p>
 </blockquote>
 <hr>
 <h2>Execution and browser environments</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Category</th>
@@ -53,13 +55,13 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 <td>Firecrawl</td>
 <td>How are provenance, robots, and freshness handled?</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Model routing</h2>
 <p>LiteLLM and OpenRouter can centralize provider access, model routing, fallbacks, budgets, and usage accounting. They add another policy and dependency boundary, so keep provider identity, data handling, and failure behavior visible.</p>
 <h2>Observability</h2>
 <p>LangSmith, Langfuse, Braintrust, Arize Phoenix, and OpenTelemetry-oriented instrumentation help trace model calls, retrieval, tools, state transitions, latency, cost, and evaluations. A chat transcript alone cannot explain a long-running agent failure.</p>
 <h3>Self-hosted vs hosted observability</h3>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Dimension</th>
@@ -97,10 +99,10 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 <td>Teams wanting fast onboarding, managed evals</td>
 <td>Regulated industries, cost-sensitive teams at scale</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Langfuse (MIT, acquired by ClickHouse Jan 2026 for $400M Series D) tracks every LLM call cost and ships with OpenAI/Anthropic/Google model prices. Unit-based pricing with unlimited users; self-hosted has no license cost. LangSmith (proprietary) auto-records token usage/costs for major providers; seat-based + trace-based pricing; caveat: evaluators auto-upgrade traces to extended retention.</p>
 <h2>Guardrails tools</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Tool</th>
@@ -133,11 +135,11 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 <td>Single-digit ms</td>
 <td>Cheap gate before expensive guardrail layers</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Four-layer guardrails architecture:</strong> (1) Input guardrails (5–50ms: Prompt Guard 2, Azure Prompt Shields, Presidio PII), (2) Output guardrails (toxicity, PII, schema validation, grounding), (3) Behavioral/dialog guardrails (NeMo Colang DSL, tool-use allowlists), (4) Retrieval/tool guardrails (document trust scoring, sandboxed execution). Layer 1 (LLM Guard, single-digit ms) acts as a cheap gate before expensive layers. Regulatory context: EU AI Act GPAI obligations active Aug 2, 2025; high-risk obligations Aug 2, 2026; NIST AI 600-1 enterprise reference; OWASP Top 10 for LLM Applications 2025.</p>
 <p><strong>Sources:</strong> NeMo vs Llama Guard vs Guardrails AI — <a href="https://particula.tech/blog/ai-guardrails-compared-nemo-guardrails-ai-llama-guard">https://particula.tech/blog/ai-guardrails-compared-nemo-guardrails-ai-llama-guard</a> · AI Guardrails implementation — <a href="https://bigdataboutique.com/blog/ai-guardrails-implementing-safety-production-llm-apps">https://bigdataboutique.com/blog/ai-guardrails-implementing-safety-production-llm-apps</a></p>
 <h2>Prompt management tools</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Tool</th>
@@ -155,10 +157,10 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 <td>Prompt versioning, usage analytics, collaborative editing</td>
 <td>Small teams wanting prompt observability</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Prompt management belongs in the control plane alongside model selection and tool schemas. Version-control prompts, run regression evals before promotion, and track which prompt version handled which request.</p>
 <h2>Serving and deployment platforms</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Platform</th>
@@ -203,7 +205,7 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 <td>Lowest-latency inference</td>
 <td>Provider dependency</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Selection heuristic:</strong> Together AI for managed open-model inference; Fireworks for lowest-latency; Anyscale for Ray-native enterprise; Replicate for one-click; BentoML for OSS-first; Modal for custom compute.</p>
 <p><strong>Sources:</strong> Ray Serve docs — <a href="https://docs.ray.io/en/latest/serve/index.html">https://docs.ray.io/en/latest/serve/index.html</a> · Modal alternatives — <a href="https://futureagi.com/blog/best-modal-llm-serving-alternatives-2026/">https://futureagi.com/blog/best-modal-llm-serving-alternatives-2026/</a></p>
 <h2>Sources and further reading</h2>
@@ -229,15 +231,16 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 </ul>
 <p>All links verified 2026-08-27.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/agent-runtimes-and-frameworks">Agent Runtimes and Frameworks</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/practical-playbooks">Playbooks Hub</a> →</strong></p>
+<p><strong>← <a href="/ai/agent-runtimes-and-frameworks">Agent Runtimes and Frameworks</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/practical-playbooks">Playbooks Hub</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/agent-runtimes-and-frameworks">← Agent Runtimes and Frameworks</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/practical-playbooks">Playbooks Hub →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/agent-runtimes-and-frameworks">← Agent Runtimes and Frameworks</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/practical-playbooks">Playbooks Hub →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 08 Tool Landscape/Infrastructure and Observability Tools.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 08 Tool Landscape/Infrastructure and Observability Tools.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

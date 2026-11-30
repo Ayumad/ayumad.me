@@ -5,25 +5,27 @@
 <meta name="description" content="Multiple agents are useful when specialization, isolation, parallelism, or independent critique outweighs communication and coordination cost.">
 <title>Multi-agent systems — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/multi-agent-systems">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/multi-agent-systems</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/workflow-patterns" title="Workflow Patterns">←</a><a class="tb-btn" rel="next" href="/ai/agent-democracies-and-societies" title="Agent Democracies">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Multi-agent systems</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, multi-agent, orchestration</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-12</span><span><b>tags</b> ai-engineering, multi-agent, orchestration</span></div>
 <blockquote>
 <p>[!summary] The gist
 Multiple agents beat a single one when specialization, parallelism, or independent critique matters more than coordination cost. A team of focused agents can outperform a solo generalist — but every handoff is a failure point. This note covers when a team helps, common structures, and the real risks.</p>
@@ -46,7 +48,7 @@ Multiple agents beat a single one when specialization, parallelism, or independe
 <h2>Practical rule</h2>
 <p>Use a team only to gain specialization, isolation, or independent parallelism. Give workers bounded tools and typed outputs, and make the supervisor accountable for integration, cost, and stopping. Compare the system with a strong single-agent baseline on quality, latency, cost, and safety.</p>
 <h2>Framework topology coverage</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Topology</th>
@@ -105,7 +107,7 @@ Multiple agents beat a single one when specialization, parallelism, or independe
 <td>✅ GroupChat debate</td>
 <td>❌ not built-in</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Failure modes in detail</h2>
 <ul>
 <li><strong>Agent drift</strong>: Each subagent has its own prompt, tool set, and context window. Without shared schemas and periodic alignment checks, agents can diverge — producing plans that conflict or contradict each other. Detection: compare reasoning traces across agents; flag when tool call patterns diverge from baseline.</li>
@@ -116,11 +118,25 @@ Multiple agents beat a single one when specialization, parallelism, or independe
 </ul>
 <h2>Debate/jury as a pattern</h2>
 <p>The debate or jury topology (independent answers compared, criticized, or voted on) is a common multi-agent pattern. For governance-oriented implementations of this topology — with proposers, critics, quorum rules, reputation tracking, and formal voting mechanics — see <a href="/ai/agent-democracies-and-societies">Agent Democracies</a>.</p>
+<h2>Swarm as a pattern</h2>
+<p>A swarm is a flat peer graph: no permanent supervisor, and any agent can hand control to any other at runtime. The route is chosen by the model in the moment, so there is no pre-computed plan and no fixed edge list. The name comes from OpenAI&#39;s experimental Swarm library (2024) — the README labels it &quot;experimental, educational,&quot; and is now replaced by the Agents SDK, whose production path is typed handoffs. AutoGen documents the same shape: agents emit handoff messages, the receiving agent takes over with the same message context, and the run continues <em>until a termination condition is met</em> — i.e. termination is the developer&#39;s job, not the topology&#39;s.</p>
+<p>Why it attracts: routing cost is paid only when routing is needed, and adding a specialist means adding a peer instead of re-wiring a graph.</p>
+<p>Why it usually loses: nothing in the topology owns integration, budget, or stopping. The general failure modes above get worse, plus:</p>
+<ul>
+<li><strong>Unbounded handoff chains:</strong> A → B → A → C can cycle indefinitely. The only stop is a hop budget or a terminal agent you added yourself.</li>
+<li><strong>Responsibility diffusion:</strong> every peer assumes another peer will notice the missing piece. No supervisor means no integration owner.</li>
+<li><strong>Untraceable route:</strong> the path exists only after the run, so the trace reads as a conversation rather than a plan, and debugging cost grows with peer count.</li>
+<li><strong>Context erosion per hop:</strong> each handoff passes a summary of a summary. Cognition&#39;s position is that this context fragmentation is the reason multi-agent designs stay fragile (Jun 2025).</li>
+</ul>
+<p>When a swarm is justified: a small closed peer set (3–5), cheap and reversible steps, a hard stop (hop budget plus an explicit success schema), and peers with genuinely distinct tools — for example triage/routing where classifying up front costs more than the handoff. Move whatever supervision you need into deterministic code: an allow-list of edges, a hop counter, a schema check at every hop.</p>
+<p>Rule of thumb: a swarm is a routing mechanism, not an architecture. If the allowed edges do not fit on one page, you have an agent loop with extra steps, not a swarm. Prefer supervisor → workers with handoffs whenever a single agent can own integration.</p>
 <h2>Evidence and trade-offs</h2>
 <ul>
 <li><strong>Anthropic&#39;s research system (Jun 2025)</strong> is an orchestrator-worker design: a lead agent decomposes the query, parallel subagents explore (often spending tens of thousands of tokens each), and each returns a condensed summary (~1–2k tokens) that the lead synthesizes with citations. Anthropic reports substantial improvement over single-agent on complex research tasks, while being explicit that multi-agent engineering overhead and new failure modes (agent drift, coordination bugs) are real costs.</li>
 <li><strong>Sampling and voting (Song et al. 2024):</strong> scaling up the <em>number of agents</em> on an inference task improves accuracy, but gains are asymptotic and effectiveness depends on task difficulty—cheap parallelism is not a substitute for design.</li>
 <li><strong>Handoffs carry risk:</strong> pass goal, evidence, assumptions, open questions, output schema, and authority; do not trust another agent&#39;s text implicitly (OpenAI 2025).</li>
+<li><strong>Swarm is the weakest-supported topology:</strong> the library that popularized dynamic peer handoffs was explicitly educational and was retired in favor of the Agents SDK&#39;s handoffs; AutoGen supplies the handoff primitive but leaves termination to the developer. No major framework ships a swarm <em>plus</em> an integrator, which is the piece the topology is missing.</li>
+<li><strong>Failure taxonomy (Cemri et al. 2025):</strong> MAST was derived from 1,600+ annotated multi-agent traces across 7 frameworks and names 14 failure modes in 3 categories — system design, inter-agent misalignment, and task verification. Failures concentrate in coordination and specification rather than model capability, which is exactly the cost a swarm multiplies.</li>
 </ul>
 <h2>Sources and further reading</h2>
 <ul>
@@ -128,18 +144,24 @@ Multiple agents beat a single one when specialization, parallelism, or independe
 <li>Anthropic, &quot;Building effective agents,&quot; Dec 19, 2024 — <a href="https://www.anthropic.com/engineering/building-effective-agents">https://www.anthropic.com/engineering/building-effective-agents</a> — the orchestrator-workers pattern.</li>
 <li>Song et al., &quot;More Agents Is All You Need,&quot; 2024 — <a href="https://arxiv.org/abs/2402.05120">https://arxiv.org/abs/2402.05120</a></li>
 <li>OpenAI, &quot;A practical guide to building agents,&quot; 2025 — <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf">https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf</a></li>
+<li>OpenAI, &quot;Swarm (experimental, educational)&quot; — <a href="https://github.com/openai/swarm">https://github.com/openai/swarm</a> — retired; the README recommends migrating to the Agents SDK for production.</li>
+<li>OpenAI Agents SDK, &quot;Handoffs&quot; — <a href="https://openai.github.io/openai-agents-python/handoffs/">https://openai.github.io/openai-agents-python/handoffs/</a> — the production successor to Swarm&#39;s dynamic handoff.</li>
+<li>AutoGen, &quot;Swarm&quot; (AgentChat user guide) — <a href="https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/swarm.html">https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/swarm.html</a> — handoffs via HandoffMessage, same message context, developer-supplied termination condition.</li>
+<li>Cemri et al., &quot;Why Do Multi-Agent LLM Systems Fail?&quot; (MAST), 2025 — <a href="https://arxiv.org/abs/2503.13657">https://arxiv.org/abs/2503.13657</a> — 14 failure modes in 3 categories.</li>
+<li>Walden Yan (Cognition), &quot;Don&#39;t Build Multi-Agents,&quot; Jun 12, 2025 — <a href="https://cognition.ai/blog/dont-build-multi-agents">https://cognition.ai/blog/dont-build-multi-agents</a> — share full traces; actions carry implicit decisions.</li>
 </ul>
-<p>All links verified 2026-08-27.</p>
+<p>All links verified 2026-08-27; swarm-section links verified 2026-09-12.</p>
+<hr>
 <hr>
 <blockquote>
-<p><strong>← <a href="/ai/workflow-patterns">Workflow Patterns</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/agent-democracies-and-societies">Agent Democracies</a> →</strong></p>
+<p><strong>← <a href="/ai/workflow-patterns">Workflow Patterns</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/agent-democracies-and-societies">Agent Democracies</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/workflow-patterns">← Workflow Patterns</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/agent-democracies-and-societies">Agent Democracies →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/workflow-patterns">← Workflow Patterns</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/agent-democracies-and-societies">Agent Democracies →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 04 Workflows and Orchestration/Multi-Agent Systems.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 04 Workflows and Orchestration/Multi-Agent Systems.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

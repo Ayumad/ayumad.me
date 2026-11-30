@@ -5,25 +5,27 @@
 <meta name="description" content="RAG retrieves relevant external evidence and places it into model context at answer time. It is usually preferable to finetuning when knowledge changes or is pr">
 <title>Retrieval-augmented generation (RAG) — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/retrieval-augmented-generation-rag">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/retrieval-augmented-generation-rag</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/skills-tools-and-capability-management" title="Skills, Tools, and Capability Management">←</a><a class="tb-btn" rel="next" href="/ai/vector-search-and-embeddings" title="Vector Search and Embeddings">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Retrieval-augmented generation (RAG)</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, rag, retrieval, embeddings</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, rag, retrieval, embeddings</span></div>
 <blockquote>
 <p>[!summary] The gist
 RAG searches a document collection at answer time and hands the most relevant pieces to the model as evidence. It beats fine-tuning when knowledge is private, changes fast, or didn&#39;t exist at training time. This note covers the retrieval pipeline: chunking, embeddings, hybrid search, reranking, and deployment patterns.</p>
@@ -42,7 +44,7 @@ RAG searches a document collection at answer time and hands the most relevant pi
 </ul>
 <p>Chunking must preserve enough local meaning without making every result too broad. Store provenance such as document, section, page, timestamp, and access policy. Retrieval quality, context construction, and citation behavior all require evaluation.</p>
 <h2>Chunking strategies</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Strategy</th>
@@ -65,7 +67,7 @@ RAG searches a document collection at answer time and hands the most relevant pi
 <td>Embed each sentence, break on topic shift</td>
 <td>Best coherence; costs one embedding call per sentence</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Practical defaults:</strong> start at ~512 tokens with 10–20% overlap using recursive splitting. Adjust by content type: FAQ entries ~256 tokens, articles ~512, legal/technical documents ~1024, tables/page-aligned.</p>
 <p><strong>Overlap:</strong> 10–20% token overlap helps boundary-spanning concepts in dense retrieval. However, a Jan 2026 study found no measurable benefit with sparse (SPLADE) retrieval while raising indexing cost—keep overlap for dense retrieval, omit for sparse-only pipelines.</p>
 <p><strong>Benchmark caveat:</strong> public chunking benchmarks conflict because they ran on different documents with different embedders. Do not copy someone else&#39;s leaderboard; evaluate on your own corpus.</p>
@@ -80,7 +82,7 @@ def rrf_score(rank, k=60):
 # k=60 smoothing constant works well empirically
 </code></pre>
 <p>RRF is calibration-free across different score scales (BM25 scores vs cosine similarity). Expect 5–15% higher recall@10 vs the stronger individual method.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Method</th>
@@ -98,11 +100,11 @@ def rrf_score(rank, k=60):
 <td>Semantic matching, paraphrase handling, conceptual queries</td>
 <td>Exact string matches, rare terminology</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Their failures are complementary—this is why hybrid outperforms either alone.</p>
 <h2>Rerankers</h2>
 <p>After initial retrieval, rerankers spend more compute to improve ordering of a smaller candidate set:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Reranker</th>
@@ -140,10 +142,10 @@ def rrf_score(rank, k=60):
 <td>+3–8 NDCG</td>
 <td>Faster than cross-encoder; token embeddings cached</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>GraphRAG</h2>
 <p>Microsoft&#39;s GraphRAG extracts a knowledge graph from text, then uses hierarchical clustering (Leiden algorithm) to create community summaries for retrieval:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Search mode</th>
@@ -166,10 +168,10 @@ def rrf_score(rank, k=60):
 <td>Entity + community with dynamic retrieval</td>
 <td>Complex multi-hop questions requiring traversal</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>GraphRAG is strong on questions requiring traversing disparate information that pure vector search would miss. Note: now in maintenance mode. See <a href="https://microsoft.github.io/graphrag/">https://microsoft.github.io/graphrag/</a> for current status.</p>
 <h2>Vector database selection</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Database</th>
@@ -208,7 +210,7 @@ def rrf_score(rank, k=60):
 <td>Vector perf trails dedicated DBs at scale</td>
 <td>Teams already on Postgres</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Selection criteria:</strong> evaluate on your corpus size, query latency requirements, filtering needs (metadata, ACL, tenant), operational budget, and whether you need hybrid (vector + keyword) search natively.</p>
 <h2>Production deployment patterns</h2>
 <ol>
@@ -247,15 +249,16 @@ def rrf_score(rank, k=60):
 </ul>
 <p>All links verified 2026-08-27.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/skills-tools-and-capability-management">Skills, Tools, and Capability Management</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/vector-search-and-embeddings">Vector Search and Embeddings</a> →</strong></p>
+<p><strong>← <a href="/ai/skills-tools-and-capability-management">Skills, Tools, and Capability Management</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/vector-search-and-embeddings">Vector Search and Embeddings</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/skills-tools-and-capability-management">← Skills, Tools, and Capability Management</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/vector-search-and-embeddings">Vector Search and Embeddings →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/skills-tools-and-capability-management">← Skills, Tools, and Capability Management</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/vector-search-and-embeddings">Vector Search and Embeddings →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/RAG.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/RAG.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

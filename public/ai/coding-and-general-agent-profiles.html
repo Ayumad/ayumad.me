@@ -5,25 +5,27 @@
 <meta name="description" content="Profiles the major coding and general-purpose agents — Herdr, Hermes, DeepSeek Harness, Codex, Devin, Cursor, Claude Code, OpenCode, Pi, OpenHands, and Kimi Cod">
 <title>Coding and general-agent profiles — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/coding-and-general-agent-profiles">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/coding-and-general-agent-profiles</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/agent-tool-landscape-2026-snapshot" title="Tool Landscape Hub">←</a><a class="tb-btn" rel="next" href="/ai/agent-runtimes-and-frameworks" title="Agent Runtimes and Frameworks">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Coding and general-agent profiles</h1>
-<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, tools, coding-agents</span></div>
+<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, tools, coding-agents</span></div>
 <blockquote>
 <p>[!summary] The gist
 AI coding agents range from terminal-first harnesses to cloud-delegated workstreams. This guide profiles the major players — Herdr, Hermes, DeepSeek Harness, Codex, Devin, Cursor, Claude Code, OpenCode, Pi, OpenHands, and Kimi Code — comparing their architecture, strengths, and trade-offs. A category map helps you match needs to candidate tools, and a context window comparison shows that harness quality is about context management, not raw token count.</p>
@@ -54,7 +56,7 @@ AI coding agents range from terminal-first harnesses to cloud-delegated workstre
 <h2>Kimi Code — terminal/IDE agent with ACP and MCP</h2>
 <p>Kimi Code offers CLI, web, ACP, MCP, provider configuration, session export, and multimodal context such as video input. Its distinctive angle is moving between terminal and editor while exposing interoperability boundaries. Best for multimodal coding workflows and protocol experimentation. Tradeoffs include evolving compatibility and provider/service dependence. <a href="https://www.kimi.com/code/docs/en/kimi-code-cli/reference/kimi-command">CLI reference</a> · <a href="https://www.kimi.com/en/help/kimi-code/cli-ides">ACP/IDE integration</a>.</p>
 <h2>Category map</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Need</th>
@@ -81,10 +83,10 @@ AI coding agents range from terminal-first harnesses to cloud-delegated workstre
 <td>Provider/model portability</td>
 <td>OpenCode, OpenHands, gateways</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Context window comparison</h2>
 <p>Context window size affects how much code, conversation history, and retrieved context an agent can hold. Larger windows reduce the need for truncation but increase cost and may degrade attention quality on long contexts.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Tool</th>
@@ -142,13 +144,13 @@ AI coding agents range from terminal-first harnesses to cloud-delegated workstre
 <td>128K (Kimi models)</td>
 <td>Multimodal context including video</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Key insight:</strong> Context window size is a provider property, not a harness property. Harness quality is determined by how well it manages, compresses, and prioritizes context within the available window — not by the raw token count.</p>
 <h2>Pricing and maturity</h2>
 <blockquote>
 <p>Most coding agents are in rapid development. Verified prices from research-D are limited; where research-D lacks confirmed pricing, the column is marked &quot;check vendor.&quot;</p>
 </blockquote>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Tool</th>
@@ -211,7 +213,7 @@ AI coding agents range from terminal-first harnesses to cloud-delegated workstre
 <td>Check vendor</td>
 <td>Active development, protocol focus</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Sources and further reading</h2>
 <ul>
 <li>Herdr — <a href="https://herdr.dev/">https://herdr.dev/</a> — persistent agent runtime.</li>
@@ -234,15 +236,16 @@ AI coding agents range from terminal-first harnesses to cloud-delegated workstre
 </ul>
 <p>All links verified 2026-08-27.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/agent-tool-landscape-2026-snapshot">Tool Landscape Hub</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/agent-runtimes-and-frameworks">Agent Runtimes and Frameworks</a> →</strong></p>
+<p><strong>← <a href="/ai/agent-tool-landscape-2026-snapshot">Tool Landscape Hub</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/agent-runtimes-and-frameworks">Agent Runtimes and Frameworks</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/agent-tool-landscape-2026-snapshot">← Tool Landscape Hub</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/agent-runtimes-and-frameworks">Agent Runtimes and Frameworks →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/agent-tool-landscape-2026-snapshot">← Tool Landscape Hub</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/agent-runtimes-and-frameworks">Agent Runtimes and Frameworks →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 08 Tool Landscape/Coding Agent Profiles.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 08 Tool Landscape/Coding Agent Profiles.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

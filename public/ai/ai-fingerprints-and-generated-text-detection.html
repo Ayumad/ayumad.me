@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Detectable traces of AI-generated text: statistical fingerprints (perplexity, burstiness) and embedded watermarks, their failure modes, and why signed provenanc">
+<title>AI fingerprints and generated-text detection — AI Engineering</title>
+<link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/ai-fingerprints-and-generated-text-detection">
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <span class="crumbs">~/ai/ai-fingerprints-and-generated-text-detection</span>
+  <nav class="tb-nav" aria-label="Note navigation">
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
+    <a class="tb-btn" rel="prev" href="/ai/security-jailbreaks-and-prompt-injection" title="Security and Jailbreaking">←</a><a class="tb-btn" rel="next" href="/ai/human-oversight-and-trust-engineering" title="Human Oversight and Trust Engineering">→</a>
+  </nav>
+  <div class="tb-search" role="search">
+    <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
+    <div id="ai-panel" hidden></div>
+  </div>
+  <span id="status">74 notes<kbd>/</kbd></span>
+</header>
+<div class="page">
+<main>
+<article class="md">
+<h1 class="crt-title">AI fingerprints and generated-text detection</h1>
+<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, security, detection, watermarking</span></div>
+<blockquote>
+<p>[!summary] The gist
+Generated text has detectable habits: models pick predictable words, so machine prose reads flatter than human writing. Detection splits into two schools — statistical fingerprints (perplexity, burstiness) and watermarks (signals added at generation). Both are fragile: rewriting erodes them, and detectors badly misfire on careful or non-native human writing. Signed provenance metadata is the more honest lever.</p>
+</blockquote>
+<hr>
+<h2>What a fingerprint is</h2>
+<p>A model generates one token at a time, each chosen from a probability distribution. That process leaves statistical habits in the text: tokens in high-probability ranks, low surprise, even spacing of rare words. Humans write with spikes — sudden rare words, uneven register, idiosyncratic phrasing. Detectability is a distributional difference, not a magic marker. The two approaches exploit it differently: statistical detectors measure the habits after the fact; watermarks deliberately bend the distribution at generation time so a detector can verify the bend later.</p>
+<h2>Statistical fingerprints</h2>
+<p>The classic reference is GLTR (Gehrmann et al., 2019). It colors each token by its rank in a model&#39;s predicted distribution: top-10 tokens green, top-100 yellow, top-1000 red, and standalone &quot;wtf&quot; tokens purple. Model text clusters in the green band with low perplexity; human text scatters into the tails. GLTR&#39;s tooling raised human detection accuracy from 54% to 72% — the effect of good measurement, not perfect automation.</p>
+<p>The concept generalizes: perplexity (average surprise of the text under a language model), burstiness (how evenly rare tokens are spaced), and entropy profiles feed the &quot;AI detector&quot; products (GPTZero and its peers). Each is a proxy. Each breaks when the model changes, because the detector&#39;s reference distribution was fitted to the old one.</p>
+<h2>Watermarking</h2>
+<p>Kirchenbauer et al. (2023) made the canonical scheme. At generation, the vocabulary is split into a &quot;green&quot; list and a &quot;red&quot; list using a hash of the preceding tokens as the key. Sampling is biased toward green-list tokens; the soft rule only nudges high-entropy choices, so quality loss is negligible. A detector recomputes the lists from the observed text and counts green tokens; the z-statistic tells you whether the count is too high for chance. Detection needs only a short span of tokens, and running the scheme with a secret key makes removal attacks far harder. The trade-off: longer contexts randomize the hash input, and paraphrase, translation, or insertion attacks degrade the signal.</p>
+<p>Production adoption is real but cautious. Google&#39;s SynthID modulates token likelihood at generation time — imperceptibly, embedded in the Gemini app and web experience for text, plus Veo for video — and Google publishes a SynthID Detector portal for checking content. The DeepMind team is explicit that SynthID &quot;isn&#39;t a silver bullet for identifying AI-generated content.&quot;</p>
+<h2>Why detection keeps breaking</h2>
+<ul>
+<li><strong>Distribution shift.</strong> Detectors fitted to one model family lose accuracy as models update or new families appear. Nobody detects the current frontier model reliably.</li>
+<li><strong>Evasion is cheap.</strong> Paraphrasing, translating, or lightly editing text erodes both statistical cues and naive watermark signals; Liang et al. (2023) note that simple prompting can bypass commercial detectors outright.</li>
+<li><strong>Detectors are biased against people, not just models.</strong> The same study evaluated seven widely used detectors on TOEFL essays: a large share of human-authored non-native English writing — roughly 61% in the reported tests — was flagged as AI-generated. False positives land on real students and real applicants.</li>
+<li><strong>Vendors hedge.</strong> The companies shipping generation openly warn that detection is a building block, not a verdict. That is the opposite of the third-party detector marketing.</li>
+</ul>
+<h2>What holds up</h2>
+<p>Signed provenance beats forensics. When the generator attaches authenticated metadata at the source — watermark plus content metadata, verified through a portal — you get an answer with a cryptographic claim attached. After-the-fact statistical scoring is inference about a distribution and can only ever be weak evidence. For your own writing, register discipline matters for the same reason the detectors look at: flat, highly predictable prose is the fingerprint. Editing for specificity (rarer-but-right words, varied sentence rhythm) pushes text out of the detection band — not to game a checker, but because that is what readable writing is anyway.</p>
+<h2>Sources and further reading</h2>
+<ul>
+<li>Kirchenbauer et al., 2023, &quot;A Watermark for Large Language Models&quot; — <a href="https://arxiv.org/abs/2301.10226">https://arxiv.org/abs/2301.10226</a> — the green/red-list soft watermark, z-statistic detection, and attack analysis.</li>
+<li>Gehrmann et al., 2019, &quot;GLTR: Statistical Detection and Visualization of Generated Text&quot; — <a href="https://aclanthology.org/P19-3019/">https://aclanthology.org/P19-3019/</a> — rank-based visual detection; human accuracy 54% → 72%.</li>
+<li>Liang et al., 2023, &quot;GPT detectors are biased against non-native English writers&quot; — <a href="https://arxiv.org/abs/2304.02819">https://arxiv.org/abs/2304.02819</a> — seven detectors, ~61% false positives on TOEFL essays, prompting bypasses.</li>
+<li>Google DeepMind, 2024, &quot;Watermarking AI-generated text and video with SynthID&quot; — <a href="https://deepmind.google/blog/watermarking-ai-generated-text-and-video-with-synthid/">https://deepmind.google/blog/watermarking-ai-generated-text-and-video-with-synthid/</a> — production token-distribution watermarking in Gemini and Veo.</li>
+<li>SynthID — <a href="https://deepmind.google/models/synthid/">https://deepmind.google/models/synthid/</a> — Google&#39;s watermarking model page.</li>
+<li>Google, 2026, &quot;SynthID Detector — a new portal to help identify AI-generated content&quot; — <a href="https://blog.google/innovation-and-ai/products/google-synthid-ai-content-detector/">https://blog.google/innovation-and-ai/products/google-synthid-ai-content-detector/</a> — public verification of watermarks and metadata.</li>
+</ul>
+<p>All links verified 2026-08-27.</p>
+<h2>Related</h2>
+<ul>
+<li><a href="/ai/security-jailbreaks-and-prompt-injection">Security and Jailbreaking</a> — the adversarial view of what models can be made to emit</li>
+<li><a href="/ai/human-oversight-and-trust-engineering">Human Oversight and Trust Engineering</a> — calibrating trust when the evidence is weak</li>
+</ul>
+<hr>
+<blockquote>
+<p><strong>← <a href="/ai/security-jailbreaks-and-prompt-injection">Security and Jailbreaking</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/human-oversight-and-trust-engineering">Human Oversight and Trust Engineering</a> →</strong></p>
+</blockquote>
+
+</article>
+
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/security-jailbreaks-and-prompt-injection">← Security and Jailbreaking</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/human-oversight-and-trust-engineering">Human Oversight and Trust Engineering →</a></nav>
+</main>
+</div>
+<footer><span class="ps">❯</span><span class="foot-path">cat 06 Reliability and Security/AI Fingerprints and Detection.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<script type="module" src="/ai/ai.js"></script>
+</body></html>

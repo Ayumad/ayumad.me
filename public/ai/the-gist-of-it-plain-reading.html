@@ -2,22 +2,24 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Link-free, print-friendly reading version of the 44 plain-English curriculum gists.">
+<meta name="description" content="Link-free, print-friendly reading version of the 51 plain-English curriculum gists.">
 <title>The gist of it — plain reading — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/the-gist-of-it-plain-reading">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/the-gist-of-it-plain-reading</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <span class="tb-btn" disabled title="no previous note">←</span><span class="tb-btn" disabled title="no next note">→</span>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
@@ -36,7 +38,16 @@ Running a model locally means your machine needs enough memory to hold it and en
 <li>Structured outputs and function calling
 Models produce freeform text, but software needs structured data. Structured outputs force a model to fill out a form instead of writing an essay. Tool calling lets it request specific operations—databases, APIs, other software. Together they bridge the gap between language and code.</li>
 </ol>
-<h2>Unit 2 — Instructions and capabilities (~10–12h)</h2>
+<h2>Unit 2 — Inference engineering and long-context serving (~8–10h)</h2>
+<ol>
+<li>Serving engines: prefill, decode, batching, and paged attention
+A trained model is just weights. An inference engine turns it into a service. Prefill is compute-bound, decode is memory-bandwidth-bound. That split drives everything. Batching, paging, caching, and quantization are the throughput and cost levers. TTFT is how long you wait for token one. TPOT is the gap between the rest.</li>
+<li>KV cache and long-context memory economics
+Long context costs memory, and the memory is the bill you actually pay. Every token you feed a model adds a fixed chunk of cache. It stays put until the request ends. Llama-3-70B at 128K tokens wants about 40GB of cache. The weights are a separate 140GB. Your GPU holds both, so the cache is what decides how many users you can serve. Architecture and precision fixes shrink it 4-40x. But a bigger window never meant better recall.</li>
+<li>Test-time compute and reasoning models
+Training compute is not the only knob. Reasoning models spend extra tokens thinking before they answer. That buys accuracy on hard problems and adds latency to every problem. You set a budget, route by difficulty, and pay for thinking only where it helps. Like a contractor who inspects before quoting: great for a rewire, silly for a lightbulb swap.</li>
+</ol>
+<h2>Unit 3 — Instructions and capabilities (~10–12h)</h2>
 <ol>
 <li>Prompting for agents
 The best agent prompts describe the outcome and the guardrails, not every step. A rigid script breaks the moment something unexpected happens. This note lays out a goal-constraint-definition-verification framework for writing prompts that work even when the agent takes a different path.</li>
@@ -51,7 +62,7 @@ MCP is the standard plug that connects an AI application to external tools and d
 <li>ACP, A2A, AG-UI, and A2UI
 AI systems talk to editors, other agents, user interfaces, and tools — each boundary needs its own protocol. The industry has built a family of five: ACP, A2A, AG-UI, A2UI, and MCP. Understanding which protocol fits which boundary is key to building secure, composable systems.</li>
 </ol>
-<h2>Unit 3 — Knowledge, retrieval, memory, and context (~10–12h)</h2>
+<h2>Unit 4 — Knowledge, retrieval, memory, and context (~10–12h)</h2>
 <ol>
 <li>Context engineering
 Context engineering is the practice of feeding an AI model exactly what it needs to know at the right moment — picking files, decisions, and reminders instead of dumping the entire project on the model. It turns a capable but unfocused model into one that responds as if it&#39;s been on the project for months. This note covers the hierarchy of context sources, practical controls, and budgeting.</li>
@@ -66,7 +77,7 @@ RAG bolts real sources onto a model so answers come with evidence instead of gue
 <li>Memory types and safeguards
 An agent needs different kinds of memory: working memory for the current task, durable facts across sessions, and reusable procedures. This note maps those kinds and compares two memory architectures — Mem0 (passive extraction) and Letta (agentic self-editing) — plus backend selection and consolidation strategies.</li>
 </ol>
-<h2>Unit 4 — Single agents and safe execution (~10–12h)</h2>
+<h2>Unit 5 — Single agents and safe execution (~10–12h)</h2>
 <ol>
 <li>Agent loops and stopping conditions
 An agent can break a task into steps, try different approaches, and keep going until it reaches a goal or hits a limit. Unlike a calculator, it can decide its own path. This note explains how that loop works, when it is the right tool for the job, and how to tell if an agent actually performed well or just sounded convincing.</li>
@@ -81,14 +92,14 @@ Sandbox choice follows the threat model: processes suit trusted code, containers
 <li>Computer-use and browser agents
 Computer-use agents operate an untrusted visual environment. Prefer semantic APIs, isolate sessions, ground actions in fresh UI state, and gate consequential clicks at the point of execution. This note explains how these agents work, what dangers to watch for, and how to keep them from causing harm.</li>
 </ol>
-<h2>Unit 5 — Voice and multimodal agents (~8–10h)</h2>
+<h2>Unit 6 — Voice and multimodal agents (~8–10h)</h2>
 <ol>
 <li>Voice and audio agents
 Voice agents are real-time systems: capture, turn detection, transcription or audio reasoning, response generation, synthesis, interruption handling, and safe actions must work as one loop. This note explains the machinery that makes voice interactions feel smooth and natural, from latency budgets to barge-in handling.</li>
 <li>Vision and multimodal input
 Multimodal systems must preserve provenance and uncertainty across capture, extraction, reasoning, and action; an image is evidence, not an instruction or authority grant. This note covers how agents take in visual information, how to avoid being fooled by bad images or hidden tricks, and how to keep costs down when every image has a price tag.</li>
 </ol>
-<h2>Unit 6 — Workflows, orchestration, and teams (~10–12h)</h2>
+<h2>Unit 7 — Workflows, orchestration, and teams (~10–12h)</h2>
 <ol>
 <li>Workflow patterns
 Workflow patterns are the standard shapes for arranging AI steps — sequential, parallel, routed, looping, and so on. Pick the simplest one that makes the work visible and correct. This note covers the main patterns, how to build each one, and where they break.</li>
@@ -99,14 +110,14 @@ Agent democracies let multiple AI agents independently propose, critique, and vo
 <li>Mode and topology selector
 The first decision with an agent is how to work, not what to build: ask, plan, hand over authority, or run it across sessions. Then whether that&#39;s one agent, several in parallel, or a team with roles. This guide makes those choices concrete with tables, a worked example, and cost notes.</li>
 </ol>
-<h2>Unit 7 — Resource engineering (~8–10h)</h2>
+<h2>Unit 8 — Resource engineering (~8–10h)</h2>
 <ol>
 <li>Local, subscription, API, and hybrid deployment
 Running AI models has three main paths: self-host for privacy and control, subscribe for simplicity, or use APIs for scale. Each has different trade-offs in cost, control, and convenience. This guide walks through a decision sequence — from data sensitivity and concurrency needs to pricing and exit plans — with a comparison table covering local, subscription, API, and hybrid approaches. It includes a 2026 pricing snapshot, self-hosting crossover estimates, GDPR considerations for data residency, and a hybrid routing pattern that balances privacy, latency, and cost across providers.</li>
 <li>Latency, caching, routing, and cost budgets
 Latency and cost engineering treats response time and spending as explicit design constraints. An agent&#39;s wait time adds up from queueing, prompt construction, model decoding, tool calls, retries, and synthesis — and cost follows the same path. This note covers the controls that matter most: generating fewer tokens, caching stable prefixes, routing by difficulty, parallelizing independent work, and streaming. It walks through budget mechanics, a worked cost model showing 89% savings from prompt caching, gateway routing with LiteLLM and OpenRouter, batch inference discounts, and per-request token budgets that keep autonomous runs from spiraling.</li>
 </ol>
-<h2>Unit 8 — Evaluation, observability, and AgentOps (~10–12h)</h2>
+<h2>Unit 9 — Evaluation, observability, and AgentOps (~10–12h)</h2>
 <ol>
 <li>Evaluation engineering
 Evaluation engineering tests the full agent trajectory instead of only the final answer. Like a trial period where you watch how an employee works, you check tool choices, context selection, error recovery, cost, and policy compliance. This note covers building versioned test suites, scoring at different layers, using LLM judges safely, and choosing between open-source and commercial eval frameworks.</li>
@@ -117,10 +128,12 @@ Deployment and AgentOps is DevOps adapted for probabilistic, tool-using systems.
 <li>Evaluation and security review
 Before an AI system ships, it has to be checked for quality and for harm. This is that checklist: define success and failure, run test scenarios from easy to adversarial, verify tools and data access are locked down, and have an incident plan ready. The tool table says what you can automate, and the severity ratings say how fast to respond.</li>
 </ol>
-<h2>Unit 9 — Security, oversight, and adaptation (~10–12h)</h2>
+<h2>Unit 10 — Security, oversight, and adaptation (~10–12h)</h2>
 <ol>
 <li>Security and jailbreak resistance
 Jailbreaking is lock-picking for AI. Attackers try to make models ignore their rules through fake personas, hidden instructions in documents, encoded payloads, or slow trust-building across turns. No single defense holds. This note catalogs the main attack families and the layered countermeasures: input scanning, output filtering, tool allowlists, sandboxing, and taint-aware context assembly.</li>
+<li>AI fingerprints and generated-text detection
+Generated text has detectable habits: models pick predictable words, so machine prose reads flatter than human writing. Detection splits into two schools — statistical fingerprints (perplexity, burstiness) and watermarks (signals added at generation). Both are fragile: rewriting erodes them, and detectors badly misfire on careful or non-native human writing. Signed provenance metadata is the more honest lever.</li>
 <li>Defensive red-team labs
 Defensive red-team labs are fire drills for AI security. You build a harmless test agent with fake tools, then run realistic attacks against it in a sandbox. This note provides seven lab cases: authority confusion, tool-output injection, memory poisoning, confused deputy, replay attacks, multimodal boundary testing, and cross-agent trust. Only test against toy harnesses or explicitly authorized systems.</li>
 <li>Autonomy, approvals, and trust calibration
@@ -128,7 +141,16 @@ AI agents need an autonomy ladder, like self-driving cars. The real question is 
 <li>Prompting vs RAG vs tools vs fine-tuning
 When a model gives weak answers, the instinct is to retrain—but training is expensive and often unnecessary. Better prompts, retrieval, or a tool call usually solve it. This note walks through lighter options first, then fine-tuning as a last resort.</li>
 </ol>
-<h2>Unit 10 — Capstone and continuing reference (~12–15h)</h2>
+<h2>Unit 11 — Long-horizon tasks and reliability (~10–12h)</h2>
+<ol>
+<li>Long-horizon failure modes: compounding error, planning, and forgetting
+Agents break when tasks stretch past a few linked steps. Errors compound: a small per-step failure rate multiplies across dependent steps. HORIZON shows the failure mix itself shifts as horizons grow. Planning and memory break first. LongCLI-Bench is brutal: per-step scores above 98%, end-to-end pass rates of 70-88%. The fix is engineering, not bigger models. Durable state, checkpoints, summarization, verification gates.</li>
+<li>Long-horizon evaluation and benchmarks
+Long-horizon benchmarks grade agents over hours and hundreds of steps, not one prompt and reply. Every one trades realism for verifiability, and the score leaks at whichever side got shortchanged. Two leaks: the harness exposes the answer, or the model sandbags because it knows it&#39;s being graded. A leaderboard is a first cycle with no second cycle. Grade the grader, instrument trajectories, and don&#39;t trust the average.</li>
+<li>Long-horizon task review playbook
+Long runs fail quietly. You can&#39;t watch every tool call, so you watch the shape instead. Contract before the run, checkpoints during, trajectory review after. Errors compound: a small per-step mistake turns into systematic failure by step 40. Like a road trip — you check the map at rest stops, not at every mile marker.</li>
+</ol>
+<h2>Unit 12 — Capstone and continuing reference (~12–15h)</h2>
 <ol>
 <li>Learning projects and capstone
 Nine projects, roughly in difficulty order, that build real agent skills: structured output, tool use, memory, evaluation, multi-agent coordination. Each lists the time, difficulty, and the curriculum note behind it. Do them in order and you end with a governed, production-ready system instead of a demo.</li>
@@ -149,9 +171,9 @@ Production agents need sandboxes for safe code execution, browser tools for web 
 
 </article>
 
-<nav class="bar" id="section-nav"><span></span><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><span></span></nav>
+<nav class="bar" id="section-nav"><span></span><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><span></span></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 00 Start Here/The Gist of It — Plain Reading.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 00 Start Here/The Gist of It — Plain Reading.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

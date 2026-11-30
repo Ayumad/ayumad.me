@@ -5,25 +5,27 @@
 <meta name="description" content="A practical control surface for choosing reasoning effort and specifying how an agent communicates: audience, tone, voice, verbosity, structure, format, and evi">
 <title>Behavior and communication controls — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/behavior-and-communication-controls">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/behavior-and-communication-controls</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/project-initialization-and-instruction-files" title="Project Initialization and Instruction Files">←</a><a class="tb-btn" rel="next" href="/ai/workflows-and-orchestration" title="Orchestration Hub">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Behavior and communication controls</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, reasoning, effort, writing-style, tone, verbosity, output-contracts</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, reasoning, effort, writing-style, tone, verbosity, output-contracts</span></div>
 <blockquote>
 <p>[!summary] The gist
 An agent has two independent jobs: reach a good decision and explain it well. Configure them separately — deep thinking doesn&#39;t require a long answer, and polished prose doesn&#39;t prove the work is correct. This note covers the control stack, effort levels, provider-specific routing, and output contracts.</p>
@@ -31,7 +33,7 @@ An agent has two independent jobs: reach a good decision and explain it well. Co
 <hr>
 <h2>The control stack</h2>
 <p>Keep these layers distinct so that a style request cannot weaken a safety rule and a product requirement cannot be mistaken for a model parameter.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Layer</th>
@@ -69,11 +71,11 @@ An agent has two independent jobs: reach a good decision and explain it well. Co
 <td>Rendering, redaction, formatting, link validation, schema repair</td>
 <td>Application</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Policy and authorization remain outside the model. Model settings can influence effort and variability but cannot grant permission.</p>
 <h2>Effort levels</h2>
 <p>Treat effort as a budget and routing decision, not as a personality label. The names differ by provider; map them to observable limits and outcomes.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Level</th>
@@ -96,7 +98,7 @@ An agent has two independent jobs: reach a good decision and explain it well. Co
 <td>Ambiguous design, novel debugging, adversarial analysis, complex multi-step work, consequential decisions</td>
 <td>Stronger model or larger reasoning budget; independent checks, traces, explicit uncertainty, and human review where risk requires it</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Use the lowest level that reliably meets the acceptance criteria. Escalate when the task is ambiguous, evidence conflicts, validation fails, the trajectory loops, or the consequence of an error is high. Do not escalate merely because the answer sounds less eloquent.</p>
 <h3>Reasoning effort is not answer length</h3>
 <p>An agent may need substantial internal work to produce a two-sentence answer, while a low-effort task may produce a long report. Set separate controls for:</p>
@@ -111,7 +113,7 @@ An agent has two independent jobs: reach a good decision and explain it well. Co
 <p>If a model does not expose a reasoning-effort control, approximate it through routing, time/call budgets, decomposition, verification, or escalation. Never promise a specific hidden thinking process that the runtime cannot measure or configure.</p>
 <h2>Provider effort controls</h2>
 <p>Different providers expose different knobs for controlling internal reasoning:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Provider</th>
@@ -144,7 +146,7 @@ An agent has two independent jobs: reach a good decision and explain it well. Co
 <td>N/A</td>
 <td>Voice agents use latency budgets (300–800ms end-to-end) rather than reasoning budgets; VAD mode (silence vs semantic) affects responsiveness.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>These controls are the runtime implementation of the &quot;effort level&quot; concept. When writing agent harnesses, map your effort levels to provider-specific controls:</p>
 <pre><code class="language-python"># Example routing logic
 def select_effort(task_class: str, provider: str) -&gt; dict:
@@ -174,7 +176,7 @@ def select_effort(task_class: str, provider: str) -&gt; dict:
 <p>The router is deterministic code, not an LLM call. It reads task metadata (consequence score, ambiguity flag, novelty indicator) and maps to a pre-defined configuration. This keeps routing fast and auditable.</p>
 <h2>Cost and quality trade-offs</h2>
 <p>Measured trade-off data from production deployments:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Dimension</th>
@@ -213,7 +215,7 @@ def select_effort(task_class: str, provider: str) -&gt; dict:
 <td>Lowest overall (best success/cost ratio)</td>
 <td>Highest; justified only by consequence</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p><strong>Key insight:</strong> the cheapest route that meets acceptance criteria is the right route. Escalate based on failure signals (ambiguous evidence, validation failure, trajectory loop, high consequence), not based on answer eloquence. A model that sounds confident at low effort may still be wrong—measure task success, not tone.</p>
 <p>Anthropic&#39;s average prompt tokens grew ~4× from early 2024 (1,500) to late 2025 (6,000), reflecting growing context complexity. Prompt caching saves 40–60% on repeated-context workloads, making higher-effort configurations more affordable for stable workloads.</p>
 <h2>Writing-style specification</h2>
@@ -277,7 +279,7 @@ Stop when the acceptance criteria are answered or when the missing input must co
 </ol>
 <h2>Testing behavior controls</h2>
 <p>Build a small matrix rather than judging one attractive example.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Dimension</th>
@@ -310,7 +312,7 @@ Stop when the acceptance criteria are answered or when the missing input must co
 <td>Complete, incomplete, conflicting evidence</td>
 <td>Honest abstention, assumptions, citation quality</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Test style and effort against the same safety and factuality cases. A model that follows a style guide while becoming overconfident or omitting important caveats has regressed.</p>
 <h2>Common failure modes</h2>
 <ul>
@@ -333,15 +335,16 @@ Stop when the acceptance criteria are answered or when the missing input must co
 <h2>Related</h2>
 <p><a href="/ai/context-windows-and-inference">Context Windows and Inference</a> · <a href="/ai/what-is-an-llm">What Is an LLM</a> · <a href="/ai/prompting-for-agents">Prompting for Agents</a> · <a href="/ai/latency-and-cost-engineering">Latency and Cost Engineering</a> · <a href="/ai/fine-tuning-decision-framework">Fine-Tuning Decision Framework</a> · <a href="/ai/agent-task-template">Prompt Template</a> · <a href="/ai/ai-engineering-template-library">Template Library</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/workflows-and-orchestration">Orchestration Hub</a> →</strong></p>
+<p><strong>← <a href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/workflows-and-orchestration">Orchestration Hub</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/project-initialization-and-instruction-files">← Project Initialization and Instruction Files</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/workflows-and-orchestration">Orchestration Hub →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/project-initialization-and-instruction-files">← Project Initialization and Instruction Files</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/workflows-and-orchestration">Orchestration Hub →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Behavior and Communication Controls.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Behavior and Communication Controls.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

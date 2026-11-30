@@ -5,31 +5,33 @@
 <meta name="description" content="Choose the simplest topology that makes the work observable and correct.">
 <title>Workflow patterns — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/workflow-patterns">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/workflow-patterns</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/workflows-and-orchestration" title="Orchestration Hub">←</a><a class="tb-btn" rel="next" href="/ai/multi-agent-systems" title="Multi-Agent Systems">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Workflow patterns</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, workflows, patterns</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, workflows, patterns</span></div>
 <blockquote>
 <p>[!summary] The gist
 Workflow patterns are the standard shapes for arranging AI steps — sequential, parallel, routed, looping, and so on. Pick the simplest one that makes the work visible and correct. This note covers the main patterns, how to build each one, and where they break.</p>
 </blockquote>
 <hr>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Pattern</th>
@@ -92,10 +94,10 @@ Workflow patterns are the standard shapes for arranging AI steps — sequential,
 <td>Long-running operations</td>
 <td>State-version compatibility</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Add deterministic boundaries around model choices: schemas, allowlists, budgets, idempotency, approval gates, and explicit stop conditions.</p>
 <h2>Implementation sketches</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Pattern</th>
@@ -138,7 +140,7 @@ Workflow patterns are the standard shapes for arranging AI steps — sequential,
 <td>Durable workflow</td>
 <td>Use Temporal or LangGraph checkpointing. Each step is a durable activity with idempotency key. State serialized between steps.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Cost and latency trade-offs</h2>
 <ul>
 <li><strong>Sequential</strong>: Lowest coordination cost; latency is sum of all steps. Best when steps are cheap and depend on each other.</li>
@@ -148,7 +150,7 @@ Workflow patterns are the standard shapes for arranging AI steps — sequential,
 <li><strong>Agent loop</strong>: Unpredictable cost. Each iteration is a full LLM call plus tool execution. Hard token and iteration budgets are mandatory.</li>
 </ul>
 <h2>Failure modes</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Pattern</th>
@@ -201,7 +203,7 @@ Workflow patterns are the standard shapes for arranging AI steps — sequential,
 <td>State-version compatibility after code changes</td>
 <td>Versioned schemas; migration support in durable execution engines</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Error recovery patterns</h2>
 <ul>
 <li><strong>Exponential backoff with jitter</strong>: Double wait time and add randomness on each retry. Base 1s, max 60s. Default for all LLM API calls. Never retry 400/401/404 — these are permanent failures.</li>
@@ -235,15 +237,16 @@ Workflow patterns are the standard shapes for arranging AI steps — sequential,
 </ul>
 <p>All links verified 2026-08-27.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/workflows-and-orchestration">Orchestration Hub</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/multi-agent-systems">Multi-Agent Systems</a> →</strong></p>
+<p><strong>← <a href="/ai/workflows-and-orchestration">Orchestration Hub</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/multi-agent-systems">Multi-Agent Systems</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/workflows-and-orchestration">← Orchestration Hub</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/multi-agent-systems">Multi-Agent Systems →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/workflows-and-orchestration">← Orchestration Hub</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/multi-agent-systems">Multi-Agent Systems →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 04 Workflows and Orchestration/Workflow Patterns.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 04 Workflows and Orchestration/Workflow Patterns.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

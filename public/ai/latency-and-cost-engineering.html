@@ -5,25 +5,27 @@
 <meta name="description" content="Agent responsiveness and unit economics improve by reducing tokens and calls, caching stable prefixes, routing work to the cheapest adequate model, parallelizin">
 <title>Latency and cost engineering — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/latency-and-cost-engineering">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/latency-and-cost-engineering</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/operations-and-economics" title="Operations and Economics Hub">←</a><a class="tb-btn" rel="next" href="/ai/local-models-subscriptions-apis-and-hybrid-designs" title="Local Subscription API">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Latency and cost engineering</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, latency, cost, caching, routing</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, latency, cost, caching, routing</span></div>
 <blockquote>
 <p>[!summary] The gist
 Latency and cost engineering treats response time and spending as explicit design constraints. An agent&#39;s wait time adds up from queueing, prompt construction, model decoding, tool calls, retries, and synthesis — and cost follows the same path. This note covers the controls that matter most: generating fewer tokens, caching stable prefixes, routing by difficulty, parallelizing independent work, and streaming. It walks through budget mechanics, a worked cost model showing 89% savings from prompt caching, gateway routing with LiteLLM and OpenRouter, batch inference discounts, and per-request token budgets that keep autonomous runs from spiraling.</p>
@@ -51,7 +53,7 @@ Latency and cost engineering treats response time and spending as explicit desig
 </ul>
 <h2>Worked cost model</h2>
 <p>Example: a RAG system on Sonnet 4.6, 10K context tokens, 100 queries/day.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Scenario</th>
@@ -74,7 +76,7 @@ Latency and cost engineering treats response time and spending as explicit desig
 <td></td>
 <td>89%</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Anthropic prompt caching: writes at 1.25× base price, reads at 0.10× (90% discount). Minimum 1,024 tokens for Sonnet/Opus, TTL 5 minutes. OpenAI prompt caching: same 1.25× write / 0.10× read ratio, minimum 1,024 tokens, default 30-minute lifetime (extendable to 24h for GPT-5.6+). At 10 requests with a shared prefix: uncached = 10×, cached = 2.15× — a 4.6× cost reduction. Cache strategy now beats model switching for enterprise cost optimization.</p>
 <h2>Gateway detail</h2>
 <p><strong>LiteLLM</strong> (open-source, Rust core + Python SDK): unified OpenAI-compatible interface to 100+ LLM providers. Routing strategies include simple-shuffle (default), rate-limit-aware (async/Redis-backed), latency-based, and cost-based. Gateway features: virtual keys, per-project spend caps, guardrails, and observability. Benchmarked at 8ms P95 at 1k RPS. Use LiteLLM when you need provider fallbacks, budget tracking, and a single API surface across vendors.</p>
@@ -103,15 +105,16 @@ Latency and cost engineering treats response time and spending as explicit desig
 <p>All links verified 2026-08-27.</p>
 <p><a href="/ai/local-ai-hardware-and-inference">Local AI Hardware and Inference</a> · <a href="/ai/agent-harness">Agent Harness</a> · <a href="/ai/observability">Observability</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/operations-and-economics">Operations and Economics Hub</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/local-models-subscriptions-apis-and-hybrid-designs">Local Subscription API</a> →</strong></p>
+<p><strong>← <a href="/ai/operations-and-economics">Operations and Economics Hub</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/local-models-subscriptions-apis-and-hybrid-designs">Local Subscription API</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/operations-and-economics">← Operations and Economics Hub</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/local-models-subscriptions-apis-and-hybrid-designs">Local Subscription API →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/operations-and-economics">← Operations and Economics Hub</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/local-models-subscriptions-apis-and-hybrid-designs">Local Subscription API →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 07 Operations and Economics/Latency and Cost Engineering.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 07 Operations and Economics/Latency and Cost Engineering.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

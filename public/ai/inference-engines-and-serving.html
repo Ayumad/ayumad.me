@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An inference engine turns model weights into a service; the levers are batching, KV memory management, caching, and quantization.">
+<title>Inference Engines and Serving — AI Engineering</title>
+<link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/inference-engines-and-serving">
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <span class="crumbs">~/ai/inference-engines-and-serving</span>
+  <nav class="tb-nav" aria-label="Note navigation">
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
+    <a class="tb-btn" rel="prev" href="/ai/local-ai-hardware-and-inference" title="Local AI Hardware and Inference">←</a><a class="tb-btn" rel="next" href="/ai/kv-cache-and-long-context-costs" title="KV Cache and Long-Context Costs">→</a>
+  </nav>
+  <div class="tb-search" role="search">
+    <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
+    <div id="ai-panel" hidden></div>
+  </div>
+  <span id="status">74 notes<kbd>/</kbd></span>
+</header>
+<div class="page">
+<main>
+<article class="md">
+<h1 class="crt-title">Inference Engines and Serving</h1>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, inference, serving</span></div>
+<blockquote>
+<p>[!summary] The gist
+A trained model is just weights. An inference engine turns it into a service.
+Prefill is compute-bound, decode is memory-bandwidth-bound. That split drives everything.
+Batching, paging, caching, and quantization are the throughput and cost levers.
+TTFT is how long you wait for token one. TPOT is the gap between the rest.</p>
+</blockquote>
+<hr>
+<h2>The serving stack</h2>
+<p>Between a checkpoint on disk and a user reading text sits a serving stack. The engine loads weights onto a GPU (or CPU), manages the KV cache, schedules requests, and exposes an API, usually OpenAI-compatible.</p>
+<p>The main players:</p>
+<ul>
+<li><strong>vLLM</strong> — the default datacenter choice. PagedAttention, continuous batching, chunked prefill, prefix caching, FP8/INT4/GPTQ/AWQ quantization, speculative decoding, and an OpenAI-compatible server, all in one stack (<a href="https://docs.vllm.ai/en/latest/">vLLM docs</a>).</li>
+<li><strong>SGLang</strong> — same tier as vLLM, strongest at branching workloads. Its RadixAttention organizes the KV cache as a radix tree for prefix reuse across calls, and the paper reports up to 6.4x throughput over prior systems on agent, few-shot, and RAG workloads.</li>
+<li><strong>TensorRT-LLM / NVIDIA NIM</strong> — compiled, NVIDIA-only, highest peak performance for locked-in workloads, more setup friction.</li>
+<li><strong>Hugging Face TGI</strong> — one of the first to productionize continuous batching (Orca-style iteration-level scheduling) in a Rust/Python server.</li>
+<li><strong>llama.cpp</strong> — GGUF quantized inference on CPUs, Macs, and consumer GPUs. No datacenter batching tricks, but it runs a 7B Q4 model on a laptop.</li>
+<li><strong>Ollama</strong> — llama.cpp plus an easy local API and model manager. The &quot;docker of local LLMs.&quot;</li>
+</ul>
+<p>Rough map: vLLM/SGLang/TRT-LLM for serving many users, llama.cpp/Ollama for serving yourself.</p>
+<h2>Prefill vs decode</h2>
+<p>Every request runs in two phases, and they bottleneck differently (NVIDIA inference-optimization guide):</p>
+<ul>
+<li><strong>Prefill</strong> processes the whole prompt at once to build the KV cache and emit the first token. It&#39;s matrix-matrix math, highly parallel, and effectively saturates GPU compute. Compute-bound.</li>
+<li><strong>Decode</strong> generates one token per forward pass, each conditioned on all previous ones. It&#39;s matrix-vector math that underuses the GPU&#39;s compute; the time goes into moving weights and KV tensors from memory to the compute cores. Memory-bandwidth-bound.</li>
+</ul>
+<p>This is why long prompts hurt TTFT but barely touch per-token speed, and why decode throughput depends on how many requests you can batch together.</p>
+<h2>Continuous batching</h2>
+<p>Decode wastes the GPU at batch size 1: you stream all the model weights from HBM to generate one token. Batching amortizes that weight load across many requests, which is the cheapest throughput lever there is (Anyscale).</p>
+<p>Static batching breaks on LLMs because requests finish at different times. The whole batch waits for the longest one, and idle slots can&#39;t take new work. Orca (OSDI &#39;22) fixed this with iteration-level scheduling: reschedule the batch after every single forward pass, so finished requests leave and new ones enter immediately. Orca showed 36.9x throughput over FasterTransformer on GPT-3 175B. Anyscale&#39;s benchmarks showed up to 8x from continuous batching alone, and 23x with vLLM&#39;s memory optimizations on top.</p>
+<p><strong>Worked example.</strong> Take Anyscale&#39;s envelope math for a 13B model: roughly 1 MB of KV state per token. On a 40 GB A100, weights eat ~26 GB, leaving ~14 GB, so about 14k tokens of KV fit at once. At 512-token sequences that&#39;s ~28 concurrent requests; at 2048 tokens it drops to ~7. Each decode step loads the weights once no matter what, so a batch of 28 produces ~28x the tokens per second of a batch of 1 (until KV or latency headroom caps you). Sequence length is the killer: 4x longer contexts mean 4x smaller batches.</p>
+<p>The real cap on batch size is KV cache memory, which is why the next three sections exist.</p>
+<h2>PagedAttention and vLLM&#39;s founding numbers</h2>
+<p>The KV cache is the second big GPU memory consumer after weights. Per NVIDIA&#39;s formula: 2 x layers x KV-heads x head-dim x sequence length x batch size x bytes-per-element. For Llama 2 7B at 4096 tokens in FP16 that&#39;s ~2 GB per request; for Llama 3 70B at 128K tokens it&#39;s ~40 GB (IntuitionLabs).</p>
+<p>Before vLLM, engines reserved one contiguous KV block per request at max length. Kwon et al. measured the result: 60-80% of KV memory wasted on fragmentation and over-reservation, which strangled batch size. PagedAttention borrows OS virtual memory: KV lives in fixed-size blocks, scattered in physical memory, addressed through a block table. Waste drops to under 4%, and vLLM improves throughput 2-4x over FasterTransformer and Orca at the same latency. Digital Applied&#39;s 2026 framing: paged attention is the substrate now, not an optimization. Without it you lose 30-50% of VRAM to fragmentation.</p>
+<h2>TTFT vs TPOT</h2>
+<p>Two latency metrics, mapped to the two phases (NVIDIA NIM benchmarking docs):</p>
+<ul>
+<li><strong>TTFT (time to first token)</strong> — submission to first token. Includes queuing, prefill, and network. Long prompts raise it because prefill must process the whole input before generation starts.</li>
+<li><strong>TPOT (time per output token)</strong> — also called inter-token latency (ITL): the average gap between consecutive tokens during decode. It determines the perceived typing speed.</li>
+</ul>
+<p>They trade off. Bigger batches raise throughput and TPOT but queue requests longer, hurting TTFT. Chat UX cares about both; batch jobs care about neither, just tokens/second.</p>
+<h2>Speculative decoding</h2>
+<p>Decode is serial: K tokens need K forward passes. Speculative decoding (Leviathan et al.) breaks the serial chain. A small, cheap draft model proposes several tokens; the big target model verifies them in parallel in one pass. Accepted tokens stay, the first mismatch and everything after it gets thrown out.</p>
+<p>The key property: the sampling method keeps the output distribution identical to the target model alone. It&#39;s a pure latency lever with no quality cost. The original paper showed 2-3x acceleration on T5-XXL with identical outputs. vLLM ships it today with n-gram, EAGLE, and other draft strategies. It pays off when the draft model guesses well and you&#39;re latency-bound at low batch size; at big batches the GPU is already busy and gains shrink.</p>
+<h2>Prompt and prefix caching</h2>
+<p>If two calls share a long prefix (system prompt, reference docs, tool history), you can reuse its KV state instead of re-prefilling it. vLLM hashes incoming prefixes and reuses KV blocks automatically; SGLang&#39;s RadixAttention does it tree-shaped for branching workloads. On cache hits, Digital Applied measures 85-95% cost savings, and hit rates of 60-85% on agent loops and repo Q&amp;A drop per-call cost 5-12x. API providers sell the same thing as &quot;prompt caching&quot; at a discount rate.</p>
+<p>Design consequence: put stable content first in your prompts. A changing preamble invalidates the whole prefix match.</p>
+<h2>Quantized serving</h2>
+<p>Two separate levers:</p>
+<ul>
+<li><strong>Weight quantization (INT4/GPTQ/AWQ, FP8)</strong> — smaller weights mean less memory and less bandwidth per decode step. Halving precision roughly doubles the batch you can fit (Anyscale). It&#39;s what lets a 7B model run in 4-5 GB instead of 14 GB.</li>
+<li><strong>KV cache quantization (FP8, INT8)</strong> — FP8 KV halves cache memory at 0.3-0.7 points regression on long-context retrieval, within noise for most workloads; INT8 costs 1.5-3 points, so prefer FP8 on hardware that supports it. The 50% memory saving turns into 30-50% throughput via bigger batches (Digital Applied).</li>
+</ul>
+<p>Trade-off pattern: quality regressions show up first in long-context retrieval and fine reasoning, not in everyday chat. Benchmark on your own evals before shipping INT4.</p>
+<h2>Free vs paid serving</h2>
+<p>You can run inference on hardware you already own, or rent it per token.</p>
+<ul>
+<li><strong>Local</strong> — llama.cpp/Ollama on a consumer GPU. A used RTX 3060 12GB runs 7B-8B models at Q4 comfortably, and 12-14B tight. Zero marginal cost, private, works offline. But: no continuous batching worth speaking of, one user at a time, and long contexts eat VRAM fast (1 MB/token ballpark on a 13B model means 12K tokens of KV fills the card).</li>
+<li><strong>API</strong> — you pay per token and get frontier models, datacenter batching, prefix caching, and someone else&#39;s on-call. H100s rent for roughly $4/GPU-hour, H200s ~$6 (IntuitionLabs, Sept 2026), and providers price tokens above that to cover the serving overhead.</li>
+</ul>
+<p>The break-even is volume and model size. Occasional local use of a 7B model is effectively free; heavy use of frontier models is cheaper via API than buying an H100 rig, until your token spend exceeds the hardware cost.</p>
+<h2>Sources and further reading</h2>
+<ul>
+<li>NVIDIA, 2025 — &quot;Mastering LLM Techniques: Inference Optimization&quot; — <a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/">https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/</a> — prefill vs decode bottlenecks, KV cache formula, batching and speculative decoding mechanics.</li>
+<li>Yu et al., 2022 — &quot;Orca: A Distributed Serving System for Transformer-Based Generative Models&quot; — <a href="https://www.usenix.org/conference/osdi22/presentation/yu">https://www.usenix.org/conference/osdi22/presentation/yu</a> — iteration-level scheduling origin, 36.9x throughput over FasterTransformer.</li>
+<li>Anyscale (Cade Daniel et al.), 2023 — &quot;How continuous batching enables 23x throughput in LLM inference&quot; — <a href="https://www.anyscale.com/blog/continuous-batching-llm-inference">https://www.anyscale.com/blog/continuous-batching-llm-inference</a> — static vs continuous batching, 8x/23x numbers, ~1 MB KV per token for a 13B model.</li>
+<li>Kwon et al., 2023 — &quot;Efficient Memory Management for Large Language Model Serving with PagedAttention&quot; — <a href="https://arxiv.org/abs/2309.06180">https://arxiv.org/abs/2309.06180</a> — PagedAttention, vLLM&#39;s 2-4x throughput and near-zero KV waste.</li>
+<li>Leviathan et al., 2022 — &quot;Fast Inference from Transformers via Speculative Decoding&quot; — <a href="https://arxiv.org/abs/2211.17192">https://arxiv.org/abs/2211.17192</a> — draft-and-verify scheme, 2-3x speedup, distribution unchanged.</li>
+<li>Zheng et al., 2023 — &quot;SGLang: Efficient Execution of Structured Language Model Programs&quot; — <a href="https://arxiv.org/abs/2312.07104">https://arxiv.org/abs/2312.07104</a> — RadixAttention, up to 6.4x throughput on branching workloads.</li>
+<li>vLLM project, 2026 — &quot;vLLM documentation&quot; — <a href="https://docs.vllm.ai/en/latest/">https://docs.vllm.ai/en/latest/</a> — feature list grounding the engine comparison (paged attention, chunked prefill, quantization formats, speculative decoding).</li>
+<li>NVIDIA, 2026 — &quot;Metrics — NVIDIA NIM LLMs Benchmarking&quot; — <a href="https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html">https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html</a> — TTFT, ITL/TPOT, and tokens-per-second definitions.</li>
+<li>IntuitionLabs (Adrien Laurent), 2026 — &quot;KV Cache Memory: The Real Cost of Long-Context Inference&quot; — <a href="https://intuitionlabs.ai/articles/kv-cache-memory-long-context-inference-cost">https://intuitionlabs.ai/articles/kv-cache-memory-long-context-inference-cost</a> — KV formula worked examples, Llama-3-70B ~40 GB at 128K, H100/H200 memory and rental pricing, the 60-80% to &lt;4% waste figure.</li>
+<li>Digital Applied, 2026 — &quot;KV Cache Optimization for LLMs 2026: Engineering Guide&quot; — <a href="https://www.digitalapplied.com/blog/kv-cache-optimization-techniques-2026-engineering-guide">https://www.digitalapplied.com/blog/kv-cache-optimization-techniques-2026-engineering-guide</a> — paged attention as substrate, prefix caching savings, FP8 vs INT8 KV trade-offs, 4-40x compounded.</li>
+<li>(Survey, for depth) 2026 — &quot;KV Cache Optimization Strategies for Scalable and Efficient LLM Inference&quot; — <a href="https://arxiv.org/abs/2603.20397">https://arxiv.org/abs/2603.20397</a> — systematic review of eviction, compression, hybrid memory, and attention-mechanism approaches.</li>
+</ul>
+<p>All links verified 2026-09-09.</p>
+<h2>Related</h2>
+<ul>
+<li><a href="/ai/context-windows-and-inference">Context Windows and Inference</a></li>
+<li><a href="/ai/local-ai-hardware-and-inference">Local AI Hardware and Inference</a></li>
+<li><a href="/ai/latency-and-cost-engineering">Latency and Cost Engineering</a></li>
+</ul>
+<hr>
+<blockquote>
+<p><strong>← <a href="/ai/local-ai-hardware-and-inference">Local AI Hardware and Inference</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a> →</strong></p>
+</blockquote>
+
+</article>
+
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/local-ai-hardware-and-inference">← Local AI Hardware and Inference</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs →</a></nav>
+</main>
+</div>
+<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/Inference Engines and Serving.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<script type="module" src="/ai/ai.js"></script>
+</body></html>

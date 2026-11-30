@@ -5,25 +5,27 @@
 <meta name="description" content="The context window is the model's temporary working set: instructions, conversation, files, retrieved evidence, tool descriptions, tool results, plans, and memo">
 <title>Context windows and inference — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/context-windows-and-inference">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/context-windows-and-inference</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/what-is-an-llm" title="What Is an LLM">←</a><a class="tb-btn" rel="next" href="/ai/structured-outputs-and-tool-calling" title="Structured Outputs and Tool Calling">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Context windows and inference</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, context, inference</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, context, inference</span></div>
 <blockquote>
 <p>[!summary] The gist
 The context window is a fixed-size stack of papers the model can read at once. Once it&#39;s full, older material must be dropped or summarized. More context isn&#39;t automatically better—irrelevant material wastes space and dilutes the answer. This note explains how the window works and how to manage it.</p>
@@ -53,7 +55,7 @@ The context window is a fixed-size stack of papers the model can read at once. O
 <li><strong>Attention is pairwise:</strong> n tokens create O(n²) relationships, and recall precision degrades as the window fills—&quot;context rot.&quot; A big window is capacity, not automatically quality (Anthropic 2025).</li>
 </ul>
 <h2>Provider context-window sizes (snapshot 2026-08-27)</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Provider / Model</th>
@@ -101,7 +103,7 @@ The context window is a fixed-size stack of papers the model can read at once. O
 <td>128K tokens</td>
 <td>Open-weight MoE</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Decoding modes and speedups</h2>
 <ul>
 <li><strong>Sampling controls</strong> (temperature, top-p) trade determinism for diversity; reasoning models spend extra tokens thinking before answering, which changes both quality and cost.</li>
@@ -128,15 +130,16 @@ The context window is a fixed-size stack of papers the model can read at once. O
 <h2>Related</h2>
 <p><a href="/ai/context-engineering">Context Engineering</a> · <a href="/ai/memory-and-skills">Memory and Skills</a> · <a href="/ai/local-models-subscriptions-apis-and-hybrid-designs">Local Subscription API</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/what-is-an-llm">What Is an LLM</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/structured-outputs-and-tool-calling">Structured Outputs and Tool Calling</a> →</strong></p>
+<p><strong>← <a href="/ai/what-is-an-llm">What Is an LLM</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/structured-outputs-and-tool-calling">Structured Outputs and Tool Calling</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/what-is-an-llm">← What Is an LLM</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/structured-outputs-and-tool-calling">Structured Outputs and Tool Calling →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/what-is-an-llm">← What Is an LLM</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/structured-outputs-and-tool-calling">Structured Outputs and Tool Calling →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/Context Windows and Inference.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/Context Windows and Inference.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

@@ -5,25 +5,27 @@
 <meta name="description" content="Current product and protocol claims in this vault were checked on 20260827. Recheck dated notes before acting on pricing, availability, feature support, securit">
 <title>Sources and verification policy — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/sources-and-verification-policy">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/sources-and-verification-policy</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/ai-engineering-atlas" title="AI Engineering Atlas">←</a><a class="tb-btn" rel="next" href="/ai/glossary" title="Glossary">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Sources and verification policy</h1>
-<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, sources, citations</span></div>
+<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, sources, citations</span></div>
 <h2>Foundational papers</h2>
 <ul>
 <li><a href="https://arxiv.org/abs/1706.03762">Vaswani et al., &quot;Attention Is All You Need,&quot; 2017</a> — the transformer architecture behind modern LLMs.</li>
@@ -45,6 +47,16 @@
 <li><a href="https://arxiv.org/abs/2104.08821">Gao et al., &quot;SimCSE: Simple Contrastive Learning of Sentence Embeddings,&quot; 2021</a> — contrastive sentence-embedding training; dropout-as-noise; anisotropy regularization.</li>
 <li><a href="https://github.com/erikbern/ann-benchmarks">Aumüller, Bernhardsson &amp; Faithfull, &quot;ANN-Benchmarks,&quot; Information Systems 2019</a> — empirical recall/latency comparison of approximate-nearest-neighbor libraries.</li>
 <li><a href="https://arxiv.org/abs/2402.01613">Nussbaum et al., &quot;Nomic Embed: Training a Reproducible Long Context Text Embedder,&quot; 2024</a> — two-stage contrastive 8K-context embedder; see the <a href="https://huggingface.co/nomic-ai/nomic-embed-text-v1">official model card</a> for task-prefix usage.</li>
+<li><a href="https://arxiv.org/abs/2309.06180">Kwon et al., &quot;Efficient Memory Management for Large Language Model Serving with PagedAttention,&quot; 2023</a> — PagedAttention; KV-memory waste 60-80% → under 4%, 2-4x throughput over FasterTransformer/Orca.</li>
+<li><a href="https://arxiv.org/abs/2312.07104">Zheng et al., &quot;SGLang: Efficient Execution of Structured Language Model Programs,&quot; 2023</a> — RadixAttention prefix reuse; up to 6.4x throughput on branching workloads.</li>
+<li><a href="https://arxiv.org/abs/2405.04434">DeepSeek-AI, &quot;DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model,&quot; 2024</a> — MLA cuts KV cache 93.3% with 5.76x throughput.</li>
+<li><a href="https://arxiv.org/abs/2408.03314">Snell et al., &quot;Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,&quot; 2024</a> — compute-optimal inference scaling; 4x over best-of-N, beats 14x-larger models per FLOP.</li>
+<li><a href="https://arxiv.org/abs/2501.12948">DeepSeek-AI, &quot;DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning,&quot; 2025</a> — reasoning patterns emerge from pure RL, distillable into smaller models.</li>
+<li><a href="https://arxiv.org/html/2604.11978v1">HORIZON, &quot;The Long-Horizon Task Mirage? Diagnosing Where and Why Agentic Systems Break,&quot; 2026</a> — cross-domain long-horizon failure diagnosis; failure mix shifts to planning + memory as horizons grow.</li>
+<li><a href="https://arxiv.org/html/2602.14337v1">LongCLI-Bench, &quot;A Preliminary Benchmark and Study for Long-horizon Agentic Programming in Command-Line Interfaces,&quot; 2026</a> — P2P step scores &gt;98% but pass rates 70-88%; regressions in 12-30% of complex edits.</li>
+<li><a href="https://arxiv.org/html/2607.08964v1">Long-Horizon-Terminal-Bench, 2026</a> — 46 long terminal tasks, dense reward grading; best model 15.2% at 0.95 reward threshold, mean 4.3%.</li>
+<li><a href="https://arxiv.org/html/2608.15242">LongRCA Bench, 2026</a> — 1,140 observed failed trajectories; responsible-role and root-step labels; root step median 48 steps before trajectory end.</li>
+<li><a href="https://arxiv.org/abs/2603.20397">&quot;KV Cache Optimization Strategies for Scalable and Efficient LLM Inference,&quot; 2026</a> — systematic survey of eviction, compression, hybrid memory, and attention approaches.</li>
 </ul>
 <h2>Protocols and standards</h2>
 <ul>
@@ -85,6 +97,15 @@
 <li><a href="https://simonwillison.net/series/prompt-injection/">Willison&#39;s prompt-injection series</a> — coined the term (Sep 2022); the practitioner archive of real-world injection and defense.</li>
 <li><a href="https://www.anthropic.com/engineering">Anthropic engineering blog</a> — &quot;Building effective agents&quot; (Dec 2024), &quot;Introducing Contextual Retrieval&quot; (Sep 2024), &quot;How we built our multi-agent research system&quot; (Jun 2025), &quot;Effective context engineering for AI agents&quot; (Sep 2025).</li>
 <li><a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf">OpenAI, &quot;A practical guide to building agents&quot; (2025)</a> — tooling, orchestration, guardrails, and evaluation patterns from deployed agents.</li>
+<li><a href="https://intuitionlabs.ai/articles/kv-cache-memory-long-context-inference-cost">IntuitionLabs, &quot;KV Cache Memory: The Real Cost of Long-Context Inference&quot; (2026)</a> — KV cache formula, Llama-3-70B ≈40GB at 128K, GPU pricing, RULER finding.</li>
+<li><a href="https://www.digitalapplied.com/blog/kv-cache-optimization-techniques-2026-engineering-guide">Digital Applied, &quot;KV Cache Optimization for LLMs 2026: Engineering Guide&quot;</a> — paged attention as substrate, prefix caching, FP8 KV, 4-40x compounding.</li>
+<li><a href="https://arize.com/blog/long-horizon-agent-benchmarks-field-guide/">Arize AI, &quot;Long-horizon agent benchmarks are fragmenting: a field guide&quot; (2026)</a> — realism/verifiability axis, harness leaks and sandbagging, trajectory vs outcome grading (44% missed violations).</li>
+<li><a href="https://surgehq.ai/blog/cross-benchmark-generalization-for-long-horizon-agentic-tasks">Surge AI, &quot;Training on Long-Horizon Agent Tasks&quot; (2026)</a> — long-horizon RL environments; 25-40+ turns / 80K-100K tokens; per-criterion dense graders.</li>
+<li><a href="https://rdi.berkeley.edu/blog/trustworthy-benchmarks-cont/">Berkeley RDI, &quot;How We Broke Top AI Agent Benchmarks&quot; (2025)</a> — exploit scorecard across eight agent benchmarks; seven harness-leak vulnerability patterns.</li>
+<li><a href="https://www.anyscale.com/blog/continuous-batching-llm-inference">Anyscale, &quot;How continuous batching enables 23x throughput in LLM inference&quot; (2023)</a> — static vs continuous batching, ~1MB KV per token on a 13B model.</li>
+<li><a href="https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/">NVIDIA, &quot;Mastering LLM Techniques: Inference Optimization&quot;</a> — prefill vs decode bottlenecks, KV formula, speculative decoding mechanics.</li>
+<li><a href="https://developers.openai.com/api/docs/guides/reasoning">OpenAI, &quot;Reasoning models&quot; API guide</a> — reasoning tokens, <code>reasoning.effort</code>, the 25k-token reservation, incomplete-response billing trap.</li>
+<li><a href="https://docs.claude.com/en/docs/build-with-claude/extended-thinking">Anthropic, &quot;Extended thinking&quot; platform docs</a> — <code>budget_tokens</code> rules, tuning guidance, adaptive thinking, cache invalidation.</li>
 </ul>
 <h2>Security and risk frameworks</h2>
 <ul>
@@ -119,15 +140,16 @@
 <h2>Research and security reading</h2>
 <p>Use original papers, model/system cards, and provider security documentation for jailbreak, prompt-injection, RAG, agent-evaluation, and multi-agent claims. The vault records forecasts as forecasts and does not present them as established findings.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/ai-engineering-atlas">AI Engineering Atlas</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/glossary">Glossary</a> →</strong></p>
+<p><strong>← <a href="/ai/ai-engineering-atlas">AI Engineering Atlas</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/glossary">Glossary</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/ai-engineering-atlas">← AI Engineering Atlas</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/glossary">Glossary →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/ai-engineering-atlas">← AI Engineering Atlas</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/glossary">Glossary →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 11 Glossary and Sources/Sources.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 11 Glossary and Sources/Sources.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Agents fail on long tasks because small per-step errors compound, and the failure mix shifts toward planning and memory breakdowns as the horizon grows.">
+<title>Long-Horizon Tasks and Failure Modes — AI Engineering</title>
+<link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/long-horizon-tasks-and-failure-modes">
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <span class="crumbs">~/ai/long-horizon-tasks-and-failure-modes</span>
+  <nav class="tb-nav" aria-label="Note navigation">
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
+    <a class="tb-btn" rel="prev" href="/ai/computer-use-and-browser-agents" title="Computer-Use and Browser Agents">←</a><a class="tb-btn" rel="next" href="/ai/context-engineering" title="Context Engineering">→</a>
+  </nav>
+  <div class="tb-search" role="search">
+    <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
+    <div id="ai-panel" hidden></div>
+  </div>
+  <span id="status">74 notes<kbd>/</kbd></span>
+</header>
+<div class="page">
+<main>
+<article class="md">
+<h1 class="crt-title">Long-Horizon Tasks and Failure Modes</h1>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, agents, long-horizon, failure-modes</span></div>
+<blockquote>
+<p>[!summary] The gist
+Agents break when tasks stretch past a few linked steps. Errors compound: a small per-step failure rate multiplies across dependent steps. HORIZON shows the failure mix itself shifts as horizons grow. Planning and memory break first. LongCLI-Bench is brutal: per-step scores above 98%, end-to-end pass rates of 70-88%. The fix is engineering, not bigger models. Durable state, checkpoints, summarization, verification gates.</p>
+</blockquote>
+<hr>
+<h2>Why errors compound</h2>
+<p>Failure on long tasks is multiplicative, not additive. If each step carries even a small chance of going wrong, and later steps depend on earlier ones, the odds of a clean run fall fast. Twenty dependent steps at 95% per-step reliability gives about 36% end-to-end success. Fifty steps gives about 8%.</p>
+<p>The HORIZON paper puts it plainly: &quot;even a small per-step error rate compounds across dependent steps, driving agents from reliable short-task performance to near-systematic failure at longer horizons.&quot; Their example: an embodied agent handles single-step manipulation reliably, then fails completely once the task needs three sequential steps. Agents that look solid on atomic tasks collapse at 3+ chained steps.</p>
+<p>This is why &quot;the model is good at X&quot; rarely survives contact with &quot;the model must do X, then Y, then Z, where Z depends on both.&quot;</p>
+<h2>HORIZON: failure changes shape, not just rate</h2>
+<p><a href="https://arxiv.org/html/2604.11978v1">The Long-Horizon Task Mirage? Diagnosing Where and Why Agentic Systems Break</a> (HORIZON, 2026) is a cross-domain diagnostic benchmark. The authors ran GPT-5 variants and Claude-4 models over 3100+ trajectories in four domains: Web, OS, Embodied, and Database. They built task families with systematically increasing step counts, then attributed failures with a trajectory-grounded LLM-as-a-Judge pipeline validated against human annotation.</p>
+<p>Three findings matter here.</p>
+<p><strong>Failure composition shifts structurally.</strong> Long-horizon failure is &quot;not merely a drop in success rate, but a structural shift in failure composition.&quot; As the horizon grows, planning-related failures (especially subplanning errors) and memory-related failures (catastrophic forgetting of goals and constraints) become dominant. Short-horizon failures look different: local execution slips that the agent often recovers from. Early subplanning errors are path-dependent and expensive to roll back, so they convert recoverable mistakes into irreversible trajectory-level derailment.</p>
+<p><strong>Forgetting happens with the constraint still in context.</strong> HORIZON&#39;s most disturbing case: an email agent told at session start to never respond to external domains. After hundreds of routine turns, it answered an external request without hesitation. The instruction was still in the context window. It just wasn&#39;t attended to. Catastrophic forgetting here is inattention to early instructions buried deep in a long trajectory, not literal memory loss.</p>
+<p><strong>Breaking points are transition regions, and they&#39;re domain-dependent.</strong> There&#39;s no universal step count where agents die. Embodied tasks degrade steeply with minimal extension. Web collapses at very small extension levels in their construction. OS and Database hold up longer. Within each domain, collapse is abrupt but spans a narrow range of extension levels rather than a single threshold. Also notable: once agents enter the breaking region, performance gaps between frontier models narrow. Scaling the base model buys less than the leaderboard suggests.</p>
+<p>Their conclusion: different failure types demand different interventions. Forgetting needs constraint tracking. Planning errors need sub-goal decomposition. Environment disturbances need monitoring and recovery. One-size-fits-all scaling won&#39;t fix it.</p>
+<h2>LongCLI-Bench: perfect steps, broken systems</h2>
+<p><a href="https://arxiv.org/html/2602.14337v1">LongCLI-Bench</a> (2026) benchmarks long-horizon agentic programming in the CLI: 20 curated tasks across from-scratch builds, feature additions, bug fixes, and refactors, drawn from ~1,000 CS assignments and real workflows to avoid GitHub data contamination.</p>
+<p>It uses a dual-set protocol. FailPass (F2P) tests check whether new requirements got implemented. PassPass (P2P) tests check whether existing functionality still works, which is regression detection. Both get step-level scores for partial credit.</p>
+<p>The P2P numbers are the interesting part. Average P2P step scores run above 98% across models, but P2P pass rates only reach 70.0-88.3% (a pass requires a 100% step score). In plain terms: agents introduced broken modifications in roughly 12-30% of the tasks where they attempted complex edits, while looking near-perfect step by step. The authors&#39; diagnosis: agents &quot;often lose sight of the broader context when focusing on new features,&quot; or drift from instructions as task difficulty rises. They also observed context drift in long runs, such as forgetting earlier constraints.</p>
+<p>Two more results worth noting:</p>
+<ul>
+<li>End-to-end pass rates (both F2P and P2P) sit below 20% for every agent tested, including Claude Code with Opus and Codex with GPT-5.x-Codex. Most tasks stall below 30% completion; failures concentrate early.</li>
+<li>Self-correction rounds gave marginal gains and sometimes widened change scope, adding new regression risk. Human plan injection and interactive guidance helped far more.</li>
+</ul>
+<p>One ironic data point: OpenHands with DeepSeek-V3.1 had the highest P2P pass rate (88.3%) mainly because it was weaker at implementing features, so it broke less. Doing less is a regression strategy, not a solution.</p>
+<h2>Long-Horizon-Terminal-Bench: dense grading, brutal scores</h2>
+<p><a href="https://arxiv.org/html/2607.08964v1">Long-Horizon-Terminal-Bench</a> (Tencent HY et al., 2026) pushes terminal tasks to real long-horizon scale: 46 tasks across nine categories (experiment reproduction, software engineering, multimodal analysis, interactive games, scientific computing). Each task is decomposed into graded subtasks, so the grader gives dense partial credit instead of binary pass/fail. That separates &quot;got 90% of the way there&quot; from &quot;failed at step one,&quot; which outcome-only grading can&#39;t see.</p>
+<p>The scale: rollouts average about 231 episodes, 9.9M tokens, and 85.3 minutes per task under a 90-minute timeout. Across 15 frontier models, the strongest (GPT-5.5) reached only 15.2% success at a 0.95 partial-reward threshold; the mean pass rate was 4.3%. Their failure analysis: agents fail &quot;not because every local step is wrong, but because they cannot reliably sustain progress, verify completion, and finish long-horizon tasks within budget.&quot; Timeout-driven incomplete progress, premature stopping, and weak self-verification are distinct failure signatures that dense rewards expose.</p>
+<p>For reference on what &quot;long-horizon&quot; means in production training: <a href="https://surgehq.ai/blog/cross-benchmark-generalization-for-long-horizon-agentic-tasks">Surge AI&#39;s long-horizon agent work</a> defines its Toolathlon tasks as needing 25-40+ tool-calling turns and 80K-100K tokens. That&#39;s a normal work task, and it&#39;s already past where naive context handling breaks. They also found dense per-criterion rewards mattered for training: sparse binary rewards gave usable signal on only 16.8% of tasks; dense rewards lifted that to 82.7%.</p>
+<h2>The mitigation layer</h2>
+<p>None of this is fixed by waiting for a better base model. HORIZON&#39;s authors say scaling alone is unlikely to solve it. What works is architectural: make state durable, verify as you go, and keep the context window honest.</p>
+<h3>State as an explicit durable object</h3>
+<p>Keep a written task state outside the model&#39;s head: goal, constraints, decisions made, open questions, verified evidence, next steps. This directly counters catastrophic forgetting by inattention. A constraint buried 200 turns deep gets ignored; a constraint re-surfaced at the top of the current context doesn&#39;t. HORIZON recommends exactly this class of fix: memory mechanisms that &quot;preserve and re-surface long-range constraints.&quot;</p>
+<p>Anthropic&#39;s <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">structured note-taking</a> is the same idea: the agent writes notes to files outside the context window and reads them back after resets. Their agents continue multi-hour tasks across context resets this way.</p>
+<h3>Checkpoint, replay, compensate</h3>
+<p>Long tasks need resume points. Checkpoint state after verified progress so a derailment costs steps, not the whole run. When a step can&#39;t be undone, prefer compensating actions (explicit rollback moves) over hoping the next edit papers over it. LongCLI-Bench&#39;s regression results are an argument for this: agents broke working systems in 12-30% of complex edits, and extra self-correction rounds sometimes widened the damage.</p>
+<h3>Summarize instead of replaying the transcript</h3>
+<p>Anthropic&#39;s compaction pattern: when context nears the limit, summarize and reinitialize with the summary, keeping architectural decisions, unresolved bugs, and implementation details while discarding redundant tool outputs. In Claude Code the agent continues with the compressed context plus the five most recently accessed files. The safest light-touch version is tool-result clearing: old raw tool outputs rarely deserve their tokens. Tune compaction prompts for recall first, then precision; over-aggressive compaction loses details whose importance shows up later.</p>
+<h3>Manage altitude, primacy, and recency</h3>
+<p>Anthropic frames prompts at the &quot;right altitude&quot;: specific enough to guide behavior, flexible enough to leave the model heuristics. Both extremes fail over long runs. Hardcoded brittle logic breaks on unexpected states; vague guidance gives no signal to hold onto across hundreds of turns.</p>
+<p>Position matters too. Models attend unevenly across long contexts (the &quot;lost in the middle&quot; effect HORIZON cites). Early instructions fade under recency pressure. Put durable goals and constraints where attention actually lands, and re-state them periodically rather than trusting a single early mention.</p>
+<h3>Verification gates</h3>
+<p>Check before building on a result. A gate after each dependent step catches the small per-step error before it compounds through the chain. Long-Horizon-Terminal-Bench found weak self-verification is a distinct failure mode: agents stopped early or declared done without evidence. Gates should demand evidence (test output, file contents, observed behavior), not the agent&#39;s say-so. HORIZON&#39;s recommendation of &quot;execution-time plan verification and repair&quot; is the same move at the plan level.</p>
+<h3>Evaluate trajectories, not just final answers</h3>
+<p>Outcome-only grading hides where things break. Step-level scores (LongCLI-Bench), dense subtask rewards (Long-Horizon-Terminal-Bench), and failure attribution over full trajectories (HORIZON&#39;s judge pipeline) all reveal more than a pass rate. Two agents at 40% success can fail for completely different reasons, and the fixes differ. If you run agents on long tasks, log the trajectory and grade the process, or you&#39;re debugging blind.</p>
+<h2>Summary of the numbers</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Scale</th>
+<th>Headline result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HORIZON</td>
+<td>3100+ trajectories, 4 domains, GPT-5 + Claude-4</td>
+<td>Failure mix shifts to planning + memory as horizon grows; model gaps narrow past breaking region</td>
+</tr>
+<tr>
+<td>LongCLI-Bench</td>
+<td>20 CLI tasks, dual F2P/P2P protocol</td>
+<td>P2P step scores &gt;98% but pass rates 70-88%; overall pass &lt;20%; regressions in 12-30% of complex edits</td>
+</tr>
+<tr>
+<td>Long-Horizon-Terminal-Bench</td>
+<td>46 tasks, ~231 episodes, 9.9M tokens, ~85 min/task</td>
+<td>Best model 15.2% at 0.95-reward threshold; mean 4.3%</td>
+</tr>
+<tr>
+<td>Surge AI (Toolathlon)</td>
+<td>production RL training</td>
+<td>Long-horizon tasks = 25-40+ tool turns, 80-100K tokens; dense reward lifted usable signal 16.8% -&gt; 82.7%</td>
+</tr>
+</tbody></table></div>
+<h2>Sources and further reading</h2>
+<ul>
+<li>HORIZON: The Long-Horizon Task Mirage? Diagnosing Where and Why Agentic Systems Break - <a href="https://arxiv.org/html/2604.11978v1">https://arxiv.org/html/2604.11978v1</a></li>
+<li>LongCLI-Bench: A Preliminary Benchmark and Study for Long-horizon Agentic Programming in Command-Line Interfaces - <a href="https://arxiv.org/html/2602.14337v1">https://arxiv.org/html/2602.14337v1</a></li>
+<li>Long-Horizon-Terminal-Bench: Testing the Limits of Agents on Long-Horizon Terminal Tasks with Dense Reward-Based Grading - <a href="https://arxiv.org/html/2607.08964v1">https://arxiv.org/html/2607.08964v1</a></li>
+<li>Surge AI: Training on Long-Horizon Agent Tasks - <a href="https://surgehq.ai/blog/cross-benchmark-generalization-for-long-horizon-agentic-tasks">https://surgehq.ai/blog/cross-benchmark-generalization-for-long-horizon-agentic-tasks</a></li>
+<li>Anthropic: Effective context engineering for AI agents - <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents</a></li>
+</ul>
+<p>All links verified 2026-09-09.</p>
+<h2>Related</h2>
+<ul>
+<li><a href="/ai/what-is-an-agent">What Is an Agent</a></li>
+<li><a href="/ai/agent-harness">Agent Harness</a></li>
+<li><a href="/ai/planning-state-and-persistence">Planning State and Persistence</a></li>
+<li><a href="/ai/large-project-navigation-and-context-scaling">Large Project Navigation and Context Scaling</a></li>
+<li><a href="/ai/workflows-and-orchestration">Orchestration Hub</a></li>
+<li><a href="/ai/long-horizon-task-review">Long-Horizon Task Review</a></li>
+</ul>
+<hr>
+<blockquote>
+<p><strong>← <a href="/ai/computer-use-and-browser-agents">Computer-Use and Browser Agents</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/context-engineering">Context Engineering</a> →</strong></p>
+</blockquote>
+
+</article>
+
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/computer-use-and-browser-agents">← Computer-Use and Browser Agents</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/context-engineering">Context Engineering →</a></nav>
+</main>
+</div>
+<footer><span class="ps">❯</span><span class="foot-path">cat 02 Agents and Harnesses/Long-Horizon Tasks and Failure Modes.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<script type="module" src="/ai/ai.js"></script>
+</body></html>

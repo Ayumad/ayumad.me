@@ -5,25 +5,27 @@
 <meta name="description" content="A practical method for working in projects too large to parse manually: build a navigation layer, select context progressively, work in bounded slices, and pres">
 <title>Large project navigation and context scaling — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/large-project-navigation-and-context-scaling">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/large-project-navigation-and-context-scaling</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/vector-search-and-embeddings" title="Vector Search and Embeddings">←</a><a class="tb-btn" rel="next" href="/ai/project-initialization-and-instruction-files" title="Project Initialization and Instruction Files">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Large project navigation and context scaling</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, context-engineering, large-projects, navigation, retrieval, progressive-disclosure, project-maps</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, context-engineering, large-projects, navigation, retrieval, progressive-disclosure, project-maps</span></div>
 <blockquote>
 <p>[!summary] The gist
 When a project exceeds one context window, don&#39;t load everything — build a map, pick the right neighborhood, and work in bounded slices. Progressive disclosure loads only the layers needed for the next decision, keeping evidence traceable and the context lean. This note covers the operating loop, navigation layers, and multi-repo patterns.</p>
@@ -44,7 +46,7 @@ checkpoint or handoff
 </code></pre>
 <p>Each cycle should reduce uncertainty, change a bounded part of the system, or produce evidence. If it does none of these, stop and re-scope.</p>
 <h2>Separate information by purpose and lifetime</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Need</th>
@@ -102,7 +104,7 @@ checkpoint or handoff
 <td>Structured checkpoints or state store</td>
 <td>Resumable and auditable</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Do not use a stable instruction file for temporary incident details. Do not use a raw transcript as durable memory. Do not use a human-readable Markdown handoff as the only source of truth for machine recovery.</p>
 <h2>Progressive disclosure</h2>
 <p>Load context in layers, stopping when the next decision is supported.</p>
@@ -129,7 +131,7 @@ checkpoint or handoff
 <p>Generate maps from executable facts where possible. A manually maintained index is useful, but a stale map creates false confidence; review it after structural, dependency, or ownership changes.</p>
 <h2>Code-intelligence tools</h2>
 <p>Progressive disclosure works best when the retrieval layer can answer structural questions without loading entire files:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Tool</th>
@@ -157,7 +159,7 @@ checkpoint or handoff
 <td>Re-index only changed files on each commit or save. Combine file-watching with hash-based invalidation to keep the index fresh without full rebuilds.</td>
 <td>Large codebases where full re-indexing is slow (minutes to hours) and freshness matters for retrieval accuracy.</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>These tools turn the &quot;symbol and code search&quot; item in the navigation layer from a description into an implementation. When building a project map, prefer generating it from LSP or AST data over hand-writing it—machines produce maps that stay current as code changes.</p>
 <h2>Multi-repo and monorepo patterns</h2>
 <p>Large organizations often span multiple repositories. The progressive-disclosure framework extends cleanly:</p>
@@ -238,15 +240,16 @@ docs/adr/       Durable architectural decisions
 <h2>Related</h2>
 <p><a href="/ai/context-engineering">Context Engineering</a> · <a href="/ai/retrieval-augmented-generation-rag">RAG</a> · <a href="/ai/memory-and-skills">Memory and Skills</a> · <a href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files</a> · <a href="/ai/planning-state-and-persistence">Planning State and Persistence</a> · <a href="/ai/agent-harness">Agent Harness</a> · <a href="/ai/ai-engineering-template-library">Template Library</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/vector-search-and-embeddings">Vector Search and Embeddings</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files</a> →</strong></p>
+<p><strong>← <a href="/ai/vector-search-and-embeddings">Vector Search and Embeddings</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/vector-search-and-embeddings">← Vector Search and Embeddings</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/vector-search-and-embeddings">← Vector Search and Embeddings</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/project-initialization-and-instruction-files">Project Initialization and Instruction Files →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Large Project Navigation and Context Scaling.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Large Project Navigation and Context Scaling.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

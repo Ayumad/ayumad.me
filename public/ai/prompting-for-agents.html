@@ -5,25 +5,27 @@
 <meta name="description" content="The most reliable agent prompts specify outcomes and invariants, not a screenplay of implementation steps.">
 <title>Prompting for agents — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/prompting-for-agents">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/prompting-for-agents</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/context-engineering" title="Context Engineering">←</a><a class="tb-btn" rel="next" href="/ai/memory-and-skills" title="Memory and Skills">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Prompting for agents</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, prompting, task-specification</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, prompting, task-specification</span></div>
 <blockquote>
 <p>[!summary] The gist
 The best agent prompts describe the outcome and the guardrails, not every step. A rigid script breaks the moment something unexpected happens. This note lays out a goal-constraint-definition-verification framework for writing prompts that work even when the agent takes a different path.</p>
@@ -62,7 +64,7 @@ Verification: Run the auth suite, new reset tests, and linting; report failures 
 <li><strong>A prompt is not a security boundary.</strong> Never rely on prose to enforce authority; permission, validation, and side-effect control belong in the harness (see <a href="/ai/security-jailbreaks-and-prompt-injection">Security and Jailbreaking</a>).</li>
 </ul>
 <h2>Few-shot vs zero-shot trade-offs</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Dimension</th>
@@ -95,11 +97,11 @@ Verification: Run the auth suite, new reset tests, and linting; report failures 
 <td>Ambiguous output format, complex multi-step reasoning, domain-specific conventions</td>
 <td>Simple classification/extraction, strong instruction-following models, token-budget-constrained tasks</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>Anthropic&#39;s guidance: examples are &quot;pictures worth a thousand words&quot;—diverse, canonical examples portray expected behavior better than exhaustive rule lists. But keep examples <em>diverse and canonical</em>, not an exhaustive edge-case laundry list.</p>
 <h2>Provider-specific prompting features</h2>
 <p>Different providers expose different levers that affect prompt design:</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Feature</th>
@@ -144,7 +146,7 @@ Verification: Run the auth suite, new reset tests, and linting; report failures 
 <td>N/A</td>
 <td><code>seed</code> parameter</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <p>These differences matter when writing portable prompts. Abstract the prompt logic from provider-specific wiring; use a thin adapter layer that maps your task contract to the target provider&#39;s API shape.</p>
 <h2>Evaluating prompt effectiveness</h2>
 <p>A prompt change is a code change—measure before and after:</p>
@@ -165,15 +167,16 @@ Verification: Run the auth suite, new reset tests, and linting; report failures 
 </ul>
 <p>All links verified 2026-08-27.</p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/context-engineering">Context Engineering</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/memory-and-skills">Memory and Skills</a> →</strong></p>
+<p><strong>← <a href="/ai/context-engineering">Context Engineering</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/memory-and-skills">Memory and Skills</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/context-engineering">← Context Engineering</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/memory-and-skills">Memory and Skills →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/context-engineering">← Context Engineering</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/memory-and-skills">Memory and Skills →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Prompting for Agents.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 03 Context Knowledge Memory/Prompting for Agents.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

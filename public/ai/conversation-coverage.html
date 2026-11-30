@@ -5,25 +5,27 @@
 <meta name="description" content="This checklist maps the supplied conversation to vault notes. Check each item when its note has been reviewed and refreshed.">
 <title>Conversation coverage — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/conversation-coverage">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/conversation-coverage</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/how-to-use-this-vault" title="How to Use This Vault">←</a><a class="tb-btn" rel="next" href="/ai/foundations" title="Foundations Hub">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Conversation coverage</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, coverage, provenance</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, coverage, provenance</span></div>
 <h2>Original scope</h2>
 <ul>
 <li><input checked="" disabled="" type="checkbox"> Explain AI engineering from first principles.</li>
@@ -34,7 +36,7 @@
 <li><input checked="" disabled="" type="checkbox"> Explain jailbreak history, mitigations, future risks, and safe defensive testing.</li>
 </ul>
 <h2>Coverage map</h2>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Conversation theme</th>
@@ -145,7 +147,15 @@
 <td>Prompt and architecture playbooks</td>
 <td><a href="/ai/practical-playbooks">Playbooks Hub</a></td>
 </tr>
-</tbody></table>
+<tr>
+<td>Inference engines, KV cache, and long-context cost</td>
+<td><a href="/ai/inference-engines-and-serving">Inference Engines and Serving</a> · <a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a> · <a href="/ai/test-time-compute-and-reasoning-models">Test-Time Compute and Reasoning Models</a></td>
+</tr>
+<tr>
+<td>Long-horizon tasks and reliability</td>
+<td><a href="/ai/long-horizon-tasks-and-failure-modes">Long-Horizon Tasks and Failure Modes</a> · <a href="/ai/long-horizon-evaluation-and-benchmarks">Long-Horizon Evaluation and Benchmarks</a> · <a href="/ai/long-horizon-task-review">Long-Horizon Task Review</a></td>
+</tr>
+</tbody></table></div>
 <h2>Provenance</h2>
 <p>The source conversation is titled “Explain AI Engineering” and has conversation ID <code>6a902da4-02a0-83e8-9dd2-aa825032fe3c</code>. This vault is a structured, source-checked synthesis rather than a verbatim transcript.</p>
 <h2>Source and depth pass — 2026-08-27</h2>
@@ -196,16 +206,33 @@
 <li><input checked="" disabled="" type="checkbox"> Derived notes re-synced: the Coding Agent Profiles gist line updated in The Gist of It and The Gist of It — Plain Reading. Regenerating the Plain Reading note surfaced a latent generator bug — the 5 appendix gists were missing entirely (two-space <code> &gt;</code> indent was never handled). Regenerated: 44/44 entries carry paragraphs, zero wikilinks, no nav residue.</li>
 <li><input checked="" disabled="" type="checkbox"> ayumad.me/ai publishing: PAUSED per Ayush (destination still in the works). Standing rule recorded: curriculum updates will also flow to ayumad.me/ai once it exists.</li>
 </ul>
+<h2>AI Fingerprints and Detection note — 2026-08-27</h2>
+<ul>
+<li><input checked="" disabled="" type="checkbox"> New content note <code>06 Reliability and Security/AI Fingerprints and Detection.md</code> (type concept, current-snapshot, last_verified today): statistical fingerprints (GLTR: top-k/rank/perplexity cues, human detection 54%→72%), watermarking mechanics (Kirchenbauer green/red-list + z-test; SynthID in Gemini/Veo), fragility (distribution shift, paraphrase evasion, ~61% TOEFL false positives on non-native writers, vendor hedging), and provenance-over-forensics as the durable answer. 6 sources, all link-verified today; OpenAI C2PA URL dropped (404s).</li>
+<li><input checked="" disabled="" type="checkbox"> Full wiring: <code>add_nav.py</code> CHAIN 65 → 66 (inserted after Security and Jailbreaking), nav regenerated + verified against disk (only the by-design nav-less Plain Reading copy is excluded); ToC Unit 9 renumbered 2–5 with the new note at slot 2; The Gist of It + Plain Reading gained the entry (45 gists in the collection now, 45 Plain Reading items); gist passes the voice spec. Validator: 478 / 3 / 2 / 0 — zero new issues.</li>
+</ul>
+<h2>ayumad.me/ai LIVE — 2026-08-27</h2>
+<ul>
+<li><input checked="" disabled="" type="checkbox"> Unpaused per Ayush. Site: encrypted SPA built with <code>VAULT_SITE_SCOPE=AI-Engineering</code> (build-vault-site.mjs gained the scope env, backward compatible), hosted on the mirror repo&#39;s orphan <code>site</code> branch (Pages: <a href="https://ayumad.github.io/AI-Engineering-Curriculum/">https://ayumad.github.io/AI-Engineering-Curriculum/</a>), Vercel rewrites <code>/ai</code> → it. Verified end-to-end: 67 notes in index.json, live e2e decrypt through <code>/ai/content/*.enc</code> with the site password, deployed bundle hash matches local.</li>
+<li><input checked="" disabled="" type="checkbox"> Standing pipeline now: vault commit → <code>aiec_sync.sh</code> (mirror main) → <code>aiec_site_sync.sh</code> (<code>~/workspace/AI-Engineering-Curriculum-site</code> worktree, site branch, idempotent) → ayumad.me/ai. Skill v1.5.4 documents step 6. ayumad.me deploy note: workspace lint is red on sibling renderer-v2 WIP (RendererPage/adapters/useScope — NOT the vercel.json change); Vercel&#39;s buildCommand is <code>tsc -b &amp;&amp; vite build</code>, verified green, so deploys are unaffected.</li>
+</ul>
+<h2>Inference and long-horizon units — 2026-09-09</h2>
+<ul>
+<li><input checked="" disabled="" type="checkbox"> Two new curriculum units (course is now 12 units): Unit 2 — Inference engineering and long-context serving (01 Foundations: Inference Engines and Serving, KV Cache and Long-Context Costs, Test-Time Compute and Reasoning Models); Unit 11 — Long-horizon tasks and reliability (Long-Horizon Tasks and Failure Modes, Long-Horizon Evaluation and Benchmarks, Long-Horizon Task Review playbook). AI Engineering Curriculum + Full ToC renumbered 10 → 12 units.</li>
+<li><input checked="" disabled="" type="checkbox"> 6 new notes written by qwen3.8-max subagents (delegation pinned for this pass), every cited link fetch-verified 2026-09-09: PagedAttention, SGLang, DeepSeek-V2 MLA, Snell test-time compute, DeepSeek-R1, HORIZON, LongCLI-Bench, Long-Horizon-Terminal-Bench, LongRCA Bench, KV-cache survey; practitioner sources IntuitionLabs, Digital Applied, Arize, Surge AI, Berkeley RDI, Anyscale, NVIDIA, OpenAI reasoning guide, Anthropic extended thinking — all registered in <a href="/ai/sources-and-verification-policy">Sources</a>.</li>
+<li><input checked="" disabled="" type="checkbox"> Full wiring: nav chain 66 → 72 (add_nav.py re-run with TODAY 2026-09-09), hubs (Foundations +3, Agents, Playbooks, Reliability), Atlas tree (Serving and Long-horizon branches), Glossary +10 terms, Acronyms +6, coverage map +2 rows, tour counts 65 → 71 (AI_Home, How-to-Use), gist collection 45 → 51 in both derived Gist files.</li>
+</ul>
+<hr>
 <hr>
 <blockquote>
-<p><strong>← <a href="/ai/how-to-use-this-vault">How to Use This Vault</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/foundations">Foundations Hub</a> →</strong></p>
+<p><strong>← <a href="/ai/how-to-use-this-vault">How to Use This Vault</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/foundations">Foundations Hub</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/how-to-use-this-vault">← How to Use This Vault</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/foundations">Foundations Hub →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/how-to-use-this-vault">← How to Use This Vault</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/foundations">Foundations Hub →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 00 Start Here/Conversation Coverage.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 00 Start Here/Conversation Coverage.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>

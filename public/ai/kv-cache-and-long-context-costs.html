@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The KV cache is a linear-in-context memory bill that decides whether long-context inference fits on your GPU, and it is separate from model weights.">
+<title>KV Cache and Long-Context Costs — AI Engineering</title>
+<link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/kv-cache-and-long-context-costs">
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <span class="crumbs">~/ai/kv-cache-and-long-context-costs</span>
+  <nav class="tb-nav" aria-label="Note navigation">
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
+    <a class="tb-btn" rel="prev" href="/ai/inference-engines-and-serving" title="Inference Engines and Serving">←</a><a class="tb-btn" rel="next" href="/ai/test-time-compute-and-reasoning-models" title="Test-Time Compute and Reasoning Models">→</a>
+  </nav>
+  <div class="tb-search" role="search">
+    <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
+    <div id="ai-panel" hidden></div>
+  </div>
+  <span id="status">74 notes<kbd>/</kbd></span>
+</header>
+<div class="page">
+<main>
+<article class="md">
+<h1 class="crt-title">KV Cache and Long-Context Costs</h1>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, inference, kv-cache, long-context</span></div>
+<blockquote>
+<p>[!summary] The gist
+Long context costs memory, and the memory is the bill you actually pay.
+Every token you feed a model adds a fixed chunk of cache. It stays put until the request ends.
+Llama-3-70B at 128K tokens wants about 40GB of cache. The weights are a separate 140GB.
+Your GPU holds both, so the cache is what decides how many users you can serve.
+Architecture and precision fixes shrink it 4-40x. But a bigger window never meant better recall.</p>
+</blockquote>
+<hr>
+<h2>What the KV cache is and why it exists</h2>
+<p>Transformers generate one token at a time. Each new token attends to every token before it. Without help, that means recomputing key and value vectors for the whole sequence at every step, so the cost grows quadratically.</p>
+<p>The KV cache removes that redundancy. You compute each token&#39;s key and value once, store them, and reuse them. Only the newest token&#39;s K and V get calculated per step.</p>
+<p>The trade is that the cache lives in the same GPU HBM pool as the model weights, and it grows for the whole life of a request. It is not a temporary scratch buffer you can reclaim mid-generation.</p>
+<h2>The formula</h2>
+<p>The standard form, published by NVIDIA and used across the industry:</p>
+<pre><code>KV cache bytes = batch_size x seq_len x 2 x num_layers x hidden_size x bytes_per_param
+</code></pre>
+<p>The 2 is for keys and values. <code>bytes_per_param</code> is 2 for FP16/BF16, 1 for FP8 or INT8, 0.5 for 4-bit.</p>
+<p>One correction matters. With grouped-query or multi-query attention you substitute <code>num_kv_heads x head_dim</code> for <code>hidden_size</code>, since only the KV projections get cached. Getting this wrong overestimates the bill by 4x or more on modern models.</p>
+<p>NVIDIA&#39;s own worked example: Llama-2-7B, batch 1, 4,096 tokens, FP16 gives 1 x 4096 x 2 x 32 x 4096 x 2 bytes, roughly 2GB for a single request.</p>
+<h2>The 70B example</h2>
+<p>Apply it to Llama-3-70B with GQA at 128K tokens and you land on about 40GB. Hugging Face&#39;s published table lists it precisely as 39.06GB, and NVIDIA independently reports &quot;about 40GB per user&quot; for that configuration. Two primary sources, two methods, same answer.</p>
+<p>Now the part people miss: that 40GB sits on top of roughly 140GB just to hold the FP16 weights. A single 80GB H100 cannot do it. A single 141GB H200 cannot do it either, since the weights alone nearly fill it. That deployment needs multi-GPU tensor parallelism, which is why AWS bundles 8 H100s per P5 instance for 640GB of combined HBM.</p>
+<p>Tensor parallelism has a useful side effect for budgeting. Sharding weights across more GPUs leaves more of each GPU&#39;s memory free for the cache.</p>
+<h2>Why it scales twice</h2>
+<p>The cache scales linearly with context length, and linearly again with batch size or concurrent users. Ten users at 128K each does not add 40GB once. It adds roughly 400GB, a multiple of what any single accelerator provides.</p>
+<p>This is why KV head count and layer depth dominate the bill, not total parameter count. Qwen2-7B uses 4 KV heads against Llama-3-8B&#39;s 8 at roughly the same parameter class, which halves its per-token cache cost. When you pick a model for long-context work, treat published KV head count as a cost parameter, not only an accuracy parameter.</p>
+<p>For reference on the hardware side of the ceiling: 80GB on an H100, 141GB on an H200, and 372GB per Grace Blackwell Superchip in a GB200 NVL72 rack. That 372GB covers two GPUs, so roughly 186GB each.</p>
+<h2>The architectural fixes</h2>
+<p><strong>Grouped-query attention.</strong> Between multi-head and multi-query. More than one KV head but far fewer than the query head count. Meta&#39;s Llama-2 paper says plainly that MHA memory costs &quot;grow significantly&quot; with context and batch, which is why the 34B and 70B variants use 8 KV projections instead of one per head. Every Llama 3 model from 8B to 70B uses GQA. Reported compression is 4-8x at sub-0.5 point quality regression.</p>
+<p><strong>DeepSeek MLA.</strong> Multi-head latent attention stores a compressed latent vector, typically 512-dim, instead of full K and V tensors, with decoupled RoPE-encoded keys handling position. DeepSeek-V2&#39;s paper reports it reduces the KV cache by 93.3% versus DeepSeek 67B while boosting max generation throughput 5.76x. That is the &gt;90% reduction claim, from the primary source. Reported compression is 7-14x at under 0.2 point regression.</p>
+<p><strong>FP8 KV quantization.</strong> Halves bytes per element with no change to allocation logic. NVIDIA&#39;s TensorRT-LLM documentation reports it enables 2-3x larger batch sizes on H100s, and recommends FP8 over INT8 for lower accuracy impact. The regression numbers are 0.3-0.7 points on multi-needle long-context retrieval for FP8, versus 1.5-3 points for INT8. Batch headroom is not purely linear with cache savings, because freed memory also absorbs activation growth.</p>
+<p><strong>PagedAttention.</strong> Treats cache memory like OS virtual memory: fixed-size blocks, allocated on demand, reached through a block table. No contiguity requirement. The original vLLM paper found existing systems wasted 60-80% of allocated memory to fragmentation and over-reservation, because they pre-allocated a contiguous block sized for a request&#39;s maximum possible length. Paged allocation cut that waste to under 4% and improved throughput 2-4x at the same latency versus FasterTransformer and Orca. The cost is roughly 2-5% per-token compute overhead for 95%+ effective utilization.</p>
+<p><strong>Prefix caching.</strong> Reuses the KV state of a shared prompt prefix across calls. If two calls share 200K tokens of system prompt and docs and differ only in the last 5K, you compute once and read thereafter. vLLM hashes prefixes automatically from 0.4+; SGLang&#39;s RadixAttention organizes the cache as a radix tree for branching workloads. Reported hit rates of 60-85% on agent loops and repo Q&amp;A drop per-call cost 5-12x, with 85-95% savings on cache hits. This is the one optimization that gets cheaper the longer your context is.</p>
+<p><strong>Sliding windows and eviction.</strong> Mistral&#39;s 4K sliding window caps cache growth past the window at the cost of long-range attention. Token eviction and attention-sink methods like H2O and StreamingLLM drop less useful entries. Windows are right when most reasoning is local and wrong for long-document Q&amp;A or code search.</p>
+<h2>How they compound</h2>
+<p>None of these are mutually exclusive. Production stacks combine them.</p>
+<p>Start at a naive MHA FP16 baseline for a 70B-class model at 1M context: about 135GB of cache, which already exceeds the 140GB of FP16 weights and cannot fit alongside them on one GPU. Apply MLA and FP8 together and that drops to roughly 8-10GB, a 17x reduction. Add paged allocation so you stop wasting 60-80% of what remains, plus prefix caching on top of a stable prompt structure, and the reported range is 4-40x total cost reduction on long-context inference.</p>
+<p>The useful framing: the model picks the floor, the serving stack picks the ceiling. Architecture (GQA vs MLA) is pinned at model selection. Paged attention, prefix cache, and FP8 KV are runtime knobs you can turn afterward.</p>
+<p>The right starting point is all of them together, then back off anything that breaks your eval.</p>
+<h2>Capacity is not recall</h2>
+<p>Here is the uncomfortable part. You can buy the memory and still not get the answers.</p>
+<p>RULER, an independent long-context benchmark, tested 17 models (15 open plus Gemini-1.5-Pro and GPT-4) against their own claimed windows, which ranged from 32K to 1M tokens. Its headline finding: only about half maintained satisfactory performance even at 32K, far short of what vendors advertised.</p>
+<p>Anthropic names this degradation &quot;context rot.&quot; As token count in the window grows, recall accuracy falls even when the tokens technically fit. They frame it as an attention budget: transformers model n-squared pairwise relationships for n tokens, and training data skews toward shorter sequences, so models have fewer specialized parameters for context-wide dependencies. The result is a performance gradient rather than a hard cliff.</p>
+<p>For cost purposes this matters directly. A KV cache sized for 128K or 1M tokens is a real, billable memory allocation whether or not the model can use that much context effectively. Provisioning for advertised length without validating usable length means paying for capacity that never turns into better answers. Measure usable context before you buy for maximum context.</p>
+<h2>Sizing on one GPU</h2>
+<p>Say you have 12GB of VRAM and a 7-8B quantized model. The weights at 4-bit take about 4-5GB, leaving roughly 7-8GB for cache plus activations and overhead.</p>
+<p>The rough rule at FP16: about 1-2K tokens per GB of KV cache for a GQA model in this class. Worked out for Llama-3-8B (32 layers, 8 KV heads, 128 head dim), 8,000 tokens costs about 1.05GB at FP16 and roughly 0.52GB at FP8. Sixteen thousand tokens is about 2.1GB at FP16, 1.05GB at FP8.</p>
+<p>So on 12GB you can realistically serve 8-16K tokens of context at FP16, and push toward 32K with FP8 KV. Those are single-request numbers; concurrency divides them. GQA is doing the heavy lifting here, since the same context on a full-MHA model would cost 4x more.</p>
+<p>Practical read for local hardware: your context ceiling is set by the cache budget, and that budget is small. A model that advertises 128K will happily accept it and then fall over, or thrash into CPU offload. Set max context to what your VRAM actually supports, and prefer models with low KV head counts.</p>
+<p>Also note what TensorRT-LLM does by default: it allocates 90% of whatever GPU memory remains after weights and activations to the KV cache. That is a knob, and on a tight card you may want to turn it down rather than let the scheduler admit requests it cannot serve.</p>
+<h2>Sources and further reading</h2>
+<ul>
+<li>IntuitionLabs (Adrien Laurent) / 2026, &quot;KV Cache Memory: The Real Cost of Long-Context Inference&quot; — <a href="https://intuitionlabs.ai/articles/kv-cache-memory-long-context-inference-cost">https://intuitionlabs.ai/articles/kv-cache-memory-long-context-inference-cost</a> — grounds the formula, the 40GB Llama-3-70B figure, the 140GB FP16 weights, GPU memory pools and pricing, FP8 batch benefit, RULER, MLA &gt;90%, and PagedAttention waste numbers.</li>
+<li>Digital Applied / 2026, &quot;KV Cache Optimization for LLMs 2026: Engineering Guide&quot; — <a href="https://www.digitalapplied.com/blog/kv-cache-optimization-techniques-2026-engineering-guide">https://www.digitalapplied.com/blog/kv-cache-optimization-techniques-2026-engineering-guide</a> — grounds paged attention as substrate, prefix caching leverage, GQA/MLA compression ratios, FP8 accuracy regressions, and the 4-40x compounding claim.</li>
+<li>Kwon et al. / 2023, &quot;Efficient Memory Management for Large Language Model Serving with PagedAttention&quot; — <a href="https://arxiv.org/abs/2309.06180">https://arxiv.org/abs/2309.06180</a> — grounds the 60-80% waste to under 4% figure and the 2-4x throughput gain.</li>
+<li>DeepSeek-AI / 2024, &quot;DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model&quot; — <a href="https://arxiv.org/abs/2405.04434">https://arxiv.org/abs/2405.04434</a> — grounds MLA and the 93.3% KV cache reduction with 5.76x throughput.</li>
+<li>Anthropic (Rajasekaran, Dixon, Ryan, Hadfield) / 2025, &quot;Effective context engineering for AI agents&quot; — <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents</a> — grounds context rot, the attention budget framing, and n-squared attention scaling.</li>
+<li>/ 2026, &quot;KV Cache Optimization Strategies for Scalable and Efficient LLM Inference&quot; — <a href="https://arxiv.org/abs/2603.20397">https://arxiv.org/abs/2603.20397</a> — systematic review organizing techniques into eviction, compression, hybrid memory, novel attention, and combination strategies; grounds the linear-in-context bottleneck framing and the point that no single technique dominates.</li>
+</ul>
+<p>All links verified 2026-09-09.</p>
+<h2>Related</h2>
+<ul>
+<li><a href="/ai/context-windows-and-inference">Context Windows and Inference</a></li>
+<li><a href="/ai/inference-engines-and-serving">Inference Engines and Serving</a></li>
+<li><a href="/ai/local-ai-hardware-and-inference">Local AI Hardware and Inference</a></li>
+<li><a href="/ai/latency-and-cost-engineering">Latency and Cost Engineering</a></li>
+<li><a href="/ai/context-engineering">Context Engineering</a></li>
+</ul>
+<hr>
+<blockquote>
+<p><strong>← <a href="/ai/inference-engines-and-serving">Inference Engines and Serving</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/test-time-compute-and-reasoning-models">Test-Time Compute and Reasoning Models</a> →</strong></p>
+</blockquote>
+
+</article>
+
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/inference-engines-and-serving">← Inference Engines and Serving</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/test-time-compute-and-reasoning-models">Test-Time Compute and Reasoning Models →</a></nav>
+</main>
+</div>
+<footer><span class="ps">❯</span><span class="foot-path">cat 01 Foundations/KV Cache and Long-Context Costs.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<script type="module" src="/ai/ai.js"></script>
+</body></html>

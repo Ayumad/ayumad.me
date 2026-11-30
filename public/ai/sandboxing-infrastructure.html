@@ -5,25 +5,27 @@
 <meta name="description" content="Sandbox choice follows the threat model: processes suit trusted code, containers provide moderate isolation, and microVMs or VMs suit generated or arbitrary unt">
 <title>Sandboxing infrastructure — AI Engineering</title>
 <link rel="stylesheet" href="/ai/ai.css">
+<link rel="canonical" href="https://ayumad.me/ai/sandboxing-infrastructure">
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/ai/" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
+  <a class="brand" href="/ai" title="AI Engineering home"><span class="brand-dot"></span>AYUMAD/AI</a>
   <span class="crumbs">~/ai/sandboxing-infrastructure</span>
   <nav class="tb-nav" aria-label="Note navigation">
-    <a class="tb-btn home" href="/ai/" title="Home">⌂ Home</a>
+    <a class="tb-btn" href="https://ayumad.me" title="Back to ayumad.me">← ayumad.me</a>
+    <a class="tb-btn home" href="/ai" title="Home">⌂ Home</a>
     <a class="tb-btn" rel="prev" href="/ai/sandboxes-and-execution-planes" title="Sandboxes and Execution Planes">←</a><a class="tb-btn" rel="next" href="/ai/planning-state-and-persistence" title="Planning State and Persistence">→</a>
   </nav>
   <div class="tb-search" role="search">
     <input id="ai-search" type="text" placeholder="Search the curriculum…" autocomplete="off" spellcheck="false" aria-label="Search the curriculum">
     <div id="ai-panel" hidden></div>
   </div>
-  <span id="status">66 notes<kbd>/</kbd></span>
+  <span id="status">74 notes<kbd>/</kbd></span>
 </header>
 <div class="page">
 <main>
 <article class="md">
 <h1 class="crt-title">Sandboxing infrastructure</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-08-27</span><span><b>tags</b> ai-engineering, sandbox, containers, microvms, execution</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, sandbox, containers, microvms, execution</span></div>
 <blockquote>
 <p>[!summary] The gist
 Sandbox choice follows the threat model: processes suit trusted code, containers provide moderate isolation, and microVMs or VMs suit generated or arbitrary untrusted execution.
@@ -31,7 +33,7 @@ This note compares the different types of isolation technology available: from l
 </blockquote>
 <hr>
 <p>There is no universally best sandbox. Select an isolation boundary based on what executes, the data and credentials it can reach, the blast radius of compromise, compatibility requirements, and startup/operating cost. For the architectural principle of separating policy from execution, see <a href="/ai/sandboxes-and-execution-planes">Sandboxes and Execution Planes</a>.</p>
-<table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
 <thead>
 <tr>
 <th>Technique</th>
@@ -76,7 +78,7 @@ This note compares the different types of isolation technology available: from l
 <td>Good</td>
 <td>Web interaction only</td>
 </tr>
-</tbody></table>
+</tbody></table></div>
 <h2>Technology deep dives</h2>
 <p><strong>Firecracker (AWS, Rust):</strong> MicroVMs boot in ~100–200ms with &lt;5 MiB overhead per instance. Each microVM runs its own Linux kernel in KVM with only 5 virtio devices (minimal attack surface). ~50K lines of Rust vs. QEMU&#39;s ~2M lines of C. Sustains ~150 microVMs/sec per host. Used by AWS Lambda and Fargate. Requires custom orchestration—no built-in Kubernetes integration.</p>
 <p><strong>gVisor (Google, Go):</strong> User-space kernel that intercepts syscalls via Sentry. Supports Systrap, KVM, and Directfs modes. Boot time in milliseconds with lower memory than VM-based alternatives. The trade-off: syscall interception adds overhead on I/O-heavy workloads, and while it reduces the kernel attack surface, it still shares the host kernel (unlike full VM isolation).</p>
@@ -122,15 +124,16 @@ This note compares the different types of isolation technology available: from l
 <h2>Related</h2>
 <p><a href="/ai/sandboxes-and-execution-planes">Sandboxes and Execution Planes</a> · <a href="/ai/computer-use-and-browser-agents">Computer-Use and Browser Agents</a> · <a href="/ai/security-jailbreaks-and-prompt-injection">Security and Jailbreaking</a></p>
 <hr>
+<hr>
 <blockquote>
-<p><strong>← <a href="/ai/sandboxes-and-execution-planes">Sandboxes and Execution Planes</a></strong> · <strong><a href="/ai/">Home</a></strong> · <strong><a href="/ai/planning-state-and-persistence">Planning State and Persistence</a> →</strong></p>
+<p><strong>← <a href="/ai/sandboxes-and-execution-planes">Sandboxes and Execution Planes</a></strong> · <strong><a href="/ai">Home</a></strong> · <strong><a href="/ai/planning-state-and-persistence">Planning State and Persistence</a> →</strong></p>
 </blockquote>
 
 </article>
 
-<nav class="bar" id="section-nav"><a rel="prev" href="/ai/sandboxes-and-execution-planes">← Sandboxes and Execution Planes</a><span class="sep">·</span><a rel="home" href="/ai/">Home</a><span class="sep">·</span><a rel="next" href="/ai/planning-state-and-persistence">Planning State and Persistence →</a></nav>
+<nav class="bar" id="section-nav"><a rel="prev" href="/ai/sandboxes-and-execution-planes">← Sandboxes and Execution Planes</a><span class="sep">·</span><a rel="home" href="/ai">Home</a><span class="sep">·</span><a rel="next" href="/ai/planning-state-and-persistence">Planning State and Persistence →</a></nav>
 </main>
 </div>
-<footer><span class="ps">❯</span><span class="foot-path">cat 02 Agents and Harnesses/Sandboxing Infrastructure.md</span><a href="/ai/">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
+<footer><span class="ps">❯</span><span class="foot-path">cat 02 Agents and Harnesses/Sandboxing Infrastructure.md</span><a href="/ai">index</a><a href="https://ayumad.me">ayumad.me</a></footer>
 <script type="module" src="/ai/ai.js"></script>
 </body></html>
