@@ -492,7 +492,7 @@ main {
   .project-top { flex-wrap: wrap; row-gap: 3px; }
   body:not([data-view="public"]) :is(#project-pulse, #school-panel) .section-head .meta { display: none; }
   .hoststat { gap: 3px; }
-  .hoststat > span { display: none; }
+  .hoststat > span { font-size: 7.5px; letter-spacing: .02em; }
   .hoststat small { font-size: 8px; letter-spacing: .03em; }
   .hoststat b { font-size: 9px; }
   .pulse { gap: 8px; }

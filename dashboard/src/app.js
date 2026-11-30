@@ -121,7 +121,11 @@ function adaptV1(v1) {
       entries_7d: journalIn7.length,
       last: v1.journal && v1.journal[0] ? v1.journal[0].date : null,
     },
-    listening: now,
+    listening: {
+      ...now,
+      services_up: num(hl.services_up) ?? num(now.services_up),
+      services_total: num(hl.services_total) ?? num(now.services_total),
+    },
   };
 
   const fleet = (v1.fleet || []).map((p) => ({
@@ -388,6 +392,8 @@ function heroCells() {
   const ctrShort = cts && num(L.containers_running) !== null && num(cts.defined) !== null
     ? num(L.containers_running) < num(cts.defined)
     : false;
+  const failCount = num(L.jobs_failing) ?? num(cron.failing) ?? 0;
+  const issueCount = (num(L.homelab_issues_bad) ?? 0) + (num(L.homelab_issues_warn) ?? 0);
   const overdue = num(L.overdue_tasks) ?? 0;
   return [
     cell({
@@ -407,7 +413,7 @@ function heroCells() {
       state: alerts > 0 ? "warn" : "good",
       dotState: alerts > 0 ? "warn" : "good",
       meter: { pct: alerts ? Math.min(100, alerts * 20) : 0, cls: alerts > 0 ? "warn" : "" },
-      sub: '<span class="slist">failing</span><span class="slist">bad issues</span><span class="slist">overdue</span>',
+      sub: `<span class="slist">${failCount} failing</span><span class="slist">${issueCount} issues</span><span class="slist">${overdue} overdue</span>`,
     }),
     cell({
       label: "jobs enabled",
@@ -653,7 +659,7 @@ function sectionHomelab() {
     ${cell({ label: "backups", value: valNum(backups.count), sub: `newest ${valNum(backups.newest_age_h, "h")} ago · ${esc(String(backups.destination ?? "—")).slice(0, 40)}` })}
     ${cell({ label: "snapshots", value: valNum(p.snapshots) })}
     ${cell({ label: "scrub timers", value: valNum(p.scrub_timers), state: "good" })}
-    ${cell({ label: "offsite", value: backups.offsite === false ? "no" : backups.offsite === true ? "yes" : "—", state: backups.offsite === false ? "warn" : "", sub: esc(String(backups.schedule ?? "—")).slice(0, 44) })}
+    ${cell({ label: "offsite", value: backups.offsite === false ? "no" : backups.offsite === true ? "yes" : "—", state: backups.offsite === false ? "warn" : "", sub: esc(String(backups.schedule ?? "—")) })}
   </div>
   <div class="subhead">SMART</div>${smartHtml}`;
 
@@ -727,7 +733,7 @@ function sectionServices() {
   const containerCount = containers.length || g(S.data, "surfaces.docker_vm.counts.running") || 0;
   return `${secHead("services", sourceBadge("docker_stack", src) + `<span class="nodata">· ${containerCount} containers</span>`)}
     ${cellsHtml}
-    ${groups || emptyPanel("containers")}
+    ${groups || (S.source === "public" ? pendingPanel("containers", "sign in for detail") : emptyPanel("containers"))}
   </section>`;
 }
 
@@ -781,7 +787,7 @@ function sectionPersonal() {
             }),
         )
         .join("")}</div>`
-    : emptyPanel("task items");
+    : (S.source === "public" ? pendingPanel("task items", "sign in for detail") : emptyPanel("task items"));
 
   const schoolRows = (sc.next || []).length
     ? `<div class="trows">${(S.mem.school = sc.next.slice(0, 6))
@@ -795,7 +801,7 @@ function sectionPersonal() {
             }),
         )
         .join("")}</div>`
-    : emptyPanel("upcoming school items");
+    : (S.source === "public" ? pendingPanel("upcoming school items", "sign in for detail") : emptyPanel("upcoming school items"));
 
   const apCells = ap
     ? `<div class="cells">
@@ -827,7 +833,7 @@ function sectionPersonal() {
       <div><div class="subhead">school · next</div>${schoolRows}</div>
     </div>
     <div class="subhead">applications</div>${apCells}
-    <div class="subhead">listening · aggregate</div>${lcells}
+    <div class="subhead">system · aggregate</div>${lcells}
   </section>`;
 }
 
@@ -869,7 +875,7 @@ function sectionTimeline() {
     <div class="chips" role="group" aria-label="Timeline filters">
       <span class="nodata">level</span>${lvlChips}<span class="nodata">source</span>${srcChips}
     </div>
-    ${rows ? `<div class="tl">${rows}</div>` : emptyPanel("timeline events")}
+    ${rows ? `<div class="tl">${rows}</div>` : (S.source === "public" ? pendingPanel("timeline events", "sign in for detail") : emptyPanel("timeline events"))}
   </section>`;
 }
 
@@ -883,11 +889,13 @@ function footerHtml() {
   const origin =
     S.source === "seed"
       ? "DESIGN FIXTURE · not live data"
-      : S.source === "snapshot"
-        ? "adapted from v1 snapshot payload"
-        : S.source === "stale"
-          ? "adapted from v1 live payload · refresh failing"
-          : "adapted from v1 live payload";
+      : S.source === "public"
+        ? "public read-only snapshot"
+        : S.source === "snapshot"
+          ? "live snapshot payload"
+          : S.source === "stale"
+            ? "live payload · refresh failing"
+            : "live payload";
   return `<footer class="foot">
     <span>generated ${val(g(S.data, "generated_at"))}</span>
     <span>${val(g(S.data, "generated_on"))}</span>

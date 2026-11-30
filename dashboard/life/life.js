@@ -297,7 +297,7 @@
     const gpuOwner = clean(homelab?.gpu?.owner_name).replace(/-vm$/i, "").toUpperCase();
     const gpuMode = clean(homelab?.gpu?.mode).toLowerCase();
     const dashboardGpu = gpuOwner === "KIOSK" || (!gpuOwner && /\b(?:dashboard|kiosk)\b/.test(gpuMode));
-    const gpu = dashboardGpu ? "DASHBOARD" : gpuOwner ? gpuOwner
+    const gpu = dashboardGpu ? "DISPLAY" : gpuOwner ? gpuOwner
       : gpuMode.includes("ai") ? "AI" : gpuMode.includes("media") ? "MEDIA" : DASH;
     const activeRuns = count(hermes?.active_runs);
     return { events, open, upcoming, projects, failing, up, total, macCpu, macMem, p520Load, p520Mem, gpu, activeRuns };
@@ -475,7 +475,9 @@
         ticks.append(tick);
       }
       const empty = values.events === 0 ? "Clear day" : DASH;
-      if (!isPublic && !rows.length && !overflow.length) {
+      if (isPublic && !rows.length && !overflow.length) {
+        appendRow(events, "Sign in for schedule details", { tone: "muted" });
+      } else if (!isPublic && !rows.length && !overflow.length) {
         finishRail(events, 0, 0, focus.hub === "calendar" ? "See current focus" : empty, status);
       }
     }
@@ -498,6 +500,8 @@
       const status = setPanel("task-panel", "tasks", values.open, "taskmeta", metric(values.open, "open"));
       if (status !== "error" && taskState.overdue > 0) {
         appendRow(tasks, metric(taskState.overdue, "overdue"), { tone: "bad" });
+      } else if (status !== "error") {
+        appendRow(tasks, "Sign in for task list", { tone: "muted" });
       }
       return;
     }
@@ -584,8 +588,8 @@
       : !data.public && status === "stale" ? "Stale" : metric(values.projects, "active"));
     $("project-card").hidden = !project;
     const message = $("project-message");
-    message.hidden = Boolean(data.public || project);
-    setText(message, status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
+    message.hidden = Boolean(project);
+    setText(message, data.public ? "Sign in for project details" : status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
     if (!project) return;
     const age = relativeDays(project.updated, today);
     const ageDays = Number.isFinite(age) ? Math.max(0, -age) : null;

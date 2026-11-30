@@ -3934,14 +3934,7 @@ function adaptV1(v1) {
             hl.containers.running !== null && hl.containers.running !== undefined
               ? hl.containers.total - hl.containers.running
               : null,
-          // Everything defined on this stack is meant to be up, so "stopped" is
-          // either expected-stopped (0 when nothing is down) or unknown when the
-          // counts are missing — never silently zero.
-          expected_running_stopped:
-            hl.containers.total === null || hl.containers.running === null ||
-            hl.containers.total === undefined || hl.containers.running === undefined
-              ? null
-              : hl.containers.total === hl.containers.running ? 0 : null,
+          expected_running_stopped: null,
           unhealthy: (hl.containers.unhealthy || []).length,
         },
         containers: containerNames.map((n) => ({ name: n, state: "running", stack: STACKS(n), health: null })),
@@ -4522,10 +4515,8 @@ function sectionMedia() {
     ${jf.movies !== undefined && jf.movies !== null
       ? cell({ label: "jellyfin library", value: valNum(jf.movies), sub: `${valNum(jf.series)} series · ${valNum(jf.episodes)} eps` })
       : cell({ label: "jellyfin sessions", value: valNum(jf.sessions), sub: num(jf.sessions) === 0 ? "idle" : "now playing" })}
-    ${rx.queued === undefined || rx.queued === null ? "" :
-      cell({ label: "remux queued", value: valNum(rx.queued), sub: `${valNum(rx.completed_today)} completed today` })}
-    ${lb.last_sync === undefined || lb.last_sync === null ? "" :
-      cell({ label: "letterboxd sync", value: lb.stale ? "stale" : "ok", state: lb.stale ? "warn" : "good", sub: fmtTimeShort(lb.last_sync) })}
+    ${cell({ label: "remux queued", value: valNum(rx.queued), sub: `${valNum(rx.completed_today)} completed today` })}
+    ${cell({ label: "letterboxd sync", value: lb.stale ? "stale" : val(lb.last_sync ? "ok" : "—"), state: lb.stale ? "warn" : "good", sub: fmtTimeShort(lb.last_sync) })}
   </div>`;
   const emptyNote = num(q.radarr) === 0 && num(q.sonarr) === 0 && num(dl.active) === 0
     ? `<div class="state" data-state="empty"><span class="t">media activity</span><span>queues empty · nothing downloading</span></div>`
@@ -4595,7 +4586,7 @@ function sectionPersonal() {
     <div class="cells">
       ${cell({ label: "tasks open", value: valNum(t.open), sub: `${valNum(t.overdue)} overdue` })}
       ${cell({ label: "overdue", value: valNum(t.overdue), state: num(t.overdue) > 0 ? "bad" : "good" })}
-      ${cell({ label: "school upcoming", value: valNum(sc.upcoming), sub: (sc.courses || []).map((c) => esc(c)).join(" · ") || "next 7 days" })}
+      ${cell({ label: "school upcoming", value: valNum(sc.upcoming), sub: (sc.courses || []).map((c) => esc(c)).join(" · ") || "—" })}
     </div>
     <div class="subgrid cols-2">
       <div><div class="subhead">task items</div>${tasksRows}</div>
