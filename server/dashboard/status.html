@@ -4522,8 +4522,10 @@ function sectionMedia() {
     ${jf.movies !== undefined && jf.movies !== null
       ? cell({ label: "jellyfin library", value: valNum(jf.movies), sub: `${valNum(jf.series)} series · ${valNum(jf.episodes)} eps` })
       : cell({ label: "jellyfin sessions", value: valNum(jf.sessions), sub: num(jf.sessions) === 0 ? "idle" : "now playing" })}
-    ${cell({ label: "remux queued", value: valNum(rx.queued), sub: `${valNum(rx.completed_today)} completed today` })}
-    ${cell({ label: "letterboxd sync", value: lb.stale ? "stale" : val(lb.last_sync ? "ok" : "—"), state: lb.stale ? "warn" : "good", sub: fmtTimeShort(lb.last_sync) })}
+    ${rx.queued === undefined || rx.queued === null ? "" :
+      cell({ label: "remux queued", value: valNum(rx.queued), sub: `${valNum(rx.completed_today)} completed today` })}
+    ${lb.last_sync === undefined || lb.last_sync === null ? "" :
+      cell({ label: "letterboxd sync", value: lb.stale ? "stale" : "ok", state: lb.stale ? "warn" : "good", sub: fmtTimeShort(lb.last_sync) })}
   </div>`;
   const emptyNote = num(q.radarr) === 0 && num(q.sonarr) === 0 && num(dl.active) === 0
     ? `<div class="state" data-state="empty"><span class="t">media activity</span><span>queues empty · nothing downloading</span></div>`
