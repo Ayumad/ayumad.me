@@ -76,6 +76,9 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
         free_gb: n(p.free_gb),
         used_pct: n(p.used_pct),
         health: p.health ?? null,
+        // ZFS error count and last scan result are health facts, not private data
+        errors: p.errors ?? null,
+        scan: p.scan ?? null,
       }))
     : [];
 
