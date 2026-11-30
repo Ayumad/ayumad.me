@@ -111,7 +111,7 @@ function wpJobs() {
   if (pend || !jobs || !jobs.length) {
     const cron = g(S.data, "surfaces.mac_mini.hermes.cron") || {};
     const note = pend
-      ? `collector pending · v2 not wired — per-job rows await the v2 collector`
+      ? `no collector yet — per-job rows await the v2 collector`
       : `no cron jobs in payload`;
     return `<div class="wp-jobs pending">
       <div>
@@ -147,7 +147,7 @@ function wpHomelab() {
   const p = g(S.data, "surfaces.p520") || {};
   if (p.pending) {
     return `<div class="wp-grid pending">
-      <div class="wp-note" style="grid-column:span 12">collector pending · v2 not wired — homelab surface awaits the v2 collector</div>
+      <div class="wp-note" style="grid-column:span 12">no collector yet — homelab surface awaits the v2 collector</div>
       <div class="cells wp-fill" style="grid-column:span 12">
         ${cell({ label: "p520 uptime", value: "—" })}
         ${cell({ label: "load 1/5/15", value: "—" })}
@@ -221,7 +221,7 @@ function wpServices() {
   const dv = g(S.data, "surfaces.docker_vm") || {};
   if (dv.pending) {
     return `<div class="wp-matrix pending">
-      <div class="wp-note">collector pending · v2 not wired — container matrix awaits the v2 collector</div>
+      <div class="wp-note">no collector yet — container matrix awaits the v2 collector</div>
       <div class="cells wp-fill">
         ${cell({ label: "defined", value: "—" })}
         ${cell({ label: "running", value: "—" })}
@@ -265,7 +265,7 @@ function wpMediaPersonal() {
   const rx = m.remux || {};
   const rpct = num(rx.queued) + num(rx.completed_today) > 0 ? Math.round(((num(rx.completed_today) || 0) / ((num(rx.completed_today) || 0) + (num(rx.queued) || 0))) * 100) : 0;
   const mediaHtml = m.pending
-    ? `<div class="wp-note">collector pending · v2 not wired — media surface awaits the v2 collector</div>
+    ? `<div class="wp-note">no collector yet — media surface awaits the v2 collector</div>
       <div class="cells wp-fill">
         ${cell({ label: "radarr queue", value: "—" })}
         ${cell({ label: "sonarr queue", value: "—" })}
