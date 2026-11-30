@@ -93,6 +93,7 @@ function adaptV1(v1) {
       disk_gb: x.disk_gb ?? null,
     })),
     pools: hl.pools ?? null,
+    smart: hl.smart ?? null,
     backups: hl.backups ?? null,
     snapshots: hl.snapshots ?? null,
     scrub_timers: hl.scrub_timers ?? null,
