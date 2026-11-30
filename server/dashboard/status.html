@@ -4595,7 +4595,7 @@ function sectionPersonal() {
     <div class="cells">
       ${cell({ label: "tasks open", value: valNum(t.open), sub: `${valNum(t.overdue)} overdue` })}
       ${cell({ label: "overdue", value: valNum(t.overdue), state: num(t.overdue) > 0 ? "bad" : "good" })}
-      ${cell({ label: "school upcoming", value: valNum(sc.upcoming), sub: (sc.courses || []).map((c) => esc(c)).join(" · ") || "—" })}
+      ${cell({ label: "school upcoming", value: valNum(sc.upcoming), sub: (sc.courses || []).map((c) => esc(c)).join(" · ") || "next 7 days" })}
     </div>
     <div class="subgrid cols-2">
       <div><div class="subhead">task items</div>${tasksRows}</div>
