@@ -1,21 +1,20 @@
 [
  {
   "date": "2026-11-28",
-  "summary": "Session journal for 2026-11-28: trip return — 5 crons resumed, wall feed live again; Pulse Voices study signup via Photon; coursework; Handshake blind day 5.",
+  "summary": "Session journal for 2026-11-28: trip return — 5 crons resumed, wall feed live again; a user-research panel study signup via Photon; coursework; career-portal blind day 5.",
   "highlights": [
    "**Trip ended cleanly:** three days away cost nothing — no failed jobs, no incidents, mini up 11 days, P520 up 11 days with the I/O stall down from 43% to 3.5% (one reading, not a fix).",
    "**The wall was the one casualty** — a kill-switch armed for the 7 AM departure froze the kiosk for ~60 h with nobody there to notice; now disarmed and serving fresh data.",
-   "**Pulse Voices account is live and the screener is filed** (up to $600 for ~60 min of AI-tool feedback); only the phone-side GPS verify and two onboarding steps remain.",
    "Coursework — details stay in the vault."
   ]
  },
  {
   "date": "2026-11-27",
-  "summary": "Session journal for 2026-11-27: second quiet trip day — only two Photon test pings, wall feed still dark since Thu 7 AM, fleet 770 runs / 0 failed, Handshake SSO blind a fourth day.",
+  "summary": "Session journal for 2026-11-27: second quiet trip day — only two Photon test pings, wall feed still dark since Thu 7 AM, fleet 770 runs / 0 failed, career-portal SSO blind a fourth day.",
   "highlights": [
    "**Second quiet trip day: 770/770 green.** Nothing on the automation side needs his hands — the wall kill-switch, vault sync and every digest behaved exactly as armed.",
    "**Photon is alive** — two test pings answered, which is the cheapest possible proof the gateway, model routing and delivery path survived six days without a real session.",
-   "**Two threads are waiting for him:** Handshake SSO (four days of blind inbox) and the disk at 91% / 18.9 GiB (27.9 GB of orphaned Chrome code-sign clones still need his ok).",
+   "**Two threads are waiting for him:** career-portal SSO (four days of blind inbox) and the disk at 91% / 18.9 GiB (27.9 GB of orphaned Chrome code-sign clones still need his ok).",
    "**Third standing warning is bookkeeping:** the NAS backup job's red status is stale until its Nov 28 04:40 fire.",
    "**Nothing broke on day two of the trip.** Fleet 771 runs across 24 jobs, 0 failures; Reminders↔Tasks dry-run `0 action(s) planned`; vault validator 660 notes, 0 invalid, 0 duplicates.",
    "**Closed the overdue iPhone 17 review.** Swappa live data (T-Mobile 256 GB: 14 listings averaging $777; mint sales of $660 and $749 on Nov 26-27) raised the sealed-unit band from $580-$700 to **$680-$800 (est. $750)**, and `review_by` moved to 2026-12-31. The old eBay sealed comp now errors out, so no direct sealed sale could be checked.",
@@ -26,15 +25,15 @@
  },
  {
   "date": "2026-11-26",
-  "summary": "Session journal for 2026-11-26: Thanksgiving departure day — quiet vault, wall feed went dark at 7:00 AM as armed, one Photon exchange on Obsidian's agent skill pack, fleet 771 runs / 0 failed, Handshake SSO still dead.",
+  "summary": "Session journal for 2026-11-26: Thanksgiving departure day — quiet vault, wall feed went dark at 7:00 AM as armed, one Photon exchange on Obsidian's agent skill pack, fleet 771 runs / 0 failed, career-portal SSO still dead.",
   "highlights": [
    "**The trip left cleanly from the automation's side** — wall dark at exactly 7:00 AM, cron steady at 771/0, vault committed, and the mini's own watchdog reports nothing worse than the standing warnings.",
-   "**Two open threads are still blind to him while he's away:** the P520 wall was never paused, and Handshake has produced no inbox data for three days.",
+   "**Two open threads are still blind to him while he's away:** the P520 wall was never paused, and career-portal has produced no inbox data for three days.",
    "**Disk is unchanged at 91% / 18.9 GiB** — the 27.9 GB of orphaned Chrome code-sign clones still wait on his ok, and that is the entire disk problem.",
    "Thanksgiving and departure day: the only human input was one tweet check, which is the right shape for a travel day.",
    "**Nothing broke today.** Fleet: 773 runs across 24 jobs, 0 failed; the wall kill-switch held all day (`dashboard_live.json` last written 06:59, `wall_pause_after` = 07:00 still in place); Reminders ↔ Tasks dry-run `0 action(s) planned`; vault validator 659 notes / 0 invalid / 0 duplicate groups / 0 unresolved.",
    "**Verified, not fixed — the red NAS job is stale.** `Encrypted NAS Recovery Backup` still reports its 2026-11-21 04:41 exit-1; the manual re-run that evening produced a verified 2.07 GB encrypted archive on the NAS, and `last_status` only clears at the next fire, 2026-11-28 04:40 (delivery `local`, failure path `photon`).",
-   "**Handshake blindness is now ~3 days:** 73 consecutive `no rows parsed (session expired or SPA stuck)` runs from 2026-11-24 00:39 through 22:48 tonight, covering both the hourly alerts and the 9:15 AM digest. Both deliver `local`, so it costs no Photon sends; it stays in todo-cleanup as a human sign-in.",
+   "**career-portal blindness is now ~3 days:** 73 consecutive `no rows parsed (session expired or SPA stuck)` runs from 2026-11-24 00:39 through 22:48 tonight, covering both the hourly alerts and the 9:15 AM digest. Both deliver `local`, so it costs no Photon sends; it stays in todo-cleanup as a human sign-in.",
    "**Closed a registry gap:** `Model Policy Apply` was paused 2026-11-25 18:50 with no reason recorded and was missing from `trip_mode.json` — added under `also_paused_unknown` so the resume pass asks instead of silently resuming it. Nothing was re-enabled.",
    "**Session sweep:** four sessions today — the 9:12 AM Photon exchange on Obsidian's agent skill pack (answered: not useful, it needs the desktop app or paid Sync), the 9:30 Daily Brief, the noon Ayumad.me monitor (silent, hash unchanged) and the 22:00 journal. No unresolved asks; **filed 0 tasks**.",
    "**Left alone:** disk 90% used / 20 GiB free — the 27.9 GB of orphaned Chrome code-sign clones still need his ok; the iPhone 17 note's `review_by` (2026-11-15) is the validator's one due review; one uncommitted file (this pass's validation report) belongs to the 15-min auto-sync."
@@ -50,7 +49,7 @@
    "**Trip mode is half-armed.** The noisy jobs are paused and the wall kill-switch is patched, but two steps died at the approval gate: the wall will still be lit at 7 AM and the P520 was never probed. Power loss is the real risk — FileVault plus no auto-login means a dark mini until someone is physically there.",
    "**Disk finally has a root cause**: 19 orphaned Chrome code-sign clones eating 27.9 GB since 11-18; deleting them frees more than the current 20 GiB headroom, and only the `code_sign_clone.JmG61b` copy is held open.",
    "**Wall feed kill-switch armed and proven.** Extracted the real guard (lines 12–18 of `dashboard_live_refresh.sh`) and ran it against throwaway `HOME`s: past timestamp → silent exit 0; future timestamp, garbage, empty file and missing file → all four fail open and run. 5/5 as designed. Then wrote `~/.hermes/state/wall_pause_after` = `2026-11-26T07:00:00-0800` (epoch 1795705200, parses to 7:00 AM PST). Confirmed with a real tick: `dashboard_live.json` rebuilt at 11:05 PM, three minutes after arming. `~/.hermes/state/trip_mode.json` updated from \"patched, not armed\" to armed with the test evidence.",
-   "**Handshake blindness found and filed.** The inbox digest logged `no rows parsed (session expired or SPA stuck)` on 23 consecutive hourly runs through 10:24 PM — the SSO session died on or before 11:01 PM Nov 24, so the hourly alerts and the morning digest have been reading nothing for a day. Filed as a Tech task due Nov 26.",
+   "**career-portal blindness found and filed.** The inbox digest logged `no rows parsed (session expired or SPA stuck)` on 23 consecutive hourly runs through 10:24 PM — the SSO session died on or before 11:01 PM Nov 24, so the hourly alerts and the morning digest have been reading nothing for a day. Filed as a Tech task due Nov 26.",
    "**Trip pre-departure decisions filed** as a Tech task due Nov 26 (FileVault, SER8 BIOS power-restore, P520 wall approval, return date) so the four pre-7 AM calls sit on every surface, not only in the status report.",
    "Job application pipeline work — details stay in the vault.",
    "**P520 wall pause stays unapproved.** The read-only probe and the kiosk-vm `onboot=0`/shutdown plan were blocked at the approval gate twice in the 5 PM session, and the registry says not to retry or re-route until Ayush answers. The wall therefore stays lit for the whole trip.",
@@ -77,7 +76,7 @@
  },
  {
   "date": "2026-11-23",
-  "summary": "Journal 2026-11-23: dscout $350 TV pre-screener submitted via CDP autofill, then locked (no edits) → correction email queued as Tech task; Daily Brief back after 19 empty days.",
+  "summary": "Journal 2026-11-23: a user-research pre-screener submitted via CDP autofill, then locked (no edits) → correction email queued as Tech task; Daily Brief back after 19 empty days.",
   "highlights": [
    "Job application pipeline work — details stay in the vault.",
    "**The Daily Brief is alive after 19 days of silence.** Root cause was a pre-run script that printed nothing on a quiet board; the fix landed Nov 22 and today's 6.9 KB brief is the first real proof. Longest-running silent defect in the fleet, now closed.",
@@ -171,7 +170,7 @@
    "Nothing agent-side is open from this pass. The 13 \"late fire\" warnings all trace to the single 21-hour outage window (11:33 Nov 17 → 08:25 Nov 18), not to 13 independent faults.",
    "Job application pipeline work — details stay in the vault.",
    "**Vault validator back to zero invalid.** `90 Operations/Hermes/Maintenance Report.md` is regenerated every 6 h and its template never wrote `aliases`, so the 641-note scan kept flagging it (1 invalid). Added `aliases: []` to both the note and `~/.hermes/scripts/maintenance_report.py` so the next regeneration stays clean; validator re-run after the fix.",
-   "**Unswept money ask filed.** The 11:33 session found $430 of live study incentives with nothing tracking them. The $200 Probe Research code (issued Sep 23, expires Dec 22) is now a `Tech` task due Dec 15, mirrored to Apple (`created->Apple` 23:03:55; dry-run `0 action(s) planned`), with a vault line under 🔴 Focus. The $150 Probe reward lapsed Nov 8 and the $80 Amazon card is probably dead — noted, not tasked.",
+   "**Unswept money ask filed.** The 11:33 session found unswept study incentives with nothing tracking them. One gift code (issued Sep 23, expires Dec 22) is now a `Tech` task due Dec 15, mirrored to Apple (`created->Apple` 23:03:55; dry-run `0 action(s) planned`), with a vault line under 🔴 Focus. The $150 Probe reward lapsed Nov 8 and the $80 Amazon card is probably dead — noted, not tasked.",
    "**Cleanup entry re-measured.** Disk gave back the morning's gain: **92% / 17.1 GiB free** at 23:00 vs 26 GB at 08:30. The vault line now carries tonight's number and drops the stale \"5.2 GB chrome-cdp\" reference (`cache/scratch` is 170 MB; `~/.hermes` totals 19 GB).",
    "Job application pipeline work — details stay in the vault.",
    "Coursework — details stay in the vault.",
@@ -185,7 +184,7 @@
  },
  {
   "date": "2026-11-17",
-  "summary": "Session journal for 2026-11-17: quiet day, no interactive sessions; cron clean until the Mac mini's Hermes gateway died at 11:30 AM (unclean exit, ~21h dark), Estate Sale Watch + School Drive Organizer + Handshake digest fired, Daily Brief still emitting 0-byte output.",
+  "summary": "Session journal for 2026-11-17: quiet day, no interactive sessions; cron clean until the Mac mini's Hermes gateway died at 11:30 AM (unclean exit, ~21h dark), Estate Sale Watch + School Drive Organizer + career-portal digest fired, Daily Brief still emitting 0-byte output.",
   "highlights": [
    "A quiet Tuesday that turned into an unplanned 21-hour Hermes outage — no user work was lost, because there wasn't any user work.",
    "The outage was the machine/gateway, not a job: the ledger attributes it to an unclean process death (SIGKILL/OOM/power), and the reboot at 4:27 PM did not bring the launchd gateway back without a GUI login.",
@@ -282,7 +281,7 @@
    "**Public journal feed** — 138 daily entries and 9 weekly reviews had been publishing verbatim; `journal_redact.py` now sits in the export path with a build-failing test.",
    "**Headphone ranking** — collection ordered by sonic identity, and the \"Isvarna has more sub-bass texture\" call was retired as an unmatched-level artifact (LCD-X is 7.1 dB more sensitive at 1 Vrms).",
    "Job application pipeline work — details stay in the vault.",
-   "**Replit mission app** — re-detached under launchd, `200` on local/LAN/private network at `[redacted]`; Handshake submission still needs a public link.",
+   "**Replit mission app** — re-detached under launchd, `200` on local/LAN/private network at `[redacted]`; career-portal submission still needs a public link.",
    "Job application pipeline work — details stay in the vault."
   ]
  },
@@ -445,7 +444,7 @@
   "summary": "Session journal for 2026-10-30: job application pipeline work, external-ATS ceiling exposed, resume-routing answer, Daily Brief, vault re-evicted at 96% disk.",
   "highlights": [
    "Job application pipeline work — details stay in the vault.",
-   "The real constraint is structural — most postings apply through the employer's ATS, which no form filler can touch from Handshake. `external_queue.md` is now the honest measure of that gap.",
+   "The real constraint is structural — most postings apply through the employer's ATS, which no form filler can touch from career-portal. `external_queue.md` is now the honest measure of that gap.",
    "Job application pipeline work — details stay in the vault.",
    "Capacity is the standing risk: 96 % disk keeps handing the vault to iCloud, and every journal/sync run now starts with a `brctl download` sweep that shouldn't be necessary.",
    "Job application pipeline work — details stay in the vault.",

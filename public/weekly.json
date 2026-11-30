@@ -105,7 +105,7 @@
      "Job application pipeline work — details stay in the vault.",
      "**P520 fix plan is written but unapproved** — ai-vm 24 GB → 16, docker-vm 16 → 24, qBittorrent capped at 4 GB with seed limits, ~1.3 TB of stale snapshots pruned, then `swapoff/swapon`. `tank` is at 97% capacity / 213 GB free / 69% fragmentation until that lands.",
      "Job application pipeline work — details stay in the vault.",
-     "**Two delivery paths are still broken in the fleet:** the vaultkeeper Session Journal job records `delivery_queued` (no gateway services that bot's queue), and the Handshake automation was found dead since Nov 9 — every hourly run logged `chrome/CDP unavailable - skipping` because Chrome binds `[redacted]` or `[::1]` depending on how it launches."
+     "**Two delivery paths are still broken in the fleet:** the vaultkeeper Session Journal job records `delivery_queued` (no gateway services that bot's queue), and the career-portal automation was found dead since Nov 9 — every hourly run logged `chrome/CDP unavailable - skipping` because Chrome binds `[redacted]` or `[::1]` depending on how it launches."
     ]
    },
    {
