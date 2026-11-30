@@ -87,6 +87,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
     hermes: {
       version: h.version ?? null,
       released: h.released ?? null,
+      commits_behind: n(h.commits_behind),
       cron_total: n(h.cron_total),
       cron_active: n(h.cron_active),
       cron_no_agent: n(h.cron_no_agent),
