@@ -118,6 +118,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       host: hl.host
         ? {
             name: "pve-host",
+            proxmox: hl.host.proxmox ?? null,
             uptime_s: n(hl.host.uptime_s),
             load: Array.isArray(hl.host.load)
               ? hl.host.load.map((x: unknown) => Number(x)).filter((x: number) => Number.isFinite(x))
