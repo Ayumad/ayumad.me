@@ -218,7 +218,7 @@ function adaptV1(v1) {
       },
       p520,
       docker_vm: dockerVm,
-      network: { tailscale: fleet, online, pihole: null, routes: null },
+      network: { tailscale: fleet, online, pihole: v1.pihole ?? null, routes: null },
       media,
       personal,
       external: { pending: true },

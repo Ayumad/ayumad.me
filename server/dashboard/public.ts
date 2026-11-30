@@ -61,6 +61,12 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
         disk_gb: null,
       }))
     : [];
+  // The GPU owner is identified by VM id, so it can inherit the same anonymised
+  // label the guests panel uses instead of rendering a bare "—".
+  const gpuOwnerLabel =
+    hl.gpu && Number.isFinite(Number(hl.gpu.owner_vm))
+      ? guests.find((g: any) => g.id === Number(hl.gpu.owner_vm))?.name ?? null
+      : null;
 
   const pools = Array.isArray(hl.pools)
     ? hl.pools.map((p: any) => ({
@@ -168,7 +174,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       services_up: n(hl.services_up),
       services_total: n(hl.services_total),
       gpu: hl.gpu
-        ? { owner_vm: n(hl.gpu.owner_vm), owner_name: null, mode: hl.gpu.mode ?? null }
+        ? { owner_vm: n(hl.gpu.owner_vm), owner_name: gpuOwnerLabel, mode: hl.gpu.mode ?? null }
         : null,
     },
     tasks: { open: n(tasks.open), overdue: n(tasks.overdue), items: [] },
@@ -216,6 +222,13 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
     journal: Array.isArray(v1.journal)
       ? v1.journal.map((e: any) => ({ date: e?.date ?? null, summary: "" }))
       : [],
+    pihole: v1.pihole
+      ? {
+          status: v1.pihole.status ?? null,
+          queries_24h: n(v1.pihole.queries_24h),
+          blocked_pct: n(v1.pihole.blocked_pct),
+        }
+      : null,
     now: {
       active_projects: n(now.active_projects),
       planned_projects: n(now.planned_projects),
