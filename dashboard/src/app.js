@@ -108,7 +108,11 @@ function parseSnapshot(name) {
 /* ---------- findings ---------- */
 
 const RANK = { bad: 0, warn: 1, info: 2 };
-const containerWarn = (c) => num(c.cpu_pct) >= 50 || num(c.mem_mb) >= 2048;
+// The top-RAM container is a signal, not a fault — every stack has one, and a
+// guest parks spare pages in page cache, so RAM alone reds the header forever
+// (kamiyomu sat at 3.3 GB of a 16 GB guest). Warn only when one container is big
+// enough to threaten the guest; CPU is a rate, visible on the VM's own tile.
+const containerWarn = (c) => num(c.mem_mb) >= 6144;
 
 function findings(d) {
   const out = [];
@@ -148,7 +152,10 @@ function findings(d) {
   }
 
   for (const g of arr(hl.guests)) {
-    if (g.onboot === true && g.status !== "running") add("warn", "P520", `Guest ${show(g.name)} is ${show(g.status)}`, "set to start on boot");
+    // A GPU guest that is stopped because the card is in the other GPU guest is a
+    // handoff, not a failure to start: ai-vm and the kiosk take turns on the 3060.
+    const handoff = g.gpu_capable === true && num(hl.gpu?.owner_vm) !== null && num(hl.gpu?.owner_vm) !== g.id;
+    if (g.onboot === true && g.status !== "running" && !handoff) add("warn", "P520", `Guest ${show(g.name)} is ${show(g.status)}`, "set to start on boot");
     const gm = num(g.activity?.mem_pct);
     if (g.status === "running" && gm !== null && gm >= 85) {
       add(gm >= 95 ? "bad" : gm >= 90 ? "warn" : "info", "P520", `${show(g.name)} memory at ${Math.round(gm)}%`, `${fixed(num(g.mem_mb) / 1024, 0)} GB allocated`);
@@ -159,7 +166,12 @@ function findings(d) {
     if (p.health && p.health !== "ONLINE") add("bad", "Storage", `Pool ${show(p.name)} is ${show(p.health)}`);
     if (typeof p.errors === "string" && !/no known data errors/i.test(p.errors)) add("bad", "Storage", `Pool ${show(p.name)} reports errors`, show(p.errors));
     const used = num(p.used_pct);
-    if (used !== null && used >= 80) add(used >= 90 ? "bad" : "warn", "Storage", `${show(p.name)} is ${used}% full`, `${tib(p.free_gb)} TiB free`);
+    // tank runs near-full by design (media pool) — the standing policy is to page
+    // only above 98%, so mirror the cron monitor's per-pool thresholds instead of
+    // the generic 80/90 pair, which raised a permanent warning at 83%.
+    const warnAt = p.name === "tank" ? 98 : 80;
+    const badAt = p.name === "tank" ? 99 : 90;
+    if (used !== null && used >= warnAt) add(used >= badAt ? "bad" : "warn", "Storage", `${show(p.name)} is ${used}% full`, `${tib(p.free_gb)} TiB free`);
     const scrub = parseScrub(p.scan);
     if (p.never_scrubbed) add("warn", "Storage", `${show(p.name)} has never been scrubbed`);
     else if (scrub?.at && ageS(scrub.at) > 35 * 86400) add("warn", "Storage", `${show(p.name)} last scrubbed ${dur(ageS(scrub.at))} ago`);
