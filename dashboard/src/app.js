@@ -325,7 +325,9 @@ function verdictHtml(list, d) {
   if (!d && S.source === "error") sentence = `Couldn't read the snapshot${S.error ? ` (${esc(S.error)})` : ""}. Retrying every minute.`;
   else if (!d) sentence = "Loading snapshot…";
   else if (bad || warn) sentence = [bad ? plural(bad, "fault") : "", warn ? plural(warn, "warning") : ""].filter(Boolean).join(" · ");
-  else sentence = "Nothing needs attention.";
+  // Info rows are notes, not work — saying "nothing needs attention" above a
+  // populated NEEDS YOU list reads as a contradiction.
+  else sentence = list.length ? `No action required · ${plural(list.length, "note")}.` : "Nothing needs attention.";
 
   let fresh = "";
   if (genAge !== null) {
