@@ -1,12 +1,31 @@
 [
  {
+  "date": "2026-11-30",
+  "summary": "Session journal for 2026-11-30: coursework, status-page audit + T3 fixes, iso-sync/threshold repairs, iPad ink stack, 3DS SD backups.",
+  "highlights": [
+   "Project #5 is built, verified two independent ways, and logged — and the cross-check earned its keep by catching a real SCAN undercount of ~4,900 cylinders.",
+   "The status page moved from \"how much of this is useful\" to five shipped, separately verified fixes, with the public/signed-in split now actually hiding the opsec fields.",
+   "iso-sync on the P520 is self-healing again (it picks 26.11 up automatically once that goes stable); the tank warning was a page bug, not a disk problem.",
+   "Still his to decide: docker-vm memory (bump vs cap kamiyomu) and the iPad ink app / Syncthing-writer question."
+  ]
+ },
+ {
   "date": "2026-11-29",
   "summary": "Session journal for 2026-11-29: status page FAULT→OK/0 alerts, 670 GB tank reclaim + offsite backup cron; T3 Code router live; Hermes 0.23.5; vault RAG retuned; paid-study admin",
   "highlights": [
    "**The status page went FAULT/6 → OK/0 in one afternoon**, and most of it was real work: 55/55 containers, 7 SMART drives wired, fleet and journal panels restored (anonymised), Pi-hole and GPU cells live — plus 670 GB back on `tank` and the first genuine off-machine copy of `tank/photos` + `tank/MM`.",
    "**Hermes now offloads code.** T3 Code is the default executor for project work behind a quota-aware router, and the 5-minute watcher delivered its first real alerts that evening. The late Codex thread on the same day retuned the vault RAG — a cross-encoder rerank took the held-out set from 0.750 to 0.958 recall@5 and proved the 3060 doesn't help retrieval, so search stays CPU-only on the mini.",
    "**The updater was the hidden bug:** a network blip in `hermes update --check` was read as \"nothing to do\", so v0.23.5 sat uninstalled since Nov 22. Retries fixed it; 0.23.5 landed tonight and retired the old venv.",
-   "Paid-study admin — details stay in the vault."
+   "Paid-study admin — details stay in the vault.",
+   "**The 0.23.5 venv retirement broke more than one job.** `/Users/ayumad/.hermes/hermes-agent/venv` became `venv.retired-20261129`, which is the literal interpreter `Chrome CDP Prune` had pinned — 3/8 runs failed with `Interpreter not found`. Cleared the job's hardcoded `interpreter` so it follows Hermes' own Python, restored `hermes-agent/venv` as a symlink into the live content-hashed environment, and re-ran it: `Ran now: succeeded.` Every skill-documented `venv/bin/python3 …` command (task_snapshot, school_snapshot, gtasks_*, reminders sync) resolves again.",
+   "**Wrote `~/.hermes/scripts/tasks_full_dump.py`**, which the todo-skill has been mandating before every render while pointing at a file that did not exist. Bare mode dumps all 52 open Google Tasks with no 7-day hiding; `--done \"\"` dumps every completed item.",
+   "Coursework — details stay in the vault.",
+   "**Corrected the Full Disk Access instruction** in the vault cleanup entry: it named the retired venv path. The gateway actually runs `/Users/ayumad/.hermes/tools/python-3.14.9+20261021-darwin-arm64/bin/python3`, verified from `gateway.pid` → `ps`, so that is the binary a TCC grant must name.",
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**EchoSphere** — the 12-week build's W12 ended today and the canonical note's last touch is 2026-10-19, so neither the wrap nor the Nov 27 check-in is recorded. Not filed as a cleanup item (list is at its cap of 10); flagged for him to confirm.",
+   "The FDA grant itself is human-only (TCC prompt).",
+   "The next `hermes update` re-hashes the environment dir, so the `venv` symlink will need re-pointing; the durable form is migrating references to the stable `~/.hermes/bin/hermes-python` shim. Logged as agent work, not his."
   ]
  },
  {
