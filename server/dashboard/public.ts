@@ -58,6 +58,10 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
         status: g.status ?? null,
         onboot: typeof g.onboot === "boolean" ? g.onboot : null,
         gpu: g.gpu === true,
+        // Which guests CAN take the passthrough card — a capability flag, not an
+        // identifier. The findings panel needs it to tell a handoff from a guest
+        // that simply failed to start.
+        gpu_capable: g.gpu_capable === true,
         activity: g.activity
           ? { cpu_pct: n(g.activity.cpu_pct), mem_pct: n(g.activity.mem_pct) }
           : null,
