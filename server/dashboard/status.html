@@ -893,8 +893,11 @@ const WALL_DATA = "./dashboard.json"; // dashboard_serve.py on the Mac mini (tai
 const TIMEOUT_MS = 5000;
 const REFRESH_MS = 60000;
 const TICK_MS = 30000;
-const STALE_H = 1.5; // snapshot older than this: say the verdict may be out of date
-const DEAD_H = 24;
+// The Dashboard Refresh cron publishes the sealed snapshot every 360 min, so a
+// 1.5 h staleness bar made the page confess staleness for 4.5 of every 6 hours.
+// Flag one missed cycle (+1 h), and call it dead after two.
+const STALE_H = 7; // snapshot older than this: say the verdict may be out of date
+const DEAD_H = 13;
 
 const S = { data: null, source: "loading", error: null };
 const app = document.getElementById("app");
