@@ -38,6 +38,13 @@ function pct(v) {
   return n === null ? DASH : `${Math.round(n)}%`;
 }
 
+function trafficSize(bytes) {
+  const value = num(bytes);
+  if (value === null) return DASH;
+  const [unit, scale] = [["GB", 1e9], ["MB", 1e6], ["kB", 1e3], ["B", 1]].find(([, scale]) => value >= scale) || ["B", 1];
+  return `${(value / scale).toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit}`;
+}
+
 function dur(seconds) {
   const s = num(seconds);
   if (s === null || s < 0) return DASH;
@@ -101,6 +108,7 @@ function parseSnapshot(name) {
 /* ---------- findings ---------- */
 
 const RANK = { bad: 0, warn: 1, info: 2 };
+const containerWarn = (c) => num(c.cpu_pct) >= 50 || num(c.mem_mb) >= 2048;
 
 function findings(d) {
   const out = [];
@@ -165,7 +173,7 @@ function findings(d) {
   if (b) {
     const age = num(b.newest_age_h);
     if (age !== null && age > 26) add(age > 50 ? "bad" : "warn", "Backups", `Newest backup is ${dur(age * 3600)} old`, show(b.schedule));
-    if (b.offsite === false) add("warn", "Backups", "No off-machine copy of backups", show(b.destination));
+    if (b.offsite === false) add("warn", "Backups", "No off-machine copy of backups", b.destination ? show(b.destination) : "");
     else if (b.offsite === true) {
       const oAge = num(b.offsite_age_h);
       if (oAge !== null && oAge > 48) add("warn", "Backups", `Offsite copy is ${dur(oAge * 3600)} old`);
@@ -195,7 +203,15 @@ function findings(d) {
     if (restarting.length) add("warn", "docker-vm", `${plural(restarting.length, "container")} restarting`, restarting.slice(0, 4).map(esc).join(", "));
     const down = num(c.total) !== null && num(c.running) !== null ? num(c.total) - num(c.running) : 0;
     if (down > 0) add("warn", "docker-vm", `${plural(down, "container")} not running`);
+    const top = arr(c.stats)[0];
+    if (top && containerWarn(top)) {
+      const ram = num(top.mem_mb);
+      add("warn", "docker-vm", `${show(top.name)} · ${trafficSize(ram === null ? null : ram * 1e6)} · ${pct(top.cpu_pct)} CPU`);
+    }
   }
+
+  const prom = hl.prom;
+  if (num(prom?.down) > 0) add("warn", "Services", `Prometheus: ${fixed(prom.down)}/${fixed(prom.total)} node targets down`);
 
   const services = arr(hl.services);
   const downSvc = services.filter((s) => s.up === false);
@@ -261,6 +277,7 @@ function headerHtml() {
     auth: ["live", "signed in"],
     public: ["mute", "public"],
     wall: ["live", "tailnet"],
+    fixture: ["mute", "fixture"],
     error: ["bad", "no data"],
   }[S.source] || ["mute", S.source];
   const signIn = S.source === "public" ? `<a class="hbtn" href="/dashboard/login?next=%2Fstatus">Sign in</a>` : "";
@@ -394,13 +411,27 @@ function p520Panel(d) {
       ${gauge("Memory", host.mem_used_gb, host.mem_total_gb, level(memPct, 85, 95), `${fixed(host.mem_used_gb, 1)} / ${fixed(host.mem_total_gb, 0)} GB`)}
     </div>
     <div class="kvs">
-      ${kv("Proxmox", show(host.proxmox))}
+      ${host.proxmox ? kv("Proxmox", show(host.proxmox)) : ""}
+      ${host.cpu ? kv("CPU", show(host.cpu)) : ""}
       ${kv("Uptime", dur(host.uptime_s))}
       ${kv("Failed units", fixed(host.failed_units), num(host.failed_units) > 0 ? "warn" : "")}
       ${kv("Link", nics.length ? nics.map((n) => `${num(n.speed_mbps) >= 1000 ? (n.speed_mbps / 1000).toFixed(1).replace(/\.0$/, "") + "G" : fixed(n.speed_mbps) + "M"}`).join(" + ") + " up" : DASH)}
       ${gpu ? kv("GPU · 3060", `${show(gpu.owner_name)} <span class="muted">· ${show(gpu.mode)}</span>`) : ""}
     </div>`;
   return panel("P520", hint, body, { id: "p520", hintState });
+}
+
+function containersPanel(d) {
+  const stats = arr(d.homelab?.containers?.stats);
+  const rows = stats.map((c) => {
+    const warn = containerWarn(c);
+    const mem = num(c.mem_mb);
+    const label = `${dot(warn ? "warn" : "ok", warn ? "high resource use" : "ok")} ${show(c.name)}`;
+    const metrics = `<span>${pct(c.cpu_pct)} CPU · ${mem === null ? DASH : `${fixed(mem)} MB`} RAM</span>
+      <span class="ctr-net muted">RX ${trafficSize(c.net_in_bytes)} · TX ${trafficSize(c.net_out_bytes)}</span>`;
+    return kv(`<span class="ctr-name">${label}</span>`, metrics, warn ? "warn" : "ok");
+  }).join("");
+  return panel("Top containers", "docker-vm", rows ? `<div class="kvs">${rows}</div>` : empty(DASH), { id: "containers" });
 }
 
 function guestsPanel(d) {
@@ -471,12 +502,12 @@ function protectionPanel(d) {
   const age = num(b?.newest_age_h);
   const ageState = age === null ? "none" : age > 50 ? "bad" : age > 26 ? "warn" : "ok";
   const offAge = num(b?.offsite_age_h);
-  const offText =
-    b?.offsite === false
-      ? `<span class="warnText">none</span>`
-      : b?.offsite === true
-        ? `${show(b.offsite_detail)} · ${offAge === null ? DASH : dur(offAge * 3600) + " ago"} · ${fixed(b.offsite_gb, 2)} GB`
-        : DASH;
+  const offGb = num(b?.offsite_gb);
+  const offText = typeof b?.offsite === "boolean" ? [
+    b.offsite ? (b.offsite_detail ? show(b.offsite_detail) : "yes") : '<span class="warnText">no</span>',
+    offAge === null ? "" : `${dur(offAge * 3600)} ago`,
+    offGb === null ? "" : `${fixed(offGb, 2)} GB`,
+  ].filter(Boolean).join(" · ") : DASH;
   const body = `
     <div class="gauges">
       ${gauge("Last backup", age === null ? null : Math.min(age, 26), 26, ageState, age === null ? DASH : `${dur(age * 3600)} ago`)}
@@ -485,8 +516,8 @@ function protectionPanel(d) {
     <div class="kvs">
       ${kv("Schedule", show(b?.schedule))}
       ${kv("Archives", fixed(b?.count))}
-      ${kv("Target", show(b?.destination))}
-      ${kv("Off-machine", offText, b?.offsite === false ? "warn" : "")}
+      ${b?.destination ? kv("Target", show(b.destination)) : ""}
+      ${kv("Off-machine copy", offText, b?.offsite === false ? "warn" : "")}
       ${kv("Snapshots", `${fixed(hl.snapshots)}${snapAt ? ` <span class="muted">· newest ${dur(ageS(snapAt))} ago</span>` : ""}`)}
       ${kv("Scrub timers", fixed(hl.scrub_timers), num(hl.scrub_timers) === 0 ? "warn" : "")}
     </div>`;
@@ -538,11 +569,15 @@ function servicesPanel(d) {
   const containerLine = c
     ? `<p class="subline">${dot(num(c.running) === num(c.total) ? "ok" : "warn", "containers")}<span class="num">${fixed(c.running)} / ${fixed(c.total)}</span> containers running on docker-vm</p>`
     : "";
+  const prom = hl.prom;
+  const promLine = prom
+    ? `<p class="subline">${dot(num(prom.down) > 0 ? "warn" : "ok", "target health")}<span>Prometheus ${fixed(prom.up)}/${fixed(prom.total)} targets</span></p>`
+    : "";
   if (!services.length) {
     const up = num(hl.services_up);
     const total = num(hl.services_total);
     const text = total ? `${fixed(up)} / ${fixed(total)} answering. Per-service checks aren't in this snapshot.` : "No service checks in this snapshot.";
-    return panel("Services", DASH, empty(text) + containerLine, { id: "svc" });
+    return panel("Services", DASH, empty(text) + containerLine + promLine, { id: "svc" });
   }
   const up = services.filter((s) => s.up).length;
   const p50 = median(services.map((s) => num(s.ms)));
@@ -564,7 +599,10 @@ function servicesPanel(d) {
       const rows = list
         .map((s) => {
           const ms = num(s.ms);
-          return `<li class="srow">${dot(s.up ? (ms >= 1000 ? "warn" : "ok") : "bad", s.up ? "up" : "down")}<span class="sname">${show(s.name)}</span><span class="ms num ${s.up ? "" : "badText"}">${s.up ? (ms === null ? DASH : `${ms} ms`) : "down"}</span></li>`;
+          const rx = num(s.net_in_bytes);
+          const tx = num(s.net_out_bytes);
+          const traffic = rx === null || tx === null ? null : rx + tx;
+          return `<li class="srow">${dot(s.up ? (ms >= 1000 ? "warn" : "ok") : "bad", s.up ? "up" : "down")}<span class="sname">${show(s.name)}</span><span class="ms num ${s.up ? "" : "badText"}">${s.up ? (ms === null ? DASH : `${ms} ms`) : "down"}</span>${traffic === null ? "" : `<span class="service-traffic ms num">${traffic < 1e6 ? "idle" : trafficSize(traffic)}</span>`}</li>`;
         })
         .join("");
       return `<div class="sgroup">${head}<ul>${rows}</ul></div>`;
@@ -573,7 +611,7 @@ function servicesPanel(d) {
   return panel(
     "Services",
     `${up}/${services.length} answering · p50 ${p50 === null ? DASH : `${p50} ms`}`,
-    `${containerLine}<div class="sgrid">${blocks}</div>`,
+    `${containerLine}${promLine}<div class="sgrid">${blocks}</div>`,
     { id: "svc" },
   );
 }
@@ -636,7 +674,7 @@ function render() {
     ? `<div class="plant">
         <div class="col" aria-label="Compute">
           <h2 class="colhead">Compute</h2>
-          ${macPanel(d)}${p520Panel(d)}${guestsPanel(d)}
+          ${macPanel(d)}${p520Panel(d)}${guestsPanel(d)}${containersPanel(d)}
         </div>
         <div class="col" aria-label="Storage and protection">
           <h2 class="colhead">Storage &amp; protection</h2>
@@ -716,8 +754,14 @@ async function load() {
 }
 
 initTheme();
-render();
-load().then(() => {
-  setInterval(load, REFRESH_MS);
-  setInterval(render, TICK_MS);
-});
+if (new URLSearchParams(location.search).get("fixture") === "1") {
+  S.data = JSON.parse(document.getElementById("status-fixture").content.textContent);
+  S.source = "fixture";
+  render();
+} else {
+  render();
+  load().then(() => {
+    setInterval(load, REFRESH_MS);
+    setInterval(render, TICK_MS);
+  });
+}

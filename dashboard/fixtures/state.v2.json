@@ -1,0 +1,47 @@
+{
+  "schema": "ayumad.dashboard/2",
+  "generated_at": "2026-11-30T09:00:00-08:00",
+  "hermes": {
+    "version": "1.0.0",
+    "cron_total": 8,
+    "cron_active": 7,
+    "active_runs": 0,
+    "host": { "cpu_pct": 8, "mem_pct": 50, "mem_used_gb": 8, "mem_total_gb": 16, "load": [1.1, 0.5, 0.4] },
+    "disk": { "used_pct": 45, "free_gb": 120 }
+  },
+  "homelab": {
+    "reachable": true,
+    "checked_at": "2026-11-30T09:00:00-08:00",
+    "host": {
+      "uptime_s": 180000,
+      "load": [2, 1, 0.5],
+      "cores": 12,
+      "mem_used_gb": 24,
+      "mem_total_gb": 64,
+      "failed_units": 2,
+      "failed_list": ["foo.service", "bar.service"]
+    },
+    "backups": { "count": 20, "newest_age_h": 7, "schedule": "daily 3:30 AM", "offsite": true, "offsite_age_h": 5, "offsite_gb": 42 },
+    "pools": [{ "name": "pool-01", "size_gb": 2048, "alloc_gb": 1024, "free_gb": 1024, "used_pct": 50, "health": "ONLINE" }],
+    "snapshots": 20,
+    "scrub_timers": 1,
+    "containers": {
+      "running": 4,
+      "total": 4,
+      "stats": [
+        { "name": "ctr-01", "cpu_pct": 202, "mem_mb": 5900, "net_in_bytes": 500000000, "net_out_bytes": 12000000 },
+        { "name": "ctr-02", "cpu_pct": 4, "mem_mb": 512, "net_in_bytes": 0, "net_out_bytes": 0 },
+        { "name": "ctr-03", "cpu_pct": null, "mem_mb": null, "net_in_bytes": null, "net_out_bytes": null }
+      ]
+    },
+    "services": [
+      { "name": "svc-01", "group": "core", "up": true, "ms": 18, "net_in_bytes": 0, "net_out_bytes": 0 },
+      { "name": "svc-02", "group": "core", "up": true, "ms": 30, "net_in_bytes": 8000000, "net_out_bytes": 4000000 },
+      { "name": "svc-03", "group": "core", "up": true, "ms": 37, "net_in_bytes": 1000000000, "net_out_bytes": 200000000 },
+      { "name": "svc-04", "group": "core", "up": true, "ms": 45, "net_in_bytes": null, "net_out_bytes": null }
+    ],
+    "services_up": 4,
+    "services_total": 4,
+    "prom": { "total": 4, "up": 2, "down": 2, "down_targets": ["192.0.2.1:9100", "192.0.2.2:9100"] }
+  }
+}

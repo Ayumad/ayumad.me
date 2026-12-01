@@ -17,7 +17,7 @@ Not here: tasks, school, calendar, journal, music (all on `/dashboard`). No numb
 
 - `GET /status/data` (`api/dashboard.ts`): the full Hermes snapshot when signed in, otherwise `readPublicSnapshot()` from `server/dashboard/public.ts`. The page renders either one; the public projection just carries fewer names.
 - Fallback `./dashboard.json` when the page is served by `~/.hermes/scripts/dashboard_serve.py` on the Mac mini.
-- Shape: the Hermes v1 payload (`hermes`, `homelab`, `fleet`, `pihole`, `errors`, `generated_at`), built by `~/.hermes/scripts/dashboard_build.py`. No fixture; `dashboard/verify.mjs` renders against `~/.hermes/state/dashboard_live.json`.
+- Shape: the Hermes v1 payload (`hermes`, `homelab`, `fleet`, `pihole`, `errors`, `generated_at`), built by `~/.hermes/scripts/dashboard_build.py`. `/status?fixture=1` uses the sanitized fixture, and `dashboard/verify.mjs` also checks the live snapshot when available.
 - On failure the last good snapshot stays up; the verdict's age line carries the warning. With no data at all the verdict reads `NO DATA` with the reason.
 
 ## Findings (`findings()` in `src/app.js`)
@@ -32,12 +32,14 @@ Derived in the browser from numbers, one rule set for both views. The collector'
 
 Verdict: any fault → `FAULT`, any warning → `DEGRADED`, else `NOMINAL`. Info never moves the verdict. Snapshot age > 1.5 h turns the age line amber, > 24 h red.
 
+The top container warns at 50% CPU or 2048 MB RAM. Prometheus warns when a target is down. The services panel shows cumulative Docker network counters where the signed-in snapshot includes them.
+
 ## Layout
 
 - Header: `AYUMAD / STATUS`, Life link, Sign in (public only), source pill, theme toggle (dark default).
 - Verdict band: word + summary + age + coverage on the left; "Needs you" list on the right.
 - Three columns, each a stack of panels:
-  - **Compute:** Mac mini, P520, guests
+  - **Compute:** Mac mini, P520, guests, top containers
   - **Storage & protection:** pools, protection, disks
   - **Services & network:** services, network, media pipeline
 - 2 columns under 1180 px, 1 under 760 px. No horizontal scroll at 390 px.
@@ -49,10 +51,12 @@ Verdict: any fault → `FAULT`, any warning → `DEGRADED`, else `NOMINAL`. Info
 
 - hostnames, IPs or URLs
 - service, container or tailnet peer names (guests become `vm-NN` / `lxc-NN`, peers `node-NN`)
-- failed unit names, NIC names, dataset paths
+- mount-path unit names, NIC names, dataset paths
+- hypervisor version, CPU model, backup destination or site detail, Hermes token counts
+- per-service traffic counters or Prometheus target addresses
 - task, school or calendar text
 
-`public.test.ts` pins this, and `verify.mjs` checks the rendered public page for every private name in the live payload.
+Failed units with generic names are published. Top containers use `ctr-NN` identifiers and Prometheus shows target counts. `public.test.ts` checks the projection, and `verify.mjs` checks the rendered public page.
 
 ## Rules
 

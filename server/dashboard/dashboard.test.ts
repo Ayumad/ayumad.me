@@ -2,6 +2,7 @@ import { scryptSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "../../api/dashboard";
 import { createSession, dashboardAccount, readSession } from "./auth";
+import * as snapshot from "./snapshot";
 
 const origin = "https://example.test";
 const salt = Buffer.alloc(16, 1);
@@ -47,6 +48,36 @@ describe("dashboard access", () => {
       const data = await GET(request(dataView));
       expect(data.status).toBe(503);
       expect(data.headers.get("cache-control")).toContain("no-store");
+    }
+  });
+
+  it("serves redacted status data unsigned and the original snapshot signed in", async () => {
+    const full = {
+      hermes: { tokens: { month_calls: 42 } },
+      homelab: {
+        host: { proxmox: "test-version", cpu: "test-model", failed_units: 2, failed_list: ["foo.service", "bar.service"] },
+        backups: { destination: "/test/backup", offsite_detail: "test site", offsite: true },
+      },
+    };
+    const reader = vi.spyOn(snapshot, "readSnapshot").mockResolvedValue(JSON.stringify(full));
+    try {
+      const anon = await GET(request("status-data"));
+      expect(anon.status).toBe(200);
+      const projected = await anon.json();
+      expect(projected.public).toBe(true);
+      expect(projected.hermes).not.toHaveProperty("tokens");
+      expect(projected.homelab.host).not.toHaveProperty("proxmox");
+      expect(projected.homelab.host).not.toHaveProperty("cpu");
+      expect(projected.homelab.host.failed_list).toEqual(["foo.service", "bar.service"]);
+      expect(projected.homelab.backups).not.toHaveProperty("destination");
+      expect(projected.homelab.backups).not.toHaveProperty("offsite_detail");
+
+      const cookie = createSession(dashboardAccount(config)!).split(";")[0];
+      const signedIn = await GET(request("status-data", cookie));
+      expect(signedIn.status).toBe(200);
+      expect(await signedIn.json()).toEqual(full);
+    } finally {
+      reader.mockRestore();
     }
   });
 

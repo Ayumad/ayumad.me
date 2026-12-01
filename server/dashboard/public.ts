@@ -1,6 +1,5 @@
 /* Public projection of the encrypted dashboard snapshot.
-   Counts and health only: no hostnames, IPs, task titles, school items,
-   peer names, container names, or timeline text. */
+   Operational health with anonymized identifiers and sanitized failed units. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { readSnapshot } from "./snapshot.js";
 
@@ -115,13 +114,6 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       skills: n(h.skills),
       memory: h.memory ?? null,
       disk: h.disk ?? null,
-      tokens: h.tokens
-        ? {
-            month_calls: n(h.tokens.month_calls),
-            month_out_m: n(h.tokens.month_out_m),
-            cache_share: n(h.tokens.cache_share),
-          }
-        : null,
     },
     homelab: {
       reachable: hl.reachable ?? null,
@@ -129,8 +121,6 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       host: hl.host
         ? {
             name: "pve-host",
-            proxmox: hl.host.proxmox ?? null,
-            cpu: hl.host.cpu ?? null,
             uptime_s: n(hl.host.uptime_s),
             load: Array.isArray(hl.host.load)
               ? hl.host.load.map((x: unknown) => Number(x)).filter((x: number) => Number.isFinite(x))
@@ -139,6 +129,11 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             mem_used_gb: n(hl.host.mem_used_gb),
             mem_total_gb: n(hl.host.mem_total_gb),
             failed_units: n(hl.host.failed_units),
+            failed_list: Array.isArray(hl.host.failed_list)
+              ? hl.host.failed_list
+                  .filter((unit: unknown) => typeof unit === "string" && /^[\w.@:-]+\.[\w-]+$/.test(unit) && !unit.startsWith("mnt-"))
+                  .slice(0, 4)
+              : [],
             // Link speed and state only; NIC names and addresses stay private.
             nics: Array.isArray(hl.host.nics)
               ? hl.host.nics.map((x: any) => ({ speed_mbps: n(x?.speed_mbps), state: x?.state ?? null }))
@@ -170,9 +165,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             count: n(hl.backups.count),
             newest_age_h: n(hl.backups.newest_age_h),
             schedule: hl.backups.schedule ?? null,
-            destination: hl.backups.destination ?? null,
             offsite: hl.backups.offsite ?? null,
-            offsite_detail: hl.backups.offsite_detail ?? null,
             offsite_age_h: n(hl.backups.offsite_age_h),
             offsite_gb: n(hl.backups.offsite_gb),
           }
@@ -185,8 +178,18 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
             unhealthy_count: Array.isArray(hl.containers.unhealthy) ? hl.containers.unhealthy.length : null,
             restarting: [],
             names: [],
+            stats: Array.isArray(hl.containers.stats)
+              ? hl.containers.stats.map((s: any, i: number) => ({
+                  name: `ctr-${String(i + 1).padStart(2, "0")}`,
+                  cpu_pct: n(s?.cpu_pct),
+                  mem_mb: n(s?.mem_mb),
+                  net_in_bytes: n(s?.net_in_bytes),
+                  net_out_bytes: n(s?.net_out_bytes),
+                }))
+              : [],
           }
         : null,
+      prom: hl.prom ? { total: n(hl.prom.total), up: n(hl.prom.up), down: n(hl.prom.down) } : null,
       media: hl.media
         ? {
             torrents: n(hl.media.torrents),
