@@ -975,7 +975,12 @@ function findings(d) {
     if (p.health && p.health !== "ONLINE") add("bad", "Storage", `Pool ${show(p.name)} is ${show(p.health)}`);
     if (typeof p.errors === "string" && !/no known data errors/i.test(p.errors)) add("bad", "Storage", `Pool ${show(p.name)} reports errors`, show(p.errors));
     const used = num(p.used_pct);
-    if (used !== null && used >= 80) add(used >= 90 ? "bad" : "warn", "Storage", `${show(p.name)} is ${used}% full`, `${tib(p.free_gb)} TiB free`);
+    // tank runs near-full by design (media pool) — the standing policy is to page
+    // only above 98%, so mirror the cron monitor's per-pool thresholds instead of
+    // the generic 80/90 pair, which raised a permanent warning at 82%.
+    const warnAt = p.name === "tank" ? 98 : 80;
+    const badAt = p.name === "tank" ? 99 : 90;
+    if (used !== null && used >= warnAt) add(used >= badAt ? "bad" : "warn", "Storage", `${show(p.name)} is ${used}% full`, `${tib(p.free_gb)} TiB free`);
     const scrub = parseScrub(p.scan);
     if (p.never_scrubbed) add("warn", "Storage", `${show(p.name)} has never been scrubbed`);
     else if (scrub?.at && ageS(scrub.at) > 35 * 86400) add("warn", "Storage", `${show(p.name)} last scrubbed ${dur(ageS(scrub.at))} ago`);
