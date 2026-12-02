@@ -1,12 +1,36 @@
 [
  {
+  "date": "2026-12-01",
+  "summary": "Session journal for 2026-12-01: P520/vm-03 homelab fixes to NOMINAL, 9-model latency bench repointing routing to Haiku 5.5, Omarchy→NAS backup consult, AI-Engineering wiki review, PS Vita/PSP install plus rom_install.py pipeline, abliterated profile on gemma4-fable, creekwood SSH gap, Alienware m16 repair parts.",
+  "highlights": [
+   "`/status` is NOMINAL for the first time in weeks: kamiyomu capped at 4 GB (was uncapped at 5.86 GB), tank warning override committed to source, and all node exporters scraped — the \"disk full\" complaint was a memory leak story.",
+   "The latency complaint turned into a routing fix: Haiku 5.5 is 3–4× the decode speed of the fleet at top quality, and `hard`/`coder` were pointed at the two worst configs. Only the `hermes serve` bounce is left.",
+   "Handheld library is consolidated (17 Vita + 4 PSP, ~17 GB free) and `rom_install.py` makes future ROM moves a one-command, verified operation — but the bulk Vita download table from the abliterated run is unconfirmed.",
+   "Two threads are genuinely open, not done: creekwood SSH needs a GUI Remote Login toggle, and the Alienware parts answer never got written."
+  ]
+ },
+ {
   "date": "2026-11-30",
   "summary": "Session journal for 2026-11-30: coursework, status-page audit + T3 fixes, iso-sync/threshold repairs, iPad ink stack, 3DS SD backups.",
   "highlights": [
    "Project #5 is built, verified two independent ways, and logged — and the cross-check earned its keep by catching a real SCAN undercount of ~4,900 cylinders.",
    "The status page moved from \"how much of this is useful\" to five shipped, separately verified fixes, with the public/signed-in split now actually hiding the opsec fields.",
    "iso-sync on the P520 is self-healing again (it picks 26.11 up automatically once that goes stable); the tank warning was a page bug, not a disk problem.",
-   "Still his to decide: docker-vm memory (bump vs cap kamiyomu) and the iPad ink app / Syncthing-writer question."
+   "Still his to decide: docker-vm memory (bump vs cap kamiyomu) and the iPad ink app / Syncthing-writer question.",
+   "Coursework — details stay in the vault.",
+   "Paid-study admin — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "Coursework — details stay in the vault.",
+   "**New hardware task filed:** `P520 tank: buy a cold spare HDD` — `sda` 94,645 h and `sdf` 96,105 h (both ~11 years) sit in a single-parity raidz1 with clean SMART; a second failure during resilver is the live risk.",
+   "Job application pipeline work — details stay in the vault.",
+   "Coursework — details stay in the vault.",
+   "Status page: `iso-sync` on the P520 fixed (stale openSUSE snapshot + nixos resolver picking an RC-only bucket) and the tank 82% warning traced to a page threshold bug; five `/status` signal fixes landed by T3 on `t3/status-signal-fixes` (`3032906`, vitest 7/7, validate 105 pages, verify 54/54).",
+   "Paid-study admin — details stay in the vault.",
+   "Coursework — details stay in the vault.",
+   "`t3/status-signal-fixes` is unmerged and `server/dashboard/status.html` is still `M` on `main` — the status-page work from today is not on the live site. Queued in the Ops Queue; merging deploys a public page, so it waits for a deliberate pass.",
+   "The three calls from the 1:50 PM session (docker-vm memory, off-machine backup destination, aging drives) are unchanged; docker-vm memory and the backup are already on the Tech list, the drives are now on Hardware.",
+   "Job application pipeline work — details stay in the vault.",
+   "EchoSphere's 12-week build ends today; the project note was last touched Nov 25 and nothing in today's sessions records the wrap check-in."
   ]
  },
  {
