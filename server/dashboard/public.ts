@@ -197,7 +197,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
               : [],
           }
         : null,
-      prom: hl.prom ? { total: n(hl.prom.total), up: n(hl.prom.up), down: n(hl.prom.down) } : null,
+      prom: hl.prom ? { total: n(hl.prom.total), up: n(hl.prom.up), down: n(hl.prom.down), down_expected: n(hl.prom.down_expected) } : null,
       media: hl.media
         ? {
             torrents: n(hl.media.torrents),

@@ -1127,7 +1127,9 @@ function findings(d) {
   }
 
   const prom = hl.prom;
-  if (num(prom?.down) > 0) add("warn", "Services", `Prometheus: ${fixed(prom.down)}/${fixed(prom.total)} node targets down`);
+  // A stopped on-demand guest (ai-vm) is expected down, not an incident.
+  const promDown = Math.max(0, (num(prom?.down) ?? 0) - (num(prom?.down_expected) ?? 0));
+  if (promDown > 0) add("warn", "Services", `Prometheus: ${fixed(promDown)}/${fixed(prom.total)} node targets down`);
 
   const services = arr(hl.services);
   const downSvc = services.filter((s) => s.up === false);
@@ -1488,8 +1490,9 @@ function servicesPanel(d) {
     ? `<p class="subline">${dot(num(c.running) === num(c.total) ? "ok" : "warn", "containers")}<span class="num">${fixed(c.running)} / ${fixed(c.total)}</span> containers running on docker-vm</p>`
     : "";
   const prom = hl.prom;
+  const promDown = prom ? Math.max(0, (num(prom.down) ?? 0) - (num(prom.down_expected) ?? 0)) : 0;
   const promLine = prom
-    ? `<p class="subline">${dot(num(prom.down) > 0 ? "warn" : "ok", "target health")}<span>Prometheus ${fixed(prom.up)}/${fixed(prom.total)} targets</span></p>`
+    ? `<p class="subline">${dot(promDown > 0 ? "warn" : "ok", "target health")}<span>Prometheus ${fixed(prom.up)}/${fixed(prom.total)} targets</span></p>`
     : "";
   if (!services.length) {
     const up = num(hl.services_up);

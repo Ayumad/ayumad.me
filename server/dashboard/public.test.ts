@@ -139,7 +139,7 @@ describe("public dashboard projection", () => {
       { name: "ctr-01", cpu_pct: 202, mem_mb: 5900, anon_mb: 120, net_in_bytes: 0, net_out_bytes: 12_000_000 },
       { name: "ctr-02", cpu_pct: 4, mem_mb: 1024, anon_mb: 900, net_in_bytes: null, net_out_bytes: 0 },
     ]);
-    expect(out.homelab.prom).toEqual({ total: 4, up: 2, down: 2 });
+    expect(out.homelab.prom).toEqual({ total: 4, up: 2, down: 2, down_expected: null });
     expect(out.homelab.backups).toEqual({ count: 115, newest_age_h: 5.2, schedule: "daily 03:30",
       offsite: true, offsite_age_h: 8.2, offsite_gb: 42 });
     expect(out.homelab.services).toEqual([{ group: "media", up: true, ms: 30 }]);
