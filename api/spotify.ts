@@ -75,7 +75,11 @@ export function GET() {
       });
     }
 
-    lastGood = { playback, at: Date.now() };
+    // Only remember real tracks — an idle/blank response is not worth serving
+    // back later as a "last played" card.
+    if (playback.title) {
+      lastGood = { playback, at: Date.now() };
+    }
     // 30 s while a track plays keeps the CDN in front of the 15 s client poll
     // without spending the user quota on every request.
     const ttl = playback.isPlaying ? 30 : 60;
