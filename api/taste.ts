@@ -15,6 +15,21 @@ const jsonHeaders = {
 const artistCache = new Map<string, { artist: SpotifyArtistFull; expires: number }>();
 const artistTtl = 60 * 60 * 1000;
 
+// Same quota story as /api/spotify: cache the computed taste payload and keep
+// the last good one so a 429 window degrades to slightly stale data, not a 502.
+const TASTE_TTL_MS = 15 * 60 * 1000;
+const TASTE_STALE_TTL_MS = 24 * 60 * 60 * 1000;
+let lastGoodTaste: { body: Record<string, unknown>; at: number } | null = null;
+
+function tasteResponse(body: Record<string, unknown>, sMaxAge: number) {
+  return Response.json(body, {
+    headers: {
+      ...jsonHeaders,
+      "Cache-Control": `public, s-maxage=${sMaxAge}, stale-while-revalidate=86400`,
+    },
+  });
+}
+
 export async function GET() {
   const config = readSpotifyConfig();
   if (!config) {
@@ -22,6 +37,10 @@ export async function GET() {
       { configured: false, message: "Spotify is not connected yet." },
       { headers: { ...jsonHeaders, "Cache-Control": "public, s-maxage=60" } },
     );
+  }
+
+  if (lastGoodTaste && Date.now() - lastGoodTaste.at < TASTE_TTL_MS) {
+    return tasteResponse(lastGoodTaste.body, 900);
   }
 
   try {
@@ -113,23 +132,21 @@ export async function GET() {
       url: track.url,
     }));
 
-    return Response.json(
-      {
-        configured: true,
-        generatedAt: new Date().toISOString(),
-        genres,
-        topArtists,
-        recentAlbums,
-      },
-      {
-        headers: {
-          ...jsonHeaders,
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-        },
-      },
-    );
+    const body = {
+      configured: true,
+      generatedAt: new Date().toISOString(),
+      genres,
+      topArtists,
+      recentAlbums,
+    };
+    lastGoodTaste = { body, at: Date.now() };
+
+    return tasteResponse(body, 1800);
   } catch (error) {
     console.error("Unable to refresh Spotify Taste data", error);
+    if (lastGoodTaste && Date.now() - lastGoodTaste.at < TASTE_STALE_TTL_MS) {
+      return tasteResponse({ ...lastGoodTaste.body, stale: true }, 600);
+    }
     return Response.json(
       {
         configured: true,
@@ -137,7 +154,10 @@ export async function GET() {
       },
       {
         status: 502,
-        headers: { ...jsonHeaders, "Cache-Control": "no-store" },
+        headers: {
+          ...jsonHeaders,
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        },
       },
     );
   }
