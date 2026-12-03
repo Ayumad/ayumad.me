@@ -36,7 +36,12 @@ async function fetchSpotify(url, options) {
   if (response.status === 429) {
     const seconds = Number(response.headers.get("retry-after"));
     const wait = Math.max(POLL_MS, Number.isFinite(seconds) ? seconds * 1000 : POLL_MS);
-    retryAt = Date.now() + wait;
+    if (loadingRecent) {
+      // A recently-played quota must not freeze live playback polling.
+      recent = { data: recent?.data ?? { items: [] }, until: now + Math.min(wait, 300000) };
+    } else {
+      retryAt = Date.now() + wait;
+    }
     console.warn(`Spotify rate limit. Retrying in ${Math.ceil(wait / 1000)} seconds.`);
   }
   if (response.status === 401) token = null;
