@@ -9,6 +9,7 @@ const redirectUri = "http://127.0.0.1:8888/callback";
 const scopes = [
   "user-read-currently-playing",
   "user-read-recently-played",
+  "user-top-read",
 ];
 
 const readline = createInterface({
@@ -61,7 +62,11 @@ function readSecret(prompt) {
 const clipboardSecret = process.env.SPOTIFY_AUTH_USE_CLIPBOARD === "1"
   ? execFileSync("pbpaste", { encoding: "utf8" })
   : null;
-const clientSecret = (clipboardSecret ?? await readSecret("Spotify Client Secret (hidden): ")).trim();
+const clientSecret = (
+  process.env.SPOTIFY_CLIENT_SECRET ??
+  clipboardSecret ??
+  await readSecret("Spotify Client Secret (hidden): ")
+).trim();
 
 if (!clientId || !clientSecret) {
   throw new Error("Both the Spotify Client ID and Client Secret are required.");
