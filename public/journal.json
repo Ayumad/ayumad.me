@@ -1,12 +1,34 @@
 [
  {
+  "date": "2026-12-02",
+  "summary": "Session journal for 2026-12-02: HP EliteBook 830 G10 bought for $125 and loaned out, machine valued and vaulted, Hermes v0.23.6 update plus desktop rebuild on the mini, Photon message duplication, routine cron all green.",
+  "highlights": [
+   "$125 turned into a genuinely useful second laptop: the \"dead\" G10 only needed a drive, and it is now documented, valued (~$230, range $180–295), and lent out with custody recorded — the Surface Laptop 4 arrangement repeated cleanly.",
+   "The valuation is thinner than it looks: one comp in the note versus 8 comps ($355 top) from the research subagent. Fold them in before it is ever listed.",
+   "Hermes went up 2,545 commits to v0.23.6 and the mini's desktop app now runs a bundle built from that checkout — the \"official\" download was a downgrade trap.",
+   "The stable desktop channel is stale (bundled app still v0.22.0), so the new Cron Inbox/redesign only reach clients built from source or pulled from canary — a decision waiting on Ayush, not a bug."
+  ]
+ },
+ {
   "date": "2026-12-01",
   "summary": "Session journal for 2026-12-01: P520/vm-03 homelab fixes to NOMINAL, 9-model latency bench repointing routing to Haiku 5.5, Omarchy→NAS backup consult, AI-Engineering wiki review, PS Vita/PSP install plus rom_install.py pipeline, abliterated profile on gemma4-fable, creekwood SSH gap, Alienware m16 repair parts.",
   "highlights": [
    "`/status` is NOMINAL for the first time in weeks: kamiyomu capped at 4 GB (was uncapped at 5.86 GB), tank warning override committed to source, and all node exporters scraped — the \"disk full\" complaint was a memory leak story.",
    "The latency complaint turned into a routing fix: Haiku 5.5 is 3–4× the decode speed of the fleet at top quality, and `hard`/`coder` were pointed at the two worst configs. Only the `hermes serve` bounce is left.",
    "Handheld library is consolidated (17 Vita + 4 PSP, ~17 GB free) and `rom_install.py` makes future ROM moves a one-command, verified operation — but the bulk Vita download table from the abliterated run is unconfirmed.",
-   "Two threads are genuinely open, not done: creekwood SSH needs a GUI Remote Login toggle, and the Alienware parts answer never got written."
+   "Two threads are genuinely open, not done: creekwood SSH needs a GUI Remote Login toggle, and the Alienware parts answer never got written.",
+   "**Full Disk Access is actually granted** — the nightly brief still carried it as the one Blocker (\"the Mac was locked at 02:15\"). Probed the exact binary it named (`~/.hermes/tools/python-3.14.9+20261021-darwin-arm64/bin/python3`) against four TCC-protected paths: `~/Library/Messages/chat.db`, `~/Library/Mail/V10`, `~/Library/Group Containers/group.com.apple.notes` all read clean. Blocker dropped from TODO Master and its Tech twin completed on Google + Apple (`completed->Apple` logged 23:02).",
+   "**Session sweep (24 h, 60+ sessions across 12 profiles)** — no unanswered ask left that was agent-doable. Creekwood SSH was the one real loose end with no surface twin: measured again, `a port closed`, private network direct at 1.6 ms — macOS has no listener, so it needs a GUI toggle. Filed `ayumacpro: enable Remote Login` (vault Quick + Tech + Apple).",
+   "Coursework — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "Vault validator: 666 notes, every counter 0.",
+   "Cron: 941 runs / 32 jobs in 24 h, no failure incidents.",
+   "Abliterated-profile bulk Vita/PSP acquisition still died mid-turn, but the default-profile run restored and patch-verified all six titles (517 files, 7.64 GB) and updated the guide — no separate task needed.",
+   "Alienware m16: the 22:34 answer landed (provided charger is the thing to test), and the existing Hardware task due Dec 5 already covers the diagnosis + Dell warranty check.",
+   "`hermes serve` still needs a bounce before the router retune is live in the desktop app — not done from this job (it would drop the session delivering this report).",
+   "Title IX training video still renders overdue (was Nov 25) and only Ayush can confirm it was submitted.",
+   "Disk 86% used / 34.5 GB free — standing, tracked under Blockers as the Vault move."
   ]
  },
  {
