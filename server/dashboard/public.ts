@@ -187,6 +187,10 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
                   name: `ctr-${String(i + 1).padStart(2, "0")}`,
                   cpu_pct: n(s?.cpu_pct),
                   mem_mb: n(s?.mem_mb),
+                  // Resident set. mem_mb is docker stats' MemUsage and includes the
+                  // container's page cache, so publishing only that makes a
+                  // disk-heavy service (qbittorrent) read as a RAM hog.
+                  anon_mb: n(s?.anon_mb),
                   net_in_bytes: n(s?.net_in_bytes),
                   net_out_bytes: n(s?.net_out_bytes),
                 }))

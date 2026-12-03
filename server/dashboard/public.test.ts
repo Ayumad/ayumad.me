@@ -46,8 +46,8 @@ vi.mock("./snapshot", () => {
       backups: { count: 115, newest_age_h: 5.2, schedule: "daily 03:30", offsite: true,
         destination: "/tank/backups", offsite_detail: "secret-backup-site", offsite_age_h: 8.2, offsite_gb: 42 },
       containers: { running: 49, total: 50, names: ["secret-container"], unhealthy: [], restarting: [], stats: [
-        { name: "secret-container", cpu_pct: 202, mem_mb: 5900, net_in_bytes: 0, net_out_bytes: 12_000_000 },
-        { name: "secret-other-container", cpu_pct: 4, mem_mb: 1024, net_in_bytes: null, net_out_bytes: 0 },
+        { name: "secret-container", cpu_pct: 202, mem_mb: 5900, anon_mb: 120, net_in_bytes: 0, net_out_bytes: 12_000_000 },
+        { name: "secret-other-container", cpu_pct: 4, mem_mb: 1024, anon_mb: 900, net_in_bytes: null, net_out_bytes: 0 },
       ] },
       prom: { total: 4, up: 2, down: 2, down_targets: ["192.0.2.1:9100", "192.0.2.2:9100"] },
       media: { torrents: 109, torrents_active: 0, down_mbps: 0, jellyfin_movies: 220, jellyfin_series: 13, jellyfin_episodes: 401, sonarr_queue: 26, radarr_queue: 0 },
@@ -136,8 +136,8 @@ describe("public dashboard projection", () => {
     expect(out.homelab.host.failed_units).toBe(2);
     expect(out.homelab.host.failed_list).toEqual(["foo.service", "bar.service", "foo.timer", "bar.socket"]);
     expect(out.homelab.containers.stats).toEqual([
-      { name: "ctr-01", cpu_pct: 202, mem_mb: 5900, net_in_bytes: 0, net_out_bytes: 12_000_000 },
-      { name: "ctr-02", cpu_pct: 4, mem_mb: 1024, net_in_bytes: null, net_out_bytes: 0 },
+      { name: "ctr-01", cpu_pct: 202, mem_mb: 5900, anon_mb: 120, net_in_bytes: 0, net_out_bytes: 12_000_000 },
+      { name: "ctr-02", cpu_pct: 4, mem_mb: 1024, anon_mb: 900, net_in_bytes: null, net_out_bytes: 0 },
     ]);
     expect(out.homelab.prom).toEqual({ total: 4, up: 2, down: 2 });
     expect(out.homelab.backups).toEqual({ count: 115, newest_age_h: 5.2, schedule: "daily 03:30",

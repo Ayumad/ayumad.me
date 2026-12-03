@@ -1000,7 +1000,15 @@ const RANK = { bad: 0, warn: 1, info: 2 };
 // guest parks spare pages in page cache, so RAM alone reds the header forever
 // (kamiyomu sat at 3.3 GB of a 16 GB guest). Warn only when one container is big
 // enough to threaten the guest; CPU is a rate, visible on the VM's own tile.
-const containerWarn = (c) => num(c.mem_mb) >= 6144;
+// Measure RESIDENT memory, not docker stats' MemUsage: that figure folds in the
+// page cache a container's own I/O pulls in (qbittorrent read 6.9 GB with a
+// 12 MB working set), so a file-cache-heavy service would red the header on
+// every build. anon_mb is the process footprint; mem_mb is the total.
+const containerMem = (c) => num(c.anon_mb) ?? num(c.mem_mb);
+const containerWarn = (c) => {
+  const m = containerMem(c);
+  return m !== null && m >= 6144;
+};
 
 function findings(d) {
   const out = [];
@@ -1066,7 +1074,15 @@ function findings(d) {
   }
   if (num(hl.scrub_timers) === 0) add("warn", "Storage", "No ZFS scrub timer on the host");
   if (num(hl.snapshots) !== null && num(hl.snapshots) <= 1) add("warn", "Storage", "No ZFS snapshot policy");
-  const snapAge = ageS(parseSnapshot(hl.snapshot_newest));
+  // Judge sanoid at the moment the payload was built, not against the reader's
+  // clock: this page is republished every 6 h, so a reader-clock age reds the
+  // header for the back half of every window no matter how healthy the timers
+  // are. Real payload staleness is already surfaced in the header ("as of …
+  // · N ago"); this line should only fire when no snapshot was taken before
+  // the build either.
+  const snapAt = parseSnapshot(hl.snapshot_newest);
+  const builtAt = toDate(d.generated_at) || toDate(hl.checked_at);
+  const snapAge = snapAt && builtAt ? (builtAt.getTime() - snapAt.getTime()) / 1000 : null;
   if (snapAge !== null && snapAge > 3 * 3600) add("warn", "Storage", `Newest snapshot is ${dur(snapAge)} old`, "autosnap runs hourly");
 
   const b = hl.backups;
@@ -1105,7 +1121,7 @@ function findings(d) {
     if (down > 0) add("warn", "docker-vm", `${plural(down, "container")} not running`);
     const top = arr(c.stats)[0];
     if (top && containerWarn(top)) {
-      const ram = num(top.mem_mb);
+      const ram = containerMem(top);
       add("warn", "docker-vm", `${show(top.name)} · ${trafficSize(ram === null ? null : ram * 1e6)} · ${pct(top.cpu_pct)} CPU`);
     }
   }
@@ -1327,9 +1343,9 @@ function containersPanel(d) {
   const stats = arr(d.homelab?.containers?.stats);
   const rows = stats.map((c) => {
     const warn = containerWarn(c);
-    const mem = num(c.mem_mb);
+    const mem = containerMem(c);
     const label = `${dot(warn ? "warn" : "ok", warn ? "high resource use" : "ok")} ${show(c.name)}`;
-    const metrics = `<span>${pct(c.cpu_pct)} CPU · ${mem === null ? DASH : `${fixed(mem)} MB`} RAM</span>
+    const metrics = `<span>${pct(c.cpu_pct)} CPU · ${mem === null ? DASH : `${fixed(mem)} MB`} RSS</span>
       <span class="ctr-net muted">RX ${trafficSize(c.net_in_bytes)} · TX ${trafficSize(c.net_out_bytes)}</span>`;
     return kv(`<span class="ctr-name">${label}</span>`, metrics, warn ? "warn" : "ok");
   }).join("");
