@@ -201,7 +201,7 @@ describe("Ayumad.me", () => {
   it("renders the AI memory article with its token chart", async () => {
     await renderReady("/journal/ai-memory-system");
     expect(await screen.findByRole("heading", { name: "Building Memory for My AI Assistant: How Hermes Remembers Across Sessions, Models, and Tools", level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "The model is stateless" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The model has no memory" })).toBeInTheDocument();
     expect(screen.getByText(/a database row that measured 507 characters/)).toBeInTheDocument();
     expect(document.querySelector(".fleet-chart")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /All journal entries/i })).toHaveAttribute("href", "/journal");
