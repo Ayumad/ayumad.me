@@ -210,6 +210,19 @@ describe("Ayumad.me", () => {
     expect(screen.getByRole("heading", { name: "Building Memory for My AI Assistant: How Hermes Remembers Across Sessions, Models, and Tools", level: 2 }).closest("a")).toHaveAttribute("href", "/journal/ai-memory-system");
   });
 
+  it("renders the local RAG article with its pipeline and eval table", async () => {
+    await renderReady("/journal/teaching-my-notes-to-answer-questions");
+    expect(await screen.findByRole("heading", { name: "Teaching My Notes to Answer Questions: How a Local RAG System Works", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Two searches that fail differently" })).toBeInTheDocument();
+    expect(document.querySelector("pre")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByText(/The 3060 is also shared with another workload/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /All journal entries/i })).toHaveAttribute("href", "/journal");
+
+    await renderReady("/journal");
+    expect(screen.getByRole("heading", { name: "Teaching My Notes to Answer Questions: How a Local RAG System Works", level: 2 }).closest("a")).toHaveAttribute("href", "/journal/teaching-my-notes-to-answer-questions");
+  });
+
   it("renders the school VM article with its chart and table", async () => {
     await renderReady("/journal/school-vm-p520");
     expect(await screen.findByRole("heading", { name: "A School VM on the P520: Headless Ubuntu for Two Linux Classes", level: 1 })).toBeInTheDocument();
