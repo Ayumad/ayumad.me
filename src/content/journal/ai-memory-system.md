@@ -26,7 +26,7 @@ When the conversation gets long, Hermes compresses older turns into a summary be
 
 ## Three small files that ride along every time
 
-SOUL.md is the job description. MEMORY.md holds facts about my setup: machine names, network layout, conventions, cron behavior. USER.md holds facts about me: school, preferences, the way I like replies. MEMORY.md is 2,194 characters against a 2,200 cap. USER.md is 1,389 against a 1,375 cap, so it's over the line. The cap is a budget the editor warns about, not a hard truncation, and both files are at it.
+SOUL.md is the job description. MEMORY.md holds facts about my setup: machine names, network layout, conventions, cron behavior. USER.md holds facts about me: school, preferences, the way I like replies. MEMORY.md is 2,194 characters against a 2,200 cap. USER.md is 1,389 against a 1,375 cap, so it's over the line. The cap is a budget, not a truncation; nothing gets cut automatically. Both files are at the limit.
 
 The cap forces a decision about what belongs in every prompt. These files are pasted into every request, so a sentence added there is paid for on every turn. I can write a new line in seconds; deciding which old line to delete is the work. Project details go in the vault, procedures go in skills, and a story about one debugging session goes in Mnemosyne. The files hold only what applies everywhere.
 
@@ -42,7 +42,7 @@ Each memory is stored as text and as an embedding. An embedding is a list of 384
 
 Meaning alone misses exact strings like a model name or an error code. So recall is hybrid: half vector similarity, 30% SQLite full-text search, 20% the importance score set when the memory was written. The automatic prefetch gives recent memories a boost and drops weak matches.
 
-When I send a message in a normal chat, Hermes searches Mnemosyne before it calls the model. It uses my message as the query and pulls back at most five memories. A question about the P520's GPU passthrough can pull the runbook and the Proxmox host note. Canonical facts are single slots for things that should only have one answer: which machine Hermes runs on, what model it uses, where the vault lives. When one matches, it gets appended to the same block. The result is pasted into my message under a `## Mnemosyne Context` heading. The transcript keeps my original message; the block exists for that one call, and the next turn searches again.
+When I send a message in a normal chat, Hermes searches Mnemosyne before it calls the model. It uses my message as the query and pulls back at most five memories. A question about the P520's GPU passthrough can pull the GPU-passthrough note and the homelab note. Canonical facts are single slots for things that should only have one answer: which machine Hermes runs on, what model it uses, where the vault lives. When one matches, it gets appended to the same block. The result is pasted into my message under a `## Mnemosyne Context` heading. The transcript keeps my original message; the block exists for that one call, and the next turn searches again.
 
 The other half is what gets written down. Every turn is stored in a working-memory table, about 2,200 rows right now, with a seven-day lifetime. Every ten turns and at the end of a session, a consolidation pass called sleep takes recent turns and writes episodic summaries, 835 so far, and refreshes the 31 canonical facts. The summaries are what survive after the raw turns expire.
 
@@ -72,7 +72,7 @@ Every night, sleep runs across all sessions. A shell script then snapshots the d
 
 ## What it costs before I type
 
-I expected the memory files to be the expensive part. They're the cheapest thing in the prompt; the tool definitions are what's eating the budget. The 42 Mnemosyne tools are the names, descriptions, and argument formats Hermes sends so the model knows what it can call, even on a turn when it calls nothing. They take up about 7,500 tokens of the window, by a rough characters-divided-by-four count.
+I expected the memory files to be the expensive part. They're the cheapest thing in the prompt. The 42 Mnemosyne tool definitions are the biggest fixed cost. Their names, descriptions, and argument formats tell the model what it can call, even on a turn when it calls nothing, and they take up about 7,500 tokens of the window by a rough characters-divided-by-four count.
 
 <div class="fleet-chart" role="img" aria-label="Approximate tokens sent on every request: Mnemosyne tool schemas 7500, skills index 3000, SOUL MEMORY and USER files 1600">
 <div class="fleet-row"><span class="fleet-name">Mnemosyne tools (42)</span><span class="fleet-track"><span class="fleet-fill" style="width: 100%"></span></span><span class="fleet-value">~7,500</span></div>
