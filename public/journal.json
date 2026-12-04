@@ -1,12 +1,30 @@
 [
  {
+  "date": "2026-12-03",
+  "summary": "Session journal for 2026-12-03: vault moved into iCloud container with Syncthing/NAS sync, Vaultwarden live, Hermex voice + dashboard, TIDAL↔Spotify sync, ayumad.me status fixes, coursework",
+  "highlights": [
+   "The vault no longer lives at `~/Documents/Main`: it is the Obsidian iCloud container with git metadata parked in `~/vault-git` and a Syncthing hub on the NAS. Every script that still hard-codes the old path is now a silent failure.",
+   "Cancelling Obsidian Sync costs nothing in device coverage — iCloud covers Apple, Syncthing covers the rest — but the iPhone/iPad switch-over is a hands-on step that has to happen before Dec 16.",
+   "Vaultwarden is live with working email, which is what unlocks 2FA, recovery and invitations; the account has to exist before signups can be closed.",
+   "The status page was wrong in six independent ways and the fixes were code, not muting — the one honest alarm left (two 11-year drives in raidz1) is a purchase, not a patch."
+  ]
+ },
+ {
   "date": "2026-12-02",
   "summary": "Session journal for 2026-12-02: HP EliteBook 830 G10 bought for $125 and loaned out, machine valued and vaulted, Hermes v0.23.6 update plus desktop rebuild on the mini, Photon message duplication, routine cron all green.",
   "highlights": [
    "$125 turned into a genuinely useful second laptop: the \"dead\" G10 only needed a drive, and it is now documented, valued (~$230, range $180–295), and lent out with custody recorded — the Surface Laptop 4 arrangement repeated cleanly.",
    "The valuation is thinner than it looks: one comp in the note versus 8 comps ($355 top) from the research subagent. Fold them in before it is ever listed.",
    "Hermes went up 2,545 commits to v0.23.6 and the mini's desktop app now runs a bundle built from that checkout — the \"official\" download was a downgrade trap.",
-   "The stable desktop channel is stale (bundled app still v0.22.0), so the new Cron Inbox/redesign only reach clients built from source or pulled from canary — a decision waiting on Ayush, not a bug."
+   "The stable desktop channel is stale (bundled app still v0.22.0), so the new Cron Inbox/redesign only reach clients built from source or pulled from canary — a decision waiting on Ayush, not a bug.",
+   "Coursework — details stay in the vault.",
+   "**EliteBook valuation fixed.** `value_basis` still rested on one $295 comp against the subagent's 8 sold prices; it now records all 8 (exact-model $295–$355, top $355) and the range widened to $180–$355, estimate held at a conservative $230. Also removed the duplicate `needs_confirmation` key.",
+   "Coursework — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Filed School:** Check-out questions (due Dec 7) and SOTEs/SOLATEs; both mirrored to Apple (`created->Apple`, dry-run `0 action(s) planned`).",
+   "**Photon inbound duplication** — 902 stored messages for ~20 real exchanges today. Filed to the Hermes Operations Queue (`task-photon-inbound-dedup`), not a 10-minute fix.",
+   "Coursework — details stay in the vault.",
+   "**Alienware** still waits on the brick-alone and battery-swelling tests; the Hardware task already carries the Dec 5 date."
   ]
  },
  {
