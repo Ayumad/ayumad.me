@@ -75,7 +75,7 @@ Every night, sleep runs across all sessions. A shell script then snapshots the d
 I expected the memory files to be the expensive part. They're the cheapest thing in the prompt; the tool definitions are what's eating the budget. The 42 Mnemosyne tools are the names, descriptions, and argument formats Hermes sends so the model knows what it can call, even on a turn when it calls nothing. They take up about 7,500 tokens of the window, by a rough characters-divided-by-four count.
 
 <div class="fleet-chart" role="img" aria-label="Approximate tokens sent on every request: Mnemosyne tool schemas 7500, skills index 3000, SOUL MEMORY and USER files 1600">
-<div class="fleet-row"><span class="fleet-name">Mnemosyne tool schemas (42)</span><span class="fleet-track"><span class="fleet-fill" style="width: 100%"></span></span><span class="fleet-value">~7,500</span></div>
+<div class="fleet-row"><span class="fleet-name">Mnemosyne tools (42)</span><span class="fleet-track"><span class="fleet-fill" style="width: 100%"></span></span><span class="fleet-value">~7,500</span></div>
 <div class="fleet-row"><span class="fleet-name">Skills index (241)</span><span class="fleet-track"><span class="fleet-fill" style="width: 40%"></span></span><span class="fleet-value">~3,000</span></div>
 <div class="fleet-row"><span class="fleet-name">SOUL + MEMORY + USER</span><span class="fleet-track"><span class="fleet-fill" style="width: 21%"></span></span><span class="fleet-value">~1,600</span></div>
 </div>
