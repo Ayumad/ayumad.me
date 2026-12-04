@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom";
-import { aboutContent, socialLinks } from "./siteContent";
+import { socialLinks } from "./siteContent";
 import { projectArticles } from "./projectContent";
+
+const RESUME_SUMMARY =
+  "Computer engineering student building software across agent systems, web apps, embedded devices, and Linux infrastructure. Led a six-person IPMD robotics build and authored ACM's five-part agentic-AI series.";
 
 const selectedSlugs = [
   "crt-lab",
   "ai-engineering-curriculum",
   "g14-controls",
-  "hermes-agent",
+  "rag-assistant",
   "homelab",
   "ayumad-me",
 ];
@@ -14,29 +17,39 @@ const selectedSlugs = [
 const skillGroups = [
   { label: "Languages", items: ["Python", "C", "C++", "TypeScript", "SQL", "Bash", "QML"] },
   { label: "Systems & Infra", items: ["Linux (Arch / Ubuntu)", "Proxmox VE", "ZFS", "Docker", "Tailscale", "GPU Passthrough", "Git"] },
-  { label: "AI & Tooling", items: ["LLM & Agent Systems", "MCP", "RAG / Embeddings", "Ollama", "Multi-Model Routing"] },
-  { label: "Web & Signal", items: ["React", "Vite", "HTML/CSS", "Canvas", "Web Audio"] },
+  { label: "AI & Tooling", items: ["LLM & Agent Systems", "MCP", "RAG / Embeddings", "Ollama", "Model Routing", "Evaluation"] },
+  { label: "Web & Signal", items: ["React", "Vite", "HTML/CSS", "Canvas / WebGL", "Vitest", "Playwright"] },
 ];
 
 // Wording mirrors ~/workspace/resumes/RESUME_FACTS.md; don't add claims that aren't verified there.
 const experience = [
   {
+    org: "Independent Engineer",
+    title: "Full-stack software and agent tooling",
+    dates: "2024 – Present",
+    bullets: [
+      "Run and extend Hermes, an open-source agent runtime, with custom skills, MCP servers, and 10+ scheduled jobs.",
+      "Built a FastMCP stdio server exposing Marketplace search and listing lookup as typed tools; validated in the MCP Inspector.",
+      "Hardened scraper extraction with network-idle waits and line-based parsing.",
+    ],
+  },
+  {
     org: "EchoSphere — ACM × IPMD",
     title: "Project Lead",
-    dates: "Sep 2026 – Present",
+    dates: "Sep – Nov 2026",
     bullets: [
-      "Lead a 12-week client-facing build with a partner company; run weekly check-ins and own integration.",
-      "Designed the software path: ESP32 firmware, a state machine, and a cloud API client plus an offline fallback.",
-      "Own build plan, BOM/budget, and integration across a 6-person hardware/software/electronics team.",
+      "Led a six-person team and owned the software track on a 12-week IPMD client build.",
+      "Set repo conventions and sprint cadence; ran weekly subteam and company check-ins.",
+      "Defined the cloud interface and an offline fallback so the pending API could not block integration.",
     ],
   },
   {
     org: "ACM @ SJSU",
-    title: "Workshop Coordinator",
+    title: "Workshop Coordinator · Agentic AI Series",
     dates: "2026 – Present",
     bullets: [
-      "Designed and taught a four-part agentic AI curriculum: model landscape, context engineering, local agents, and MCP.",
-      "Built live demos and runnable examples; ran LinkedIn 101 and a Python workshop with NSDC.",
+      "Authored a five-part agentic-AI series: model landscape, using AI well, local AI, MCP 101, and vibecoding.",
+      "Built live demos and runnable examples; co-ran LinkedIn 101 and a Python workshop with NSDC.",
     ],
   },
 ];
@@ -86,7 +99,7 @@ export default function ResumePage() {
 
         <section className="resume-section" aria-labelledby="resume-summary">
           <h2 id="resume-summary">Summary</h2>
-          <p>{aboutContent.intro}</p>
+          <p>{RESUME_SUMMARY}</p>
         </section>
 
         <section className="resume-section" aria-labelledby="resume-education">
