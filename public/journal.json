@@ -1,12 +1,28 @@
 [
  {
+  "date": "2026-12-04",
+  "summary": "Session journal for 2026-12-04: two ayumad.me articles shipped (RAG, AI memory); resume refresh; CRT Lab v4; Turnstone deployed; 3DS ROM library normalized.",
+  "highlights": [
+   "Two published articles in one day, both edit-driven rather than write-driven: the RAG piece and the AI-memory piece each went through independent Codex/Claude review passes, and every reviewer objection (framing, overstated titles, the \"six characters vs seven\") was fixed before publish.",
+   "The RAG service is now measured, not assumed — 0.958 held-out recall@5, rerank is 95% of query time, and the one miss is vocabulary, not embedding quality. That is the baseline the new capability review is written against.",
+   "The gateway outage was two independent faults (zombie update lock + a stray `keepalive` launchd job with no plist), so \"Hermes keeps stopping\" has a known recipe now — but the Command Center update path can still create a fresh zombie.",
+   "Turnstone and CRT Lab v4 shipped on the same day in opposite directions: one is infrastructure (private network-only, secrets in `0600` files, ports moved to avoid collisions), the other is a from-scratch creative rebuild. Both got verified end to end rather than declared done."
+  ]
+ },
+ {
   "date": "2026-12-03",
   "summary": "Session journal for 2026-12-03: vault moved into iCloud container with Syncthing/NAS sync, Vaultwarden live, Hermex voice + dashboard, TIDAL↔Spotify sync, ayumad.me status fixes, coursework",
   "highlights": [
    "The vault no longer lives at `~/Documents/Main`: it is the Obsidian iCloud container with git metadata parked in `~/vault-git` and a Syncthing hub on the NAS. Every script that still hard-codes the old path is now a silent failure.",
    "Cancelling Obsidian Sync costs nothing in device coverage — iCloud covers Apple, Syncthing covers the rest — but the iPhone/iPad switch-over is a hands-on step that has to happen before Dec 16.",
    "Vaultwarden is live with working email, which is what unlocks 2FA, recovery and invitations; the account has to exist before signups can be closed.",
-   "The status page was wrong in six independent ways and the fixes were code, not muting — the one honest alarm left (two 11-year drives in raidz1) is a purchase, not a patch."
+   "The status page was wrong in six independent ways and the fixes were code, not muting — the one honest alarm left (two 11-year drives in raidz1) is a purchase, not a patch.",
+   "**Vault paths finished off.** The move landed today, but two scripts still carried `~/Documents/Main`: `daily_cleanup_brief.py` (so tonight's brief reported \"TODO Master missing\", \"validator empty\", \"ops queue missing\" — all false) and `drive_backup.py` (its zip would have archived nothing). Both repointed at the iCloud container; the brief now renders the real vault (671 notes, validator all-zero) and the backup target exists again.",
+   "**Vault replication leg restored.** Syncthing on NAS CT 100 was `failed` since the outage — four restart attempts during the blackout, `Failed initial scan` on all three folders, then systemd gave up. The share paths were all present once storage mounted; `reset-failed` + start brought it back and the guard's `st_nas_api` problem cleared.",
+   "**Vault-task reconciliation.** The \"stop iCloud eviction / approve move to ~/Vault\" Tech task and its Blockers line described a decision that was made differently today (vault lives in iCloud by design, placeholders now watched by the guard). Completed on Google + Apple, line removed from TODO Master.",
+   "**Filed** — SER8 (omarchy) power-on after the outage, and the iPhone/iPad Obsidian Sync → iCloud switch before Dec 16.",
+   "**Vaultwarden URL corrected** in TODO Master: the task pointed at the dead `[redacted][redacted]`, the runbook says `https://[redacted]`. The Google/Apple twin title still carries the old port.",
+   "Not fixed: vault still 88% full (29.5 GB), and the SER8 needs a physical power press — no WOL route from the router."
   ]
  },
  {
