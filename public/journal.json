@@ -1,12 +1,28 @@
 [
  {
+  "date": "2026-12-05",
+  "summary": "Session journal for 2026-12-05: FieldStation42 as a RetroPie Ports app on the CRT Pi 4; official Qwen4 deployed, benchmarked and wired as a Hermes profile on Creekwood; routine cron.",
+  "highlights": [
+   "The CRT Pi 4 now has live \"cable TV\" beside the emulators — two scheduled channels off the shelf",
+   "Qwen4-35B-A3B is now a first-class local model: official 64K build on the 5080, benchmarked,",
+   "Two loader dead ends got closed for good: FS42's tags are `content_dir` subdirectories (not shelf",
+   "Only real failure today was the NAS recovery backup reaching for a sleeping NAS host."
+  ]
+ },
+ {
   "date": "2026-12-04",
   "summary": "Session journal for 2026-12-04: two ayumad.me articles shipped (RAG, AI memory); resume refresh; CRT Lab v4; Turnstone deployed; 3DS ROM library normalized.",
   "highlights": [
    "Two published articles in one day, both edit-driven rather than write-driven: the RAG piece and the AI-memory piece each went through independent Codex/Claude review passes, and every reviewer objection (framing, overstated titles, the \"six characters vs seven\") was fixed before publish.",
    "The RAG service is now measured, not assumed — 0.958 held-out recall@5, rerank is 95% of query time, and the one miss is vocabulary, not embedding quality. That is the baseline the new capability review is written against.",
    "The gateway outage was two independent faults (zombie update lock + a stray `keepalive` launchd job with no plist), so \"Hermes keeps stopping\" has a known recipe now — but the Command Center update path can still create a fresh zombie.",
-   "Turnstone and CRT Lab v4 shipped on the same day in opposite directions: one is infrastructure (private network-only, secrets in `0600` files, ports moved to avoid collisions), the other is a from-scratch creative rebuild. Both got verified end to end rather than declared done."
+   "Turnstone and CRT Lab v4 shipped on the same day in opposite directions: one is infrastructure (private network-only, secrets in `0600` files, ports moved to avoid collisions), the other is a from-scratch creative rebuild. Both got verified end to end rather than declared done.",
+   "**Today, condensed:** two ayumad.me articles published (local RAG; the AI-memory piece) after independent Codex/Claude review passes; hero resume rebuilt around EchoSphere and pushed to personal Drive, SJSU Drive, iCloud and `/resume` (`f1ba183`); CRT Lab v4 rebuilt from scratch; Turnstone 1.9.4 deployed private network-only on docker-vm behind a Caddy `x-opencode-session` relay; both handheld libraries normalised — 3DS `/roms/nds` on the DSi's 001-numbering with `[HACK]` labels + badge icons, and the 3DS XL switched to `FILENAME_DISPLAY = 2` plus 13 custom icons; Qwen4/abliterated tuning locked at 32k context (prefill 584 → 2,811 tok/s).",
+   "**Closed this pass:** SER8 is back — it had booted Dec 3 22:49 by itself (`uptime` → 1 day, `hostnamectl` = AZW SER8 / Omarchy), so the outage blocker was stale. Dropped it from Blockers, completed the Google `Hardware` twin, Apple mirror logged `completed->Apple`, and corrected the ops-queue Omarchy Health Monitor row (now a restore-or-fold decision, no hardware block). Google + Apple dry-run back to `0 action(s) planned`.",
+   "**Filed:** `Hardware` \"DSi XL: run dumpTool.nds for the NAND dump + a full SD backup\" (due Dec 6) — the modded DSi has no restorable backup and `dumpTool.nds` is already on the card, unrun; mirrored to Apple (`created->Apple`). Vault line added under Hands-on.",
+   "**Filed to the ops queue:** Turnstone's `/v1/api/models` renders empty while routing works — needs a container-log read before any config change.",
+   "**Left alone on purpose:** the ACWW port still needs a clean USA Rev 1 dump, SV3DS needs Stardew PC content, and the 3DS XL needs `custom-install-finalize` + a reboot — all already captured in the product notes and the Dec 5 hardware lines. FTPD restart folds into that same 3DS session.",
+   "**Could not fix:** disk is 88% with 24 GB free (unchanged, not worse); `~/.hermes` is 21 GB with 3.7 GB in `cache/scratch` and 1.9 GB in `installs/` — both need a prune decision, not a cron delete. Two vault files (Goodreads / MyAnimeList status) show as modified only because the 22:53 media sync rewrote their \"last sync\" line; the 15-minute auto-sync will commit them."
   ]
  },
  {
