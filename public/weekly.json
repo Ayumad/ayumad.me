@@ -1,5 +1,74 @@
 [
  {
+  "date": "2026-12-06",
+  "weekStart": "2026-11-29",
+  "summary": "Weekly review for Nov 30–Dec 6, 2026: vault moved into iCloud with Syncthing, two articles shipped, Vaultwarden and Turnstone live, term projects closed.",
+  "sections": [
+   {
+    "heading": "This Week's Highlights",
+    "items": [
+     "**The vault left its decoy path for good.** Wednesday's move put it inside the Obsidian iCloud container (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Main`), parked git metadata outside iCloud at `~/vault-git`, and stood up Syncthing Mac mini ↔ NAS CT 100 with GitHub still off-site. Verified end to end: 801 files matching Mac ↔ NAS, no conflict copies, auto-sync green straight through the move. Today: 676 notes, validator 0 invalid / 0 duplicate / 0 unresolved. Obsidian Sync is cancelled and goes dark Dec 16.",
+     "**Two articles published in one day, both review-driven.** *Teaching My Notes to Answer Questions* (RAG, 2,146 words) and the AI-memory piece (~4,500 words, ~20 min) each went through independent Codex/Claude passes and every reviewer objection got fixed before publish. The same session shipped a RAG optimization pass measured at **0.958 held-out recall@5** — a baseline instead of a vibe.",
+     "**Homelab went from a red status page to infrastructure.** `/status` reached **NOMINAL** on Dec 1 (kamiyomu capped at 4 GB, tank threshold override committed), **Vaultwarden** came up on CT 103 Dec 3 with a Gmail-API SMTP relay and no app password, and **Turnstone 1.9.4** deployed private network-only on docker-vm Dec 4 behind a Caddy session relay. Dec 5 re-probe: 7/7 SMART PASSED, tank 82 %, 55/55 containers up.",
+     "Coursework — details stay in the vault.",
+     "**Local models got a real target.** A 9-model bench showed routing was pointed at the two worst configs; `hard`/`coder` moved toward Haiku 5.5 (8/8 at 18.8 s, 73–102 w/s). Official **Qwen4-35B-A3B** replaced the abliterated build on Creekwood (~65 tok/s decode, 1.5k prefill, needle found at 62K) and is now the `qwen4` profile with a zero-token watchdog."
+    ]
+   },
+   {
+    "heading": "Project Progress",
+    "items": [
+     "**[[02 Projects/Vault|Vault]]** — 676 notes (up 12 from Nov 30), every validator counter at zero, `reviews_due: 1`. 370 auto-sync commits this week. Three scripts still hard-coded the retired `~/Documents/Main` path after the move (`daily_cleanup_brief.py`, `drive_backup.py`, plus the dashboard build); all repointed, which is why Wednesday's brief briefly reported a missing vault.",
+     "**[[02 Projects/Personal Website|Personal Website]]** — 136 commits. Two journal articles live, `/resume` rebuilt around Independent Engineer + EchoSphere and deployed (`f1ba183`, 62 tests, 127 routes), and the 7:00 AM TLS problem on `/status` closed out with five signal fixes plus per-pool tank thresholds. Live asset `index-BKipxV7v.js` has matched local `dist/` on every check since Dec 3.",
+     "**[[02 Projects/Homelab|Homelab]]** — Vaultwarden on P520 CT 103 ([[02 Projects/Active/Homelab/Vaultwarden Runbook|runbook]]; SMTP test 200, 17,994-byte relay send, a port loopback-only, 8080 still LAN-blocked). **[[02 Projects/Turnstone|Turnstone]]** 1.9.4 live on docker-vm (`[redacted]`) at private network `[redacted]` with a real cert, host ports moved to 9443 / 18090 / 5433. Off-machine backup stays declined by choice; docker-vm RAM is 24 GB with kamiyomu capped, swaps cleared.",
+     "**[[02 Projects/Obsidian RAG Assistant|Obsidian RAG Assistant]]** — service healthy at 703 notes / 8,732 chunks, launchd `[redacted]`, MCP + CLI. Capability review written ([[02 Projects/Obsidian RAG Assistant — Capability Review 2026-12-04|2026-12-04]]): rerank is 95 % of query time and the single remaining miss is vocabulary, not embedding quality.",
+     "**[[02 Projects/RetroPie CRT Setup|RetroPie CRT Setup]]** — FieldStation42 installed as a Ports app on the CRT Pi 4: Python 3.11 built from source, two channels off the shelf library (224 episodes, 11 films), SELECT+START quits back to EmulationStation, verified on the tube.",
+     "**[[02 Projects/CRT Lab|CRT Lab]]** — rebuilt from scratch as v4: four input bays into one shared WebGL2 CRT, live at `crt-lab-xi.vercel.app`.",
+     "**[[02 Projects/EchoSphere/EchoSphere|EchoSphere]]** — the 12-week build closed Nov 29 and the wrap state is still **unrecorded**; the note has not moved since Oct 19.",
+     "**Loadout** — HP EliteBook 830 G10 bought for **$125** off Marketplace, fixed with a spare 512 GB drive (i7-1365U, 16 GB, battery 76 %) and lent out with custody recorded; `value_basis` now carries 8 sold comps ($180–$355, estimate $230). 3DS and DSi libraries normalised onto one 001-numbering with `[HACK]` tags and badge icons; PS Vita holds 17 titles + 4 PSP ISOs with ~17 GB free.",
+     "Coursework — details stay in the vault.",
+     "**Hermes / automation** — v0.23.6 update plus a desktop bundle rebuilt from source (the official DMG was a downgrade trap). One gateway outage diagnosed to two stacked faults — a zombie update lock plus an orphan launchd job kickstarting the gateway — with the recipe saved to the maintenance skill."
+    ]
+   },
+   {
+    "heading": "Blockers & Issues",
+    "items": [
+     "Account recovery — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault.",
+     "**Disk is the standing risk:** 18.3 GiB free / 92 % used. `~/.hermes` is 21 GB, of which 3.7 GB is cache/scratch and 1.9 GB installs — that needs a prune decision, not a cron delete. `~/Library/Caches/CloudKit` is the next 11 GB.",
+     "**False completion found:** Namecheap `jellyfin` A record was ticked complete Dec 4, but `dig jellyfin.ayumad.me` returns nothing — the record was never created.",
+     "**Cron warning that is not a fault:** Encrypted NAS Recovery Backup still shows `error` from Saturday's NAS timeout; the archive was re-run and verified (2.69 GB) but `last_status` stays red until next Saturday.",
+     "**Four private network hosts offline >28 days** (75 d, 51 d, 31 d, 28 d). SER8 is back — it booted itself Dec 3 22:49, so that blocker was stale and was dropped.",
+     "**Repeat hazards:** the Command Center update path can still create a fresh zombie lock; Photon inbound duplication is filed in the ops queue (902 stored messages for ~20 real exchanges on Dec 2).",
+     "**Still yours, unchanged:** Vaultwarden has **0 users** (account + TOTP not created), the 3DS XL needs `custom-install-finalize` + a reboot, and the P520 wants a cold spare for the two 11-year drives in raidz1."
+    ]
+   },
+   {
+    "heading": "Next Week's Focus",
+    "items": [
+     "Coursework — details stay in the vault.",
+     "2. **Close the term cleanly Monday:** POLS 15 check-out questions are due **Mon Dec 7**, and the SOTEs/SOLATEs unlock early grade access — they are the cheapest grade-relevant thing on the list.",
+     "Job application pipeline work — details stay in the vault.",
+     "4. **Make the disk call.** Either prune `~/.hermes` (3.7 GB cache + 1.9 GB installs) or approve the CloudKit cache; 18 GB free with finals week ahead is not a comfortable margin.",
+     "Paid-study admin — details stay in the vault.",
+     "6. **Keep the cadence:** ACM Officer Meeting Mon 7:30 PM."
+    ]
+   },
+   {
+    "heading": "Miscellaneous",
+    "items": [
+     "Coursework — details stay in the vault.",
+     "**Sessions:** 132 across nine profiles — 18 desktop, 10 webui, 4 local, 3 gui, and 97 cron/oneshot runs. The heavy interactive days were Dec 3 (11 sessions, Vaultwarden + dictation + Hermex + the vault move) and Dec 4 (13 sessions, articles + CRT Lab + Turnstone).",
+     "**Cron:** 1,070 runs today, 0 failed. The week's only real failure was Vault sync guard at 14:21 on Dec 3 — it crashed because the vault moved out from under it, and was silent-green 30 minutes later.",
+     "**Handhelds:** the biggest quiet project of the week. 89 SD title records migrated on the New 3DS XL, 62.63 GB archive verified against stream SHA-256 on the New 3DS, and the 3DS `/roms/nds` rebuilt from 105 scene dumps to 90 named ROMs with 65 saves renamed.",
+     "**Articles queue:** three still open (CRT journey, AI as a Computer, Sunshine writeup); microGPT stays backburnered.",
+     "**Daily Brief** has now produced a real brief (6.5–9.2 KB) every morning since Nov 23 — the 0-byte streak has stayed closed.",
+     "Paid-study admin — details stay in the vault."
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-11-29",
   "weekStart": "2026-11-22",
   "summary": "Weekly review for Nov 23–29, 2026: vault rebuilt for AI parsing, Claude Code + Honcho memory bridges live, clean 3-day trip, 26 GB free after a disk sweep.",
@@ -277,12 +346,6 @@
   "summary": "Weekly review for Oct 26–Nov 1, 2026: job application pipeline work, working RAG (recall@5 0.95), VPN torrent stack + 10-distro lab; vault still evicted at 95% disk.",
   "sections": [
    {
-    "heading": null,
-    "items": [
-     "Oct 26 – Nov 1, 2026"
-    ]
-   },
-   {
     "heading": "This Week's Highlights",
     "items": [
      "Job application pipeline work — details stay in the vault.",
@@ -541,12 +604,6 @@
   "weekStart": "2026-09-27",
   "summary": "Weekly review for Sep 28–Oct 4, 2026: post-update infra recovery (vault FDA, WebUI, sync), SER8 back online, publisher merged, journals backfilled.",
   "sections": [
-   {
-    "heading": null,
-    "items": [
-     "Sep 28–Oct 4, 2026"
-    ]
-   },
    {
     "heading": "✅ This Week's Highlights",
     "items": [

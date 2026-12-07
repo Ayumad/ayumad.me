@@ -1,12 +1,25 @@
 [
  {
+  "date": "2026-12-06",
+  "summary": "Session journal for 2026-12-06: RTX 3060 moved to ai-vm, Strata serving Qwen4 at 262K ctx; 3969 °C homelab alert traced to a temp-parsing bug; weekly review; cron green.",
+  "highlights": [
+   "The P520 stopped being a Jellyfin-only box: the same 11-year-old platform now serves **8× the",
+   "Two silent traps are now written down: Strata's feed has no Ampere engine below driver 575, and",
+   "The outage-shaped alert was self-inflicted: nobody's GPU hit 3969 °C, a regex ate a decimal",
+   "One piece of tidying is owed: delete the stray 0-byte `=2026-11-30` at the vault root and keep"
+  ]
+ },
+ {
   "date": "2026-12-05",
   "summary": "Session journal for 2026-12-05: FieldStation42 as a RetroPie Ports app on the CRT Pi 4; official Qwen4 deployed, benchmarked and wired as a Hermes profile on Creekwood; routine cron.",
   "highlights": [
    "The CRT Pi 4 now has live \"cable TV\" beside the emulators — two scheduled channels off the shelf",
    "Qwen4-35B-A3B is now a first-class local model: official 64K build on the 5080, benchmarked,",
    "Two loader dead ends got closed for good: FS42's tags are `content_dir` subdirectories (not shelf",
-   "Only real failure today was the NAS recovery backup reaching for a sleeping NAS host."
+   "Only real failure today was the NAS recovery backup reaching for a sleeping NAS host.",
+   "NAS recovery backup: the 4:40 AM failure was transient. It was re-run at 10:56 PM — 2.69 GB encrypted archive",
+   "SER8 node-exporter: surface twin was ticked Dec 4 (Apple→Google). Verified live — `http://[redacted][redacted]/metrics`",
+   "Reminders ↔ Google Tasks: mirrored the Time Machine task to Apple (it existed only on Google). The sync job"
   ]
  },
  {
