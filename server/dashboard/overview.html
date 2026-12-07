@@ -2298,7 +2298,11 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   }
 
   async function load() {
-    if (document.hidden || state.pending) return;
+    // A wall kiosk that gets occluded reports document.hidden and used to stop
+    // loading forever, freezing the display on whatever it last painted. Only
+    // throttle background polls for the site page, never for the wall.
+    if (state.pending) return;
+    if (document.hidden && !IS_WALL && state.data) return;
     state.pending = true;
     try {
       const data = await getJSON(IS_WALL ? "./dashboard.json" : "/dashboard/data");
