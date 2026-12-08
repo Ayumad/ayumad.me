@@ -1,12 +1,25 @@
 [
  {
+  "date": "2026-12-07",
+  "summary": "Session journal for 2026-12-07: Pokemon fan games on the Nova, abliterated Strata on ai-vm, coursework, todo cleanup, dashboard/iMessage fixes, GitHub Actions outage.",
+  "highlights": [
+   "The `abliterated` swap cost almost nothing because it is an in-place transplant: only",
+   "Three red things on the dashboard were all one root cause each — double-staged backup, a 6-hour",
+   "Task surfaces got honest: 10 aspirations left Google Tasks/Apple Reminders for",
+   "Fan games are a different class from ROM hacks, and the controls limitation is JoiPlay's, not a"
+  ]
+ },
+ {
   "date": "2026-12-06",
   "summary": "Session journal for 2026-12-06: RTX 3060 moved to ai-vm, Strata serving Qwen4 at 262K ctx; 3969 °C homelab alert traced to a temp-parsing bug; weekly review; cron green.",
   "highlights": [
    "The P520 stopped being a Jellyfin-only box: the same 11-year-old platform now serves **8× the",
    "Two silent traps are now written down: Strata's feed has no Ampere engine below driver 575, and",
    "The outage-shaped alert was self-inflicted: nobody's GPU hit 3969 °C, a regex ate a decimal",
-   "One piece of tidying is owed: delete the stray 0-byte `=2026-11-30` at the vault root and keep"
+   "One piece of tidying is owed: delete the stray 0-byte `=2026-11-30` at the vault root and keep",
+   "**Outcomes today:** the P520 gained a Strata lane (Qwen4-35B-A3B, 262K ctx, 53 tok/s decode,",
+   "**Closed this pass:** `web.extract_backend` was `local` with playwright absent from the",
+   "**Not fixed:** data volume at 91% (19 GB free) with no fills found in `~/.hermes` (cache 199 MB,"
   ]
  },
  {
