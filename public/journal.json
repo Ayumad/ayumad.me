@@ -1,12 +1,27 @@
 [
  {
+  "date": "2026-12-08",
+  "summary": "Session journal for 2026-12-08: overnight power-outage recovery, Syncthing hub boot-order fix, Pokémon GBA save sync and ROM patch, MEMORY.md budget split into Mnemosyne, memory-architecture note.",
+  "highlights": [
+   "The memory stack got its first written-down spec: `Memory and Skills.md` now states what this vault actually runs (MEMORY.md + Mnemosyne + vault markdown + session search), the measured numbers, and the two environment-variable traps that make `config.yaml` a lie. The limit-regeneration bug that was silently truncating assistant turns at 812 characters is documented with its fix.",
+   "Boot-order, not bad hardware, is this fleet's recurring failure mode — the NAS Syncthing hub died the same way twice over (GUI binds before `tailscaled`). The ordering override is the durable fix; watch for the same pattern in other container services with Tailscale addresses in their config.",
+   "The injected-memory budget split (facts → Mnemosyne, rules → MEMORY.md) bought back ~1,000 characters of headroom at zero per-turn cost, which is the cheapest quality win available before touching model routing.",
+   "Two open threads are device-shaped, not code-shaped: the Nova handheld offline for 32 days, and the Mnemosyne hygiene pass (67 noise candidates, one possible secret)."
+  ]
+ },
+ {
   "date": "2026-12-07",
   "summary": "Session journal for 2026-12-07: Pokemon fan games on the Nova, abliterated Strata on ai-vm, coursework, todo cleanup, dashboard/iMessage fixes, GitHub Actions outage.",
   "highlights": [
    "The `abliterated` swap cost almost nothing because it is an in-place transplant: only",
    "Three red things on the dashboard were all one root cause each — double-staged backup, a 6-hour",
    "Task surfaces got honest: 10 aspirations left Google Tasks/Apple Reminders for",
-   "Fan games are a different class from ROM hacks, and the controls limitation is JoiPlay's, not a"
+   "Fan games are a different class from ROM hacks, and the controls limitation is JoiPlay's, not a",
+   "Verified the iMessage `published <sha>` spam is gone: the last such text was 17:40, the wrapper",
+   "NAS recovery backup re-checked: cron `8025cd07af42` last run 13:20 `ok` (2,710,912,337 B verified),",
+   "Disk: 91% used / 18 GB free on the 228 GB volume. Measured consumers: Claude `vm_bundles` 12 GB,",
+   "Session sweep: 0 new tasks. Every ask from today's substantive sessions was closed or is already",
+   "Vault validator: 0 invalid / 0 unresolved / 1 review due, unchanged."
   ]
  },
  {
