@@ -1,5 +1,15 @@
 [
  {
+  "date": "2026-12-09",
+  "summary": "Session journal for 2026-12-09: Sentinel kanban.db false alarm fixed, DSi NAND dump + job application pipeline work, Qwen4/local-model benchmark sweep, ai-vm disk 200→400 G, Hermes default switched to local Gemma 4 12B.",
+  "highlights": [
+   "The Sentinel and Qwen4 alerts were both false positives from the same class of bug: an observer reading state during a legitimate swap. Patching the check (not the thing it watches) is now the standing pattern — both fixes went into scripts *and* the skills that would repeat them.",
+   "The successful Qwen4 numbers came from measuring rather than borrowing: the tweet's 125 tok/s needs GSQ-RCO kernels this build doesn't ship, and the honest local result is 51.6 tok/s decode / 894 prefill on a free 3060, 41.9 with Whisper and ComfyUI resident.",
+   "ai-vm stopped being 90 % full for the price of a zvol resize — 209 G free now, and there's ~2.38 TiB left in the `ssd` pool, so the next disk request is cheap.",
+   "Two threads deliberately parked: the GSQ-RCO experiment (needs a destructive 16–20 GB cleanup he must approve) and the local-default switch (config is written, Desktop relaunch unverified)."
+  ]
+ },
+ {
   "date": "2026-12-08",
   "summary": "Session journal for 2026-12-08: overnight power-outage recovery, Syncthing hub boot-order fix, Pokémon GBA save sync and ROM patch, MEMORY.md budget split into Mnemosyne, memory-architecture note.",
   "highlights": [
