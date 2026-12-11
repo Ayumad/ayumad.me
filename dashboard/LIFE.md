@@ -51,13 +51,12 @@ The hero is a three-column band above the schedule, particle field, and actions.
 - Labels: mono uppercase, cyan; secondary text uses `--soft` and sufficient contrast for wall distance.
 - Page chrome uses hairlines and a 2px maximum radius. The particle field uses native Canvas rendering.
 
-## Ecosystem particle visualizer
+## Ecosystem landscape
 
-- The center is text-free. Hermes has a quiet four-point star at idle, an eight-point burst during work and up to six orbiting diamonds for active runs. New successful receipts produce a ripple. A hollow amber triangle means a flagged job.
-- Top left shows Mac mini CPU. Bottom left shows P520 load, with an amber diamond for unreachable hosts or service shortfalls. Top right shows current workstation activity from fresh input, CPU and GPU samples. Bottom right lights up during playback.
-- Brighter arcs and denser particles indicate more activity. P520 load is compressed as load / (1 + load), not treated as a percentage. The music trail indicates playback only. These paths do not measure network traffic.
-- Missing readings have a dashed outline. A stale dashboard stops motion. Reduced motion repaints on changes. Job status, counts, sample age and receipts remain available to assistive technology.
-- The homepage renderer preference still selects Particles, ASCII, Dither, Glitch or CRT+.
+- An ASCII knot floats over contour lines. A five-lobed knot, seven-fold wreath and rounded trefoil morph on a 72-second cycle at daytime speed. Symmetry is decorative. Hermes concurrency and compute load increase rotation speed, and load brightens and thickens the surface. Flagged jobs tint part of the knot amber. Successful receipts send a wave through the terrain. Playback brightens the surrounding particles.
+- Mac mini CPU, P520 load and workstation CPU/GPU peaks raise the left, center and right ridges. P520 load uses load / (1 + load). Hardware or service issues mark the corresponding contour amber. The underlying hills are decorative.
+- The foreground is newest. Each of 45 contours covers 20 seconds. Workstation samples come from the selected machine. Mac mini and P520 readings accumulate in memory by snapshot timestamp. Missing intervals retain a base contour. Web snapshots older than 15 minutes appear on the leading edge only. Switching between private and public views clears the buffer.
+- Stale data freezes motion. Reduced motion repaints on data changes. The default uses ASCII with particles. Dither mode and small canvases use ordered stippling. Job status, counts, sample age and receipts remain available to assistive technology.
 
 ## Active layer
 

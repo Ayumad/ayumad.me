@@ -33,7 +33,7 @@
   const state = { data: null, pending: false, source: "", failed: false, stale: false, weather: null, weatherFailed: false };
   const listening = { playback: null, pending: false, failed: false, nextPollAt: 0 };
   const machines = createActiveMachine($("machine-panel"), {
-    wall: IS_WALL, getJSON, setText, ageText, onFeed: renderSpotify,
+    wall: IS_WALL, getJSON, setText, ageText, onFeed: () => { renderSpotify(); renderHermes(state.data ?? {}, model(state.data ?? {})); },
   });
   const clockDate = (now = new Date()) => {
     const parts = Object.fromEntries(dateFormat.formatToParts(now).map(({ type, value }) => [type, value]));
@@ -697,7 +697,7 @@
       note.hidden = false;
     }
     renderSpotifyProgress();
-    renderEcosystem();
+    confluence.setPlayback(state.playback === 1);
   }
 
   function renderSpotifyProgress(now = Date.now()) {
@@ -831,24 +831,16 @@
     return show(stale ? "stale" : "ready", [count, guestName(leading), ...resources, sample].filter(Boolean).join(" · "));
   }
 
-  function renderEcosystem() {
-    const data = state.data ?? {};
-    const { macCpu, p520Load, up, total } = model(data);
+  function renderHermes(data, values) {
+    const { macCpu, p520Load, up, total } = values;
     const serverDown = data.homelab?.reachable === false;
     const degraded = total > 0 && Number.isFinite(up) && up < total;
-    // Load average has no fixed maximum. Compress it without implying a CPU percentage.
-    confluence.setNodes([
-      { level: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100) },
-      { level: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
-        warning: serverDown || (!data.errors?.homelab && degraded) },
-      { level: data.public ? null : machines.activity() },
-      { level: state.playback },
-    ]);
-  }
-
-  function renderHermes(data, values) {
     const signal = confluence.update(data, {
       active: values.activeRuns,
+      mac: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100),
+      server: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
+      warning: serverDown || (!data.errors?.homelab && degraded),
+      workstation: data.public ? [] : machines.history(),
       failing: values.failing,
       stale: state.stale,
       unavailable: Boolean((state.failed && !state.data) || data.errors?.hermes),

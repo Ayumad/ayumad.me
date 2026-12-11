@@ -71,6 +71,10 @@ try {
     projects: [{ name: "Portfolio", status: "active", updated: "2026-12-10", open_actions: 3, next_action: "Check layouts" }],
     school: { upcoming: 2, next: [1, 2].map(i => ({ title: `Assignment ${i}`, course: "Design", due: "2026-12-11" })) },
     machine_resources: { machines: [{ name: "Desktop", id: "desktop", samples: [{
+      sampled_at: +now - 960000, cpu_pct: 100,
+    }, {
+      sampled_at: +now - 60000, cpu_pct: 60,
+    }, {
       sampled_at: +now, last_input_at: +now, unlocked: true, cpu_pct: 20, gpu_pct: 40, memory_pct: 35,
     }] }] },
   };
@@ -109,6 +113,8 @@ try {
   await page.locator('#service-count[data-tone="cyan"]').waitFor();
   assert(degraded !== await frame(), "service recovery should change the field without a Hermes change");
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.equal(await page.locator("canvas").getAttribute("data-strips"), "2",
+    "include recent machine samples, discard expired samples and deduplicate timestamps");
   const workingFrame = await frame();
   await refresh(null, "stale");
   const staleFrame = await frame();
@@ -126,6 +132,8 @@ try {
   assert(warningFrame !== await frame(), "state changes must repaint under reduced motion");
   assert.equal(await page.locator("#brief-time").textContent(), "Tomorrow 9:00 AM");
   await refresh({ ...snapshot, hermes: { active_runs: 1 } }, "working");
+  assert.equal(await page.locator("canvas").getAttribute("data-strips"), "0",
+    "switching to public clears private machine history");
   assert.equal(await page.locator("#brief-title").textContent(), "");
   assert(await page.locator("#urgency").isHidden());
   payload = { ...snapshot, generated_at: "2026-12-09T00:00:00Z" };

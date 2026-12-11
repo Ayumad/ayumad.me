@@ -10,8 +10,6 @@ function createHermesFlow(canvas) {
   const mono = styles.getPropertyValue("--mono").trim();
   const turn = Math.PI * 2;
   const ink = styles.getPropertyValue("--ink").trim();
-  const slots = [0, .5, .25, .75, .125, .625].map(offset => offset * turn);
-  const runSlots = new Map();
   const seen = new Set();
   const modes = new Set(["ascii", "dither", "glitch", "particles", "crt"]);
   const outcomes = { succeeded: "completed", delivered: "delivered", failed: "failed" };
@@ -24,35 +22,13 @@ function createHermesFlow(canvas) {
     empty: "Awaiting telemetry",
   };
   const jobName = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 90) : "";
-  const glyphs = [".", ":", "+", "*"];
   const threshold = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let seed = 61779;
   function random() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  const circle = Array.from({ length: 144 }, (_, i) => ({
-    x: Math.cos(i * turn / 144), y: Math.sin(i * turn / 144),
-  }));
-  const bands = Array.from({ length: 36 }, (_, index) => {
-    const t = index / 35;
-    const r = 1.12 + t * 2.57;
-    const color = index % 9 === 0 ? light : index % 6 < 2 || t > .78 ? accent : mint;
-    const points = Array.from({ length: 140 }, () => {
-      const angle = turn * random();
-      const spread = random() ** 4;
-      return {
-        x: Math.cos(angle), y: Math.sin(angle),
-        jitter: (random() - .5) * (.025 + spread * .45),
-        haze: (random() - .5) * (.05 + spread * .8),
-        brightness: .3 + .7 * random(), size: .7 + random() * 1.14,
-      };
-    });
-    return { points, color, r, dx: Math.cos(r * 5), dy: Math.sin(r * 5),
-      weight: 1 - t * .45, speed: .74 / (r ** 1.5) };
-  });
   const dust = Array.from({ length: 390 }, () => ({ x: random(), y: random(), bright: random() }));
-  const soft = styles.getPropertyValue("--soft").trim();
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -84,18 +60,6 @@ function createHermesFlow(canvas) {
     const flow = data.public ? null : data.hermes?.flow;
     const runs = Array.isArray(flow?.runs) ? flow.runs : [];
     const running = runs.filter((run) => run?.phase === "running" && typeof run.run_id === "string");
-    const capacity = Math.min(slots.length, Math.floor(active ?? running.length));
-    const ids = [...new Set(running.map((run) => "run:" + run.run_id))].slice(0, capacity);
-    for (let index = ids.length; index < capacity; index += 1) ids.push("count:" + index);
-    for (const id of runSlots.keys()) {
-      if (!ids.includes(id)) runSlots.delete(id);
-    }
-    for (const id of ids) {
-      if (!runSlots.has(id)) {
-        const occupied = [...runSlots.values()];
-        runSlots.set(id, slots.findIndex((_, index) => !occupied.includes(index)));
-      }
-    }
     const flagged = !data.public && Array.isArray(data.hermes?.cron_failing) ? data.hermes.cron_failing[0]?.name : null;
     reading = { active, failing, flagged: jobName(flagged), runningJob: jobName(running[0]?.job) };
 
@@ -119,17 +83,20 @@ function createHermesFlow(canvas) {
     sourceTime = receivedAt;
   }
 
-  function update(data, { active, failing, stale: delayed, unavailable }) {
+  function update(data, { active, failing, stale: delayed, unavailable, mac, server, warning, workstation = [] }) {
     if (Boolean(data.public) !== publicView) {
       publicView = Boolean(data.public);
       sourceTime = -Infinity;
       reading = {};
       lastResult = null;
-      runSlots.clear();
+      samples.clear();
+      speed = 0;
+      rotation = 0;
       seen.clear();
       releases = [];
     }
     stale = delayed;
+    recordTerrain(Date.parse(data.generated_at), mac, server, warning, workstation);
     if (!unavailable && (!stale || sourceTime === -Infinity)) {
       readSnapshot(data, active, failing, Date.parse(data.generated_at));
     }
@@ -142,282 +109,202 @@ function createHermesFlow(canvas) {
     if (reading.failing !== undefined) counts.push(reading.failing + " flagged");
     const detail = state === "attention" && reading.flagged ? reading.flagged + " · elevated failure rate"
       : state === "working" && reading.active === 1 ? reading.runningJob : "";
+    const levels = [mac, server, terrain[0]?.machine].filter(Number.isFinite);
+    energy = levels.length ? Math.max(...levels) : 0;
     syncMotion();
     const sampledAt = counts.length && Number.isFinite(sourceTime) ? sourceTime : null;
     return { state, headline: headlines[state], counts: counts.join(" · "), detail, lastResult, sampledAt };
   }
 
-  // Bend the far and near edges away from the central readout.
-  function project(x, depth) {
-    return depth * (.30 + .88 / (1 + x * x * .69));
+  // Each strip represents 20 seconds. A missing reading leaves a dim base
+  // contour rather than extending a previous workload through a gap.
+  const stripMs = 20000;
+  const stripCount = 45;
+  const samples = new Map();
+  let terrain = [];
+  let bucketStart = 0;
+  let playing = false;
+  let rotation = 0;
+  let speed = 0;
+  let energy = 0;
+  const clamp = value => Math.max(0, Math.min(1, value));
+
+  function setPlayback(value) {
+    playing = value;
+    if (motion.matches) paint();
   }
 
-  function point(x, y, size, alpha) {
-    ctx.globalAlpha = alpha;
-    if (renderer === "ascii") {
-      if (alpha > .28) ctx.fillText(glyphs[Math.min(3, Math.floor(alpha * 4))], x, y);
-    } else if (renderer === "dither") {
-      const col = Math.round(x / 3);
-      const row = Math.round(y / 3);
-      if (alpha > (threshold[(row & 3) * 4 + (col & 3)] + .5) / 16) ctx.fillRect(col * 3, row * 3, 2, 2);
-    } else {
-      if (renderer === "glitch" && (Math.floor(y / 12) + Math.floor(clock * 6)) % 13 === 0) {
-        x += Math.sin(clock * 5) * width * .018;
+  function recordTerrain(time, mac, server, warning, workstation) {
+    const now = Date.now();
+    const bucket = Math.floor(now / stripMs);
+    bucketStart = bucket * stripMs;
+    const index = Math.floor(Math.min(now, time) / stripMs);
+    if (Number.isFinite(index) && index > bucket - stripCount && !stale) {
+      const previous = samples.get(index);
+      if (!previous || time >= previous.time) samples.set(index, { time, mac, server, warning });
+    }
+    for (const id of samples.keys()) if (id <= bucket - stripCount) samples.delete(id);
+    terrain = Array.from({ length: stripCount }, (_, i) => ({ ...samples.get(bucket - i) }));
+    for (const sample of workstation) {
+      const row = terrain[bucket - Math.floor(sample.time / stripMs)];
+      if (row && sample.level !== null) row.machine = Math.max(row.machine ?? 0, sample.level);
+    }
+    // A web snapshot may predate the whole window. Keep its last known
+    // values on the leading edge only, never backfill the intervening time.
+    if (!stale && index <= bucket - stripCount) Object.assign(terrain[0], { mac, server, warning });
+    canvas.dataset.strips = String(terrain.filter(row => row.mac != null || row.server != null || row.machine != null).length);
+  }
+
+  function landscape() {
+    const steps = Math.max(90, Math.floor(width / 3));
+    const offset = motion.matches || stale ? 0 : clamp((Date.now() - bucketStart) / stripMs);
+    const peaks = [.17, .50, .83];
+    const keys = ["mac", "server", "machine"];
+    // Draw back to front to hide the valleys behind each crest.
+    for (let j = stripCount - 1; j >= 0; j--) {
+      const row = terrain[j] ?? {};
+      const depth = (j + offset) / stripCount;
+      const y = 1.017 - .31 * depth;
+      const phase = 7 * depth + clock * .19;
+      const known = keys.some(key => row[key] != null);
+      const heights = peaks.map((_, i) => {
+        const value = row[keys[i]];
+        return value == null ? 0 : (.025 + value * .145) * (i === 1 ? .66 : 1);
+      });
+      ctx.beginPath();
+      ctx.moveTo(-1, height + 12);
+      for (let k = 0; k <= steps; k++) {
+        const x = k / steps;
+        let h = .02 * Math.sin(11 * x + phase) + .014 * Math.cos(23 * x - phase * 1.4);
+        for (let i = 0; i < 3; i++) {
+          const d = (x - peaks[i] + .046 * Math.sin(phase + i * 3)) * 8;
+          h += (heights[i] + (i === 1 ? 0 : .05)) * Math.exp(-d * d);
+        }
+        h += .009 * Math.cos(51 * x + phase) + .004 * Math.sin(108 * x - phase);
+        for (const born of releases) {
+          const front = (clock - born) * .42;
+          const distance = Math.hypot(x - .5, .52 * (1 - depth));
+          h += .04 * Math.exp(-(((distance - front) * 20) ** 2));
+        }
+        ctx.lineTo(x * width, (y - h) * height);
       }
-      ctx.fillRect(x, y, size, size);
+      ctx.lineTo(width + 1, height + 12);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.lineWidth = row.warning ? 2.5 : j % 7 ? 1 : 1.5;
+      ctx.strokeStyle = row.warning ? amber : j % 7 === 0 ? light : depth < .36 ? accent : mint;
+      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .83 : .32;
+      ctx.stroke();
     }
   }
 
-  function strand(x, depth, r, swell) {
-    return project(x, depth) * (1 + (r - 1) * .205)
-      + .095 * x * swell + .075 * (depth * depth * 2 - 1);
-  }
-
-  function drawSheets(radius, working) {
-    // Each strand shares one orbital speed. Rotate its unit vectors once per
-    // frame, and use a travelling density wave to reveal the spiral structure.
-    const compact = radius < 62 || renderer === "ascii";
-    for (const band of bands) {
-      const phase = clock * band.speed;
-      const cos = Math.cos(phase);
-      const sin = Math.sin(phase);
-      const swell = Math.sin(clock * .53 + band.r * 4);
-      // Trace the streamline with a brighter leading segment. No history
-      // buffer is needed, so the tail length is independent of frame rate.
-      if (renderer !== "ascii" && renderer !== "dither") {
-        ctx.strokeStyle = band.color;
-        ctx.lineWidth = .85;
-        const lead = phase + band.r * 1.6;
-        const leadCos = Math.cos(lead);
-        const leadSin = Math.sin(lead);
-        ctx.beginPath();
-        for (let i = 0; i <= circle.length; i++) {
-          const unit = circle[i % circle.length];
-          const u = unit.x * leadCos - unit.y * leadSin;
-          const v = unit.x * leadSin + unit.y * leadCos;
-          const r = band.r + .09 * (2 * u * v * swell + u);
-          const x = u * r;
-          const y = strand(x, v, r, swell);
-          ctx.lineTo(x * radius, y * radius);
-          if (i === 30 || i === circle.length) {
-            ctx.globalAlpha = band.weight * (i === 30 ? .7 : .23);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(x * radius, y * radius);
+  // Sample a closed tubular knot on a character grid. A depth buffer selects
+  // the visible tube at each crossing. Surface normals select the glyph.
+  const ramp = " .,:;+*x#%@";
+  const depthBuffer = new Float32Array(42 * 64);
+  const brightness = new Float32Array(depthBuffer.length);
+  function sculpture(cx, cy, radius) {
+    const pitch = radius / 29;
+    const rows = 42, cols = 64;
+    const aspect = 1.52;
+    const load = faded ? 0 : Math.min(1, (reading.active ?? 0) / 5);
+    const phase = clock / 24;
+    // Half-integer frequencies join the two passes into a single closed knot.
+    const forms = [
+      { frequency: 2.5, bend: -.18, amplitude: 8.4, width: 2.65 },
+      { frequency: 3.5, bend: .12, amplitude: 6.2, width: 2.3 },
+      { frequency: 1.5, bend: .28, amplitude: 9.2, width: 3.7 },
+    ];
+    const index = Math.floor(phase) % forms.length;
+    const mix = .5 - .5 * Math.cos(Math.PI * clamp((phase % 1 - .72) / .28));
+    const a = forms[index], b = forms[(index + 1) % forms.length];
+    const lerp = (from, to) => from + (to - from) * mix;
+    const tube = lerp(a.width, b.width) + energy * .4 + .14 * Math.sin(clock * 1.3);
+    const amplitude = lerp(a.amplitude, b.amplitude) + .64 * Math.sin(clock * .48);
+    const bend = lerp(a.bend, b.bend);
+    const twist = .46 * Math.sin(clock * .44);
+    depthBuffer.fill(-Infinity);
+    for (let strand = 0; strand < 2; strand++) {
+      for (let i = 0; i < 560; i++) {
+        const t = turn * i / 560;
+        const p = t * a.frequency + strand * Math.PI + twist;
+        const q = t * b.frequency + strand * Math.PI + twist;
+        const wave = (1 - mix) * Math.cos(p) + mix * Math.cos(q);
+        const z = (1 - mix) * Math.sin(p) + mix * Math.sin(q);
+        const r = 24 - amplitude + amplitude * wave;
+        const angle = t + rotation + (bend + .08 * load) * z;
+        const u = 32 + r * Math.cos(angle);
+        const v = 21 + r * Math.sin(angle) / aspect;
+        const depth = z * 7 + Math.cos(angle) * 1.4;
+        for (let y = Math.ceil(v - tube / aspect); y <= v + tube / aspect; y++) {
+          const ny = (y - v) * aspect / tube;
+          for (let x = Math.ceil(u - tube); x <= u + tube; x++) {
+            const nx = (x - u) / tube;
+            const nz2 = 1 - nx * nx - ny * ny;
+            if (nz2 < 0) continue;
+            const nz = Math.sqrt(nz2);
+            const at = y * cols + x;
+            const front = depth + tube * nz;
+            if (front <= depthBuffer[at]) continue;
+            depthBuffer[at] = front;
+            brightness[at] = clamp(.28 + .49 * Math.max(0, -.45 * nx - .7 * ny + .56 * nz)
+              + .017 * front + .17 * (1 - nz) + .09 * energy);
           }
         }
       }
-      ctx.fillStyle = band.color;
-      for (let i = 0; i < band.points.length; i += compact ? 2 : 1) {
-        const p = band.points[i];
-        const u = p.x * cos - p.y * sin;
-        const v = p.x * sin + p.y * cos;
-        const r = band.r + p.jitter + .09 * (2 * u * v * swell + u);
-        const x = u * r;
-        const y = strand(x, v, r, swell) + p.haze;
-        const density = .88 + .32 * (u * band.dx + v * band.dy);
-        const alpha = band.weight * p.brightness * density;
-        point(x * radius, y * radius, p.size, Math.min(1, alpha * (working ? 1.38 : 1.08)));
-      }
     }
-  }
-
-  function drawCore(radius, working, warning) {
-    const color = warning ? amber : mint;
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, turn);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = color;
-    for (let i = 0; i < 180; i++) {
-      const a = turn * i / 180;
-      const pulse = .5 + .5 * Math.cos(a * 3 - clock * .9);
-      const length = (2 + 6 * pulse + (i % 15 === 0 ? 6 : 0)) * Math.min(1, radius / 80);
-      ctx.globalAlpha = .25 + .65 * pulse;
-      ctx.fillRect(0, -radius - 2, 1, -length);
-      ctx.rotate(turn / 180);
-    }
-    ctx.globalAlpha = 1;
-    // A quiet four-point star opens into a spinning eight-point burst.
-    // Flagged jobs replace it with a hollow warning triangle.
-    ctx.beginPath();
-    if (warning) {
-      ctx.moveTo(0, -radius * .67);
-      ctx.lineTo(radius * .61, radius * .44);
-      ctx.lineTo(-radius * .61, radius * .44);
-      ctx.closePath();
-      ctx.lineWidth = radius * .12;
-      ctx.stroke();
-    } else {
-      const rays = working ? 8 : 4;
-      const span = radius * (working ? .72 : .49) * (1 + .11 * Math.sin(clock * (working ? 2.4 : 1)));
-      ctx.save();
-      if (working) ctx.rotate(clock * .38);
-      for (let i = 0; i < rays; i++) {
-        ctx.lineTo(0, -span * (working && i % 2 ? .72 : 1));
-        ctx.rotate(turn / (2 * rays));
-        ctx.lineTo(0, -span * .32);
-        ctx.rotate(turn / (2 * rays));
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // Bit masks for the mini, server, workstation and player, in column order.
-  const icons = [
-    [0, 0, 0x1fc, 0x3fe, 0x7ff, 0x7ff, 0x401, 0x405, 0x7ff, 0, 0],
-    [0x7ff, 0x401, 0x575, 0x401, 0x7ff, 0, 0x7ff, 0x401, 0x575, 0x401, 0x7ff],
-    [0x7ff, 0x401, 0x401, 0x401, 0x401, 0x401, 0x401, 0x7ff, 0x70, 0x70, 0x1fc],
-    [0x030, 0x038, 0x03c, 0x036, 0x032, 0x030, 0x030, 0x0f0, 0x1f0, 0x1f0, 0x0e0],
-  ];
-  let nodes = [];
-  function setNodes(next) {
-    nodes = next;
-    if (faded || motion.matches) syncMotion();
-  }
-
-  function drawNode(node, index, radius) {
-    const side = index < 2 ? -1 : 1;
-    const row = index % 2 ? 1 : -1;
-    const x = side * width * .38;
-    const y = row * height * .345;
-    const size = Math.min(width * .071, height * .115);
-    const level = Math.min(1, Math.max(0, node.level ?? 0));
-    const warning = !stale && node.warning;
-    const missing = stale || (node.level == null && !warning);
-    const color = warning ? amber : index === 3 ? accent : mint;
-    ctx.save();
-    if (!missing) {
-      // A fixed path anchors each device. Brighter, denser packets indicate
-      // higher load; the player only sends packets during actual playback.
-      const packets = level > 0 ? 1 + Math.floor(level * 4) : 0;
-      const speed = .25 + level * .5;
-      ctx.fillStyle = color;
-      for (let i = 0; i < 90; i++) {
-        const t = i / 90;
-        const packet = (t * packets + clock * speed * packets) % 1;
-        const intensity = packets ? Math.max(0, 1 - packet * 5) : 0;
-        const px = side * radius + (x - side * radius) * t;
-        const py = y * (1 - (1 - t) ** 3);
-        ctx.globalAlpha = .44 + intensity * .56;
-        const dot = Math.min(2.2, size * .11) + intensity * 4;
-        ctx.fillRect(px, py, dot, dot);
-      }
-    }
-    ctx.translate(x, y);
-    ctx.fillStyle = ink;
-    ctx.globalAlpha = 1;
-    ctx.beginPath();
-    ctx.arc(0, 0, size, 0, turn);
-    ctx.fill();
-    ctx.strokeStyle = missing ? soft : color;
-    ctx.globalAlpha = missing ? .55 : .35;
-    ctx.lineWidth = 1.5;
-    if (missing) ctx.setLineDash([3, 6]);
-    ctx.stroke();
-    ctx.fillStyle = missing ? soft : index === 3 && level ? light : color;
-    ctx.globalAlpha = missing ? .44 : level || warning ? 1 : .7;
-    const pixel = size / 8.5;
-    icons[index].forEach((bits, j) => {
-      for (let i = 0; i < 11; i++) {
-        if (bits & (1 << (10 - i))) ctx.fillRect((i - 5.5) * pixel, (j - 5.5) * pixel, pixel + .2, pixel + .2);
-      }
-    });
-    if (!missing && (level || warning)) {
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = Math.max(2, size * .09);
-      ctx.beginPath();
-      ctx.arc(0, 0, size, -turn / 4, turn * ((warning ? 1 : level) - .25));
-      ctx.stroke();
-      if (warning) {
-        ctx.rotate(Math.PI / 4);
-        ctx.strokeRect(-size * .85, -size * .85, size * 1.7, size * 1.7);
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawRuns(radius) {
-    for (const slot of runSlots.values()) {
-      const phase = clock * .68 + slots[slot];
-      // The track is outside the rim so even a single worker stays visible.
-      const r = radius * 1.19;
-      ctx.fillStyle = light;
-      for (let j = 32; j >= 0; j--) {
-        const a = phase - j * .016;
-        const x = r * Math.cos(a);
-        const y = r * .91 * Math.sin(a);
-        if (j) {
-          ctx.globalAlpha = (1 - j / 33) * .82;
-          ctx.fillRect(x - 1, y - 1, 2, 2);
-        } else {
-          ctx.save();
-          ctx.globalAlpha = 1;
-          ctx.translate(x, y);
-          ctx.rotate(Math.PI / 4);
-          const size = Math.min(8, radius * .11);
-          ctx.fillRect(-size, -size, size * 2, size * 2);
-          ctx.strokeStyle = ink;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(-size, -size, size * 2, size * 2);
-          ctx.restore();
+    ctx.font = "bold " + (pitch * 1.63) + "px " + mono;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const at = y * cols + x;
+      if (depthBuffer[at] === -Infinity) continue;
+      const value = brightness[at];
+      const px = cx + (x - 32) * pitch;
+      const py = cy + (y - 21) * pitch * aspect;
+      ctx.globalAlpha = faded ? .24 : .95;
+      ctx.fillStyle = !faded && reading.failing && x > 33 && y < 21 ? amber
+        : value > .8 ? light : value > .42 ? mint : accent;
+      if (renderer === "dither" || pitch < 2.2) {
+        const unit = pitch / 3;
+        for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) {
+          if (value * 16 > threshold[j * 4 + k]) ctx.fillRect(px + k * unit, py + j * unit, unit, unit);
         }
+      } else {
+        const slip = renderer === "glitch" && (y + Math.floor(clock * 5)) % 17 === 0 ? pitch * 1.5 : 0;
+        ctx.fillText(ramp[Math.min(10, 1 + Math.floor(value * 10))], px + slip, py);
       }
     }
   }
 
   function paint() {
     if (!ctx || !width || !height || document.hidden) return;
-    const working = reading.active > 0;
-    const warning = reading.failing > 0;
-    const radius = Math.min(width * .129, height * .21);
-    ctx.clearRect(0, 0, width, height);
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, width, height);
-    ctx.clip();
-    ctx.fillStyle = mint;
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, width, height);
+    const radius = Math.min(width * .25, height * .295);
+    const cx = width / 2, cy = height * .326;
     for (const star of dust) {
-      ctx.globalAlpha = star.bright * .38;
-      const size = star.bright > .97 ? 1.6 : .85;
+      ctx.globalAlpha = .13 + .48 * star.bright;
+      ctx.fillStyle = star.bright > .9 ? light : mint;
+      const size = star.bright > .95 ? 2 : 1;
       ctx.fillRect(star.x * width, star.y * height, size, size);
     }
-    ctx.translate(width / 2, height / 2);
     if (!faded) {
-      ctx.save();
-      ctx.rotate(-.27 + .045 * Math.sin(clock * .27));
-      ctx.font = (radius < 62 ? "6px " : "8px ") + mono;
-      drawSheets(radius, working);
-      ctx.restore();
-      drawCore(radius * .89, working, warning);
-      if (working) drawRuns(radius);
-      releases = releases.filter(born => clock - born < 2);
-      for (const born of releases) {
-        const age = (clock - born) / 2;
-        ctx.globalAlpha = .85 * (1 - age) ** 2;
-        ctx.strokeStyle = light;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius * (1 + age * 1.7), 0, turn);
-        ctx.stroke();
+      for (let i = 0; i < dust.length; i++) {
+        const star = dust[i];
+        const a = star.x * turn + rotation * (1 + star.y);
+        const r = (1.02 + .5 * star.y) * radius;
+        ctx.globalAlpha = star.bright * (.35 + .45 * energy);
+        ctx.fillStyle = i % 3 ? mint : accent;
+        const s = 1 + star.bright * (playing ? 1.6 : .8);
+        ctx.fillRect(cx + r * Math.cos(a) * 1.34, cy + r * Math.sin(a) * .53, s, s);
       }
-    } else {
-      ctx.globalAlpha = .55;
-      ctx.strokeStyle = mint;
-      ctx.setLineDash([3, 6]);
-      ctx.beginPath();
-      ctx.arc(0, 0, radius, 0, turn);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillRect(-radius * .22, -1, radius * .44, 2);
     }
-    ctx.setLineDash([]);
-    nodes.forEach((node, index) => drawNode(node, index, radius));
+    sculpture(cx, cy, radius);
+    releases = releases.filter(born => clock - born < 2);
+    landscape();
     ctx.restore();
   }
 
@@ -434,7 +321,7 @@ function createHermesFlow(canvas) {
   }
 
   function paused() {
-    return document.hidden || motion.matches || stale || (faded && !nodes.some(node => node.level > 0));
+    return document.hidden || motion.matches || stale || (faded && !terrain.some(row => row.machine != null || row.server != null || row.mac != null));
   }
 
   function step(now) {
@@ -443,7 +330,11 @@ function createHermesFlow(canvas) {
     const night = document.body.dataset.light === "night";
     const interval = night ? 82 : reading.active || releases.length ? 40 : 64;
     if (!previousFrame || now - previousFrame >= interval) {
-      if (previousFrame) clock += Math.min(.14, (now - previousFrame) / 1000) * (night ? .5 : 1);
+      const dt = previousFrame ? Math.min(.14, (now - previousFrame) / 1000) * (night ? .5 : 1) : 0;
+      clock += dt;
+      const target = faded ? 0 : .075 + .14 * energy + .055 * Math.min(6, reading.active ?? 0);
+      speed += (target - speed) * (1 - Math.exp(-dt * 1.5));
+      rotation += dt * speed;
       previousFrame = now;
       paint();
     }
@@ -473,5 +364,5 @@ function createHermesFlow(canvas) {
   usePreference();
   resize();
   syncMotion();
-  return { update, setNodes };
+  return { update, setPlayback };
 }
