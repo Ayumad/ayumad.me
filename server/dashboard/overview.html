@@ -294,12 +294,7 @@ main {
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  --grid-ink: color-mix(in srgb, var(--line) 35%, transparent);
-  background:
-    radial-gradient(ellipse at 49% 53%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 64%),
-    linear-gradient(var(--grid-ink) 1px, transparent 1px) center / 100% 43px,
-    linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px) center / 43px 100%,
-    var(--surface);
+  background: var(--surface);
 }
 .hermes-field canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .hermes-field::after {
@@ -307,13 +302,6 @@ main {
   inset: 0;
   pointer-events: none;
   content: "";
-  background: radial-gradient(circle, color-mix(in srgb, var(--cyan) 27%, transparent) .65px, transparent 1px) 0 0 / 5px 5px;
-  mask-image: radial-gradient(ellipse 130px 85px at 3% 98%, black, transparent 96%),
-    radial-gradient(ellipse 150px 105px at 98% 3%, black, transparent 96%);
-}
-.hermes-field:has([data-renderer="dither"]) { --grid-ink: color-mix(in srgb, var(--line) 25%, transparent); }
-.hermes-field:has([data-renderer="dither"])::after {
-  mask-image: linear-gradient(135deg, black, transparent 35% 64%, black);
 }
 .hermes-field:has([data-renderer="crt"])::after {
   background: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--ink) 46%, transparent) 3px 4px);
@@ -323,8 +311,9 @@ main {
   position: absolute;
   z-index: 1;
   inset: auto 0 0;
-  padding: clamp(15px, 2.3vw, 33px) clamp(11px, 1.35vw, 22px) clamp(11px, 1.15vw, 18px);
-  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 96%, transparent) 38%, var(--bg));
+  padding: clamp(9px, 1vw, 15px) clamp(11px, 1.35vw, 22px) clamp(11px, 1.15vw, 18px);
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  border-top: 1px solid var(--line);
 }
 .hermes-signal h2 { font-size: clamp(10px, .73vw, 14px); margin-bottom: 4px; }
 .hermes-summary {
@@ -598,12 +587,170 @@ main {
   main { grid-template-rows: auto 1fr; }
 }
 
+/* Orbital instrument panel */
+.brand { display: inline-flex; align-items: center; }
+.mark { color: var(--cyan); width: 1.65em; margin-right: .65em; }
+.masthead { background: var(--surface); }
+.masthead nav a { padding-block: 7px; }
+#signin { border-bottom: 1px solid currentColor; }
+#clock { font-weight: 600; }
+#secfill { position: relative; }
+#secfill::after { content: ""; position: absolute; right: 0; top: -2px; width: 5px; height: 5px; background: inherit; }
+#focus-track { height: 2px; margin-top: 5px; background: var(--line); }
+#focus-track i { display: block; height: 100%; background: var(--tone); }
+.orbit-key { position: absolute; top: 14px; left: 14px; color: var(--soft); font: 11px var(--mono); letter-spacing: .15em; }
+.hermes-signal h2 { letter-spacing: .19em; }
+.hermes-summary { justify-content: space-between; }
+.hermes-field { border-top-color: var(--cyan); }
+#hermes-counts { color: var(--soft); }
+.rail-row[data-active="true"] { background: var(--surface-2); }
+#dayfill { background: var(--cyan); }
+.spotify-card { position: relative; }
+.eq { display: flex; align-items: center; justify-content: space-between; height: 20px; }
+.eq:not([hidden]) + .spotify-arrow { display: none; }
+.eq i { width: 2px; height: 100%; background: var(--cyan); }
+.eq i:nth-child(even) { height: 55%; animation-delay: -.32s; }
+.eq i:nth-child(3) { animation-delay: -.17s; }
+.eq i:last-child { animation-delay: -.51s; }
+.memory { width: clamp(40px, 5vw, 96px); height: 5px; background: var(--line); align-self: center; }
+.memory::before { content: ""; display: block; height: 100%; width: var(--used); background: var(--cyan); }
+.health:is([data-state="error"], [data-state="stale"]) .memory::before { background: var(--warn); }
+@media (prefers-reduced-motion: no-preference) {
+  #secfill { transition: width 1s linear; }
+  .eq i { animation: listening .67s ease-in-out infinite alternate; }
+  #weather[data-state="ready"] #wicon svg { animation: drift 5s ease-in-out infinite alternate; }
+}
+@keyframes listening { to { transform: scaleY(.2); } }
+@keyframes drift { to { transform: translateY(-2px) rotate(6deg); } }
+
+@media (min-width: 761px) {
+  .life { --gutter: clamp(20px, 3vw, 68px); }
+  .hero, .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.88fr) minmax(0, 1fr); gap: 1.6vw; }
+  .hero { padding-block: clamp(14px, 2.7vh, 32px); }
+  #clock { font-size: min(7.15vw, 14vh); }
+  .clockface { gap: .5vw; }
+  .focus { align-self: stretch; display: grid; align-content: center; padding-inline: 2vw; border-inline: 1px solid var(--line); position: relative; }
+  .focus-body { border: 0; padding: 0; }
+  .focus-kicker { position: absolute; top: 0; right: 2vw; font-size: clamp(11px, .88vw, 16px); }
+  .focus-kicker::before { content: "◆ "; }
+  #focustitle { font-size: clamp(26px, 3.4vw, 65px); margin: 0; }
+  #focusdetail { margin-top: 6px; }
+  .weather { border: 0; padding: 0; }
+  .section-head { border-color: var(--line); }
+  .section-head .label::before, #focuslabel::before { content: "// "; color: var(--violet); }
+  .workspace { padding-block: 2vh; }
+  .schedule, .actions { gap: 2vh; }
+  .hoststat small { color: var(--cyan); }
+  body[data-view="public"] :is(.schedule,.actions) { display: grid; grid-auto-rows: 1fr; }
+  body[data-view="public"] :is(.schedule,.actions) section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: clamp(10px, 1.25vw, 24px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  body[data-view="public"] section:not(#spotify) > .section-head {
+    flex: 1;
+    align-items: stretch;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+  }
+  body[data-view="public"] .section-head .meta:has(b) { margin-block: auto; }
+  body[data-view="public"] .section-head b {
+    color: var(--text);
+    font: 500 min(5vw, 8vh)/1 var(--mono);
+    letter-spacing: -.08em;
+  }
+  body[data-view="public"] .placeholder { border: 0; color: var(--soft); font-size: clamp(12px, 1vw, 17px); }
+  body[data-view="public"] .spotify-card { flex: 1; grid-template-columns: 28% minmax(0,1fr) 14px; border: 0; }
+  body[data-view="public"] .spotify-art { width: 100%; height: auto; aspect-ratio: 1; }
+  body[data-view="public"] .spotify-copy b { font-size: clamp(15px, 1.45vw, 28px); }
+  body[data-view="public"] #spotifyartist { font-size: clamp(12px, 1vw, 18px); }
+}
+@media (max-width: 1100px) {
+  .memory { display: none; }
+  .section-head .label::before { content: none; }
+}
+@media (max-width: 760px) {
+  .mark { width: 16px; margin-right: 5px; }
+  .masthead { gap: 7px; }
+  .masthead nav { gap: 8px; }
+  .focus { position: relative; padding-top: 8px; border-top: 1px solid var(--line); }
+  .focus-kicker { position: absolute; top: 8px; right: 0; }
+  .focus-body { padding: 0; border: 0; }
+  .orbit-key { top: 8px; left: 8px; font-size: 9px; }
+  .section-head .meta b { color: var(--text); }
+  .hermes-context { padding: 7px 10px; }
+}
+.wire { display: none; }
+.clocktrack { max-width: none; }
+@media (min-width: 961px) {
+  body[data-view="public"] :is(.schedule,.actions) section { position: relative; }
+  body[data-view="public"] .wire {
+    display: block;
+    position: absolute;
+    top: 56%;
+    right: 6%;
+    transform: translateY(-50%);
+    width: 30%;
+    max-height: 56%;
+    fill: none;
+    stroke: var(--cyan);
+    opacity: .62;
+  }
+  body[data-view="public"] :is(#project-pulse,#school-panel) .wire { stroke: var(--violet); opacity: .92; }
+  body[data-view="public"] section:has(.daytrack:not([hidden])) .wire { display: none; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .forecast { font-size: 9px; gap: 4px; }
+  .forecast-day b { word-spacing: -.25em; }
+  .weather .meta { font-size: 10px; }
+  .section-head .meta { letter-spacing: 0; }
+  .section-head .label { font-size: 11px; }
+  #spotify .section-head { flex-wrap: wrap; }
+}
+
+.life { grid-template-columns: minmax(0, 1fr); }
+.time { padding-bottom: 3px; }
+@media (min-width: 761px) and (max-height: 860px) {
+  .schedule:has(#machine-panel:not([hidden])) .project-top { flex-wrap: wrap; gap: 3px; }
+  .schedule:has(#machine-panel:not([hidden])) #projectmeta { display: none; }
+  .schedule:has(#machine-panel:not([hidden])) .section-head .label::before { content: none; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .health { gap: 12px; }
+  .health .pulse { gap: 12px; }
+  .health .meta { font-size: 10px; }
+  .health .vm-activity { flex: 1; }
+  .section-head { flex-wrap: wrap; }
+  .project-top { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  .workspace:has(#machine-panel:not([hidden])) { gap: 5px; padding-block: 5px; grid-template-rows: minmax(135px, 1fr) auto auto; }
+  .workspace:has(#machine-panel:not([hidden])) .hermes-signal { display: flex; gap: 6px; align-items: center; }
+  .workspace:has(#machine-panel:not([hidden])) #hermes-label { margin: 0; }
+  .workspace:has(#machine-panel:not([hidden])) #hermes-status { font-size: 15px; }
+  .workspace:has(#machine-panel:not([hidden])) .hermes-summary { flex: 1; }
+  .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 3px; }
+}
+@media (max-width: 760px) and (max-height: 800px) {
+  .hero { gap: 5px 10px; padding-block: 5px; }
+  #focustitle { font-size: 20px; }
+  .focus { padding-top: 4px; }
+  .focus-kicker { top: 4px; }
+  .workspace:has(#machine-panel:not([hidden])) .section-head { padding-block: 2px; }
+  .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 2px; }
+  .workspace:has(#machine-panel:not([hidden])) #machine-panel { grid-template-columns: minmax(104px, .6fr) minmax(0, 1fr); }
+}
+
     </style>
   </head>
   <body>
     <div class="life">
       <header class="masthead">
-        <a class="brand" href="/">AYUMAD<span>/</span>LIFE</a>
+        <a class="brand" href="/"><svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M0 23 13 1h6L6 23Zm10 0L21 5l11 18h-7l-4-7-4 7Z"/></svg>AYUMAD<span>/</span>LIFE</a>
         <span id="source" class="source" data-tone="soft">—</span>
         <nav aria-label="Dashboard links">
           <a href="/vault">Vault</a>
@@ -629,6 +776,7 @@ main {
               <span id="focuskicker" class="focus-kicker">—</span>
               <h1 id="focustitle">—</h1>
               <p id="focusdetail">—</p>
+              <div id="focus-track" hidden aria-hidden="true"><i></i></div>
             </div>
           </section>
 
@@ -645,6 +793,7 @@ main {
 
         <div class="workspace">
           <section class="hermes-field" id="hermes-field" aria-labelledby="hermes-label">
+            <span class="orbit-key" aria-hidden="true">H / 01</span>
             <canvas aria-hidden="true"></canvas>
             <div class="hermes-context">
               <div class="hermes-signal" role="status" aria-atomic="true">
@@ -668,6 +817,7 @@ main {
 
           <div class="schedule">
             <section id="today" aria-labelledby="todaylabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 9 92 30 50 51 8 30Z M8 30v38l42 22 42-22V30M50 51v39M8 42l42 22 42-22M8 55l42 22 42-22M29 20l42 21v38M71 20 29 41v38"/></svg>
               <div class="section-head">
                 <h2 id="todaylabel" class="label">Today</h2><span id="calmeta" class="meta">—</span>
               </div>
@@ -680,6 +830,7 @@ main {
               </details>
             </section>
             <section id="project-pulse" aria-labelledby="projectlabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 7 94 29 50 51 6 29Z M19 36 6 43 50 65 94 43 81 36M19 50 6 57 50 79 94 57 81 50M19 64 6 71 50 93 94 71 81 64M28 18 72 40M50 7v44M72 18 28 40"/></svg>
               <div class="section-head">
                 <h2 id="projectlabel" class="label">Project pulse</h2><span id="projectmeta" class="meta">—</span>
               </div>
@@ -727,12 +878,14 @@ main {
 
           <div class="actions">
             <section id="task-panel" aria-labelledby="tasklabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 8 92 30 50 52 8 30Z M8 30v40l42 22 42-22V30M50 52v40M22 37v40M36 45v40M64 45v40M78 37v40M22 23l42 22M36 15l42 22"/></svg>
               <div class="section-head">
                 <h2 id="tasklabel" class="label">Tasks</h2><span id="taskmeta" class="meta">—</span>
               </div>
               <ul id="tasks" class="rail"><li class="placeholder">—</li></ul>
             </section>
             <section id="school-panel" aria-labelledby="schoollabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 5 94 63 50 92 6 63ZM50 5v87M18 47l32 21 32-21M30 31l20 13 20-13M6 63l44-20 44 20"/></svg>
               <div class="section-head">
                 <h2 id="schoollabel" class="label">School deadlines</h2><span id="schoolmeta" class="meta">—</span>
               </div>
@@ -749,6 +902,7 @@ main {
                   <b id="spotifytitle">—</b>
                   <span id="spotifyartist">—</span>
                 </span>
+                <span class="eq" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="spotify-arrow" aria-hidden="true">↗</span>
               </a>
               <div class="spotify-track" aria-hidden="true"><i id="spotifyfill"></i></div>
@@ -759,8 +913,8 @@ main {
 
       <footer id="health" class="health">
         <a class="pulse" href="/status">
-          <span class="hoststat"><small>Mac mini</small><b id="mac-cpu">—</b><span>CPU</span><b id="mac-mem">—</b><span>MEM</span></span>
-          <span class="hoststat"><small>P520</small><b id="p520-load">—</b><span>LOAD</span><b id="p520-mem">—</b><span>MEM</span><b id="p520-gpu">—</b><span>GPU</span></span>
+          <span class="hoststat"><small>Mac mini</small><b id="mac-cpu">—</b><span>CPU</span><b id="mac-mem">—</b><span>MEM</span><i class="memory" hidden aria-hidden="true"></i></span>
+          <span class="hoststat"><small>P520</small><b id="p520-load">—</b><span>LOAD</span><b id="p520-mem">—</b><span>MEM</span><i class="memory" hidden aria-hidden="true"></i><b id="p520-gpu">—</b><span>GPU</span></span>
         </a>
         <section class="vm-activity" id="vm-activity" aria-labelledby="vm-activity-label">
           <h2 id="vm-activity-label" class="label">P520 VM activity</h2>
@@ -828,6 +982,8 @@ function createHermesFlow(canvas) {
   const sparks = Array.from({ length: 106 }, () => ({
     angle: random() * turn, speed: .29 + random() * .87, light: random(),
   }));
+  const readout = canvas.parentElement.querySelector(".hermes-context");
+  let fieldHeight = 0;
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -929,13 +1085,31 @@ function createHermesFlow(canvas) {
     return { state, headline: headlines[state], counts: counts.join(" · "), detail, lastResult, sampledAt };
   }
 
-  function halo(x, y, radius, color, opacity) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, color);
-    glow.addColorStop(1, "transparent");
-    ctx.globalAlpha = opacity;
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  // Reference rings stay fixed while the particle surface precesses.
+  function drawDial(cx, cy, radius, strength) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = mint;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = .16 * strength;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, turn);
+    ctx.stroke();
+    ctx.fillStyle = mint;
+    for (let i = 0; i < 120; i++) {
+      ctx.globalAlpha = strength * (i % 10 ? .23 : .8);
+      ctx.fillRect(0, radius + 3, 1, i % 10 ? 2 : 7);
+      ctx.rotate(turn / 120);
+    }
+    ctx.rotate(-.38);
+    ctx.globalAlpha = .45 * strength;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * 1.38, radius * .37, 0, 0, turn);
+    ctx.stroke();
+    const phase = clock * .23 + 2.6;
+    ctx.globalAlpha = strength;
+    ctx.fillRect(Math.cos(phase) * radius * 1.38 - 2, Math.sin(phase) * radius * .37 - 2, 4, 4);
+    ctx.restore();
   }
 
   function stamp(particle, dot, color, opacity) {
@@ -1012,8 +1186,10 @@ function createHermesFlow(canvas) {
       const dot = point.bright > .97 ? 1.5 : .8;
       ctx.fillRect(point.x * width, point.y * height, dot, dot);
     }
-    if (reading.failing > 0) halo(warning.x * width, warning.y * height, size * .18, faded ? mint : amber, .19 * strength);
-    currents.forEach((slot) => halo(slot.x * width, slot.y * height, size * .24, slot.color, .095 * strength));
+    const radius = Math.min(width * .345, fieldHeight * .43);
+    const cx = width / 2;
+    const cy = fieldHeight / 2;
+    drawDial(cx, cy, radius, strength);
     if (trail && !snap && traced) {
       ctx.globalAlpha = 1;
       ctx.drawImage(trails, 0, 0, width, height);
@@ -1022,15 +1198,16 @@ function createHermesFlow(canvas) {
     for (const p of swarm) {
       const failed = p.fault && reading.failing > 0;
       const current = failed ? warning : currents[p.lane];
-      const knot = Math.exp(-21 * (p.u - .06) ** 2);
-      const spread = (.32 + .68 * Math.sqrt(1 - p.u * p.u)) * (1 - .68 * knot);
-      const swirl = p.angle + clock * .46;
-      const bend = p.u * 4.4 + clock * .36 + p.band * 2.1;
-      const depth = Math.cos(swirl + bend * .61) * spread;
-      const wave = Math.sin(bend) * .55 + Math.sin(bend * 1.54 - p.band * 3) * .19;
-      const fuzz = (p.spread - .5) * .24;
-      let tx = (.5 + (p.u * .428 + depth * .025 + fuzz * .30) * (1 + depth * .067)) * width;
-      let ty = (.47 - p.u * .155 + (wave + Math.sin(swirl) * spread * .63 + fuzz) * .248) * height;
+      // Each band traces one latitude on a rippling torus.
+      const bend = p.u * Math.PI + clock * .19;
+      const swirl = p.band * turn + bend * 2 + clock * .48 + (p.spread - .5) * .21;
+      const depth = Math.sin(swirl);
+      const tube = .26 + .075 * Math.sin(3 * bend + clock * .31);
+      const orbitRadius = .62 + tube * Math.cos(swirl) + .018 * Math.cos(p.angle);
+      const x0 = Math.cos(bend) * orbitRadius;
+      const y0 = Math.sin(bend) * orbitRadius * .76 + depth * tube * .65;
+      let tx = cx + radius * (x0 * .93 + y0 * .37);
+      let ty = cy + radius * (y0 * .93 - x0 * .37);
       if (current) {
         const orbit = (.11 + p.spread * .89) * Math.sqrt(Math.max(.06, 1 - p.u * p.u));
         const phase = p.angle + clock * (failed ? .44 : 1.19) + p.u * 3.9;
@@ -1053,9 +1230,9 @@ function createHermesFlow(canvas) {
         p.y += p.vy;
       }
       const front = .26 + (depth + 1) * .36;
-      const glow = strength * Math.min(.97, front * (.26 + p.bright * .68) + knot * .12 + (failed ? .16 : 0));
+      const glow = strength * Math.min(.97, front * (.55 + p.bright * .55) + (failed ? .16 : 0));
       const dot = .7 + front * p.bright * 1.49 + (failed ? .23 : 0);
-      const ambient = knot > .62 && p.bright > .86 ? light : p.band > .8 ? accent : mint;
+      const ambient = p.bright > .91 ? light : depth < -.17 ? accent : mint;
       const color = failed && faded ? mint : current?.color ?? ambient;
       if (traced && p.bright > .29) {
         const target = snap ? ctx : trail ?? ctx;
@@ -1079,6 +1256,7 @@ function createHermesFlow(canvas) {
     const bounds = canvas.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
+    fieldHeight = Math.max(height * .35, height - readout.offsetHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 1.65);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
@@ -1120,7 +1298,9 @@ function createHermesFlow(canvas) {
   });
   document.addEventListener("visibilitychange", syncMotion);
   motion.addEventListener("change", syncMotion);
-  new ResizeObserver(resize).observe(canvas);
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  observer.observe(readout);
   usePreference();
   resize();
   syncMotion();
@@ -1679,7 +1859,6 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       if (isPublic) {
         disclosure.hidden = true;
         disclosure.open = false;
-        appendRow(events, "Sign in for schedule details", { tone: "muted" });
         return;
       }
       const nextEntries = list(data.calendar?.week)
@@ -1751,9 +1930,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
         ticks.append(tick);
       }
       const empty = values.events === 0 ? "Clear day" : DASH;
-      if (isPublic && !rows.length && !overflow.length) {
-        appendRow(events, "Sign in for schedule details", { tone: "muted" });
-      } else if (!isPublic && !rows.length && !overflow.length) {
+      if (!isPublic && !rows.length && !overflow.length) {
         finishRail(events, 0, 0, focus.hub === "calendar" ? "See current focus" : empty, status);
       }
     }
@@ -1776,8 +1953,6 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       const status = setPanel("task-panel", "tasks", values.open, "taskmeta", metric(values.open, "open"));
       if (status !== "error" && taskState.overdue > 0) {
         appendRow(tasks, metric(taskState.overdue, "overdue"), { tone: "bad" });
-      } else if (status !== "error") {
-        appendRow(tasks, "Sign in for task list", { tone: "muted" });
       }
       return;
     }
@@ -1864,8 +2039,8 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       : !data.public && status === "stale" ? "Stale" : metric(values.projects, "active"));
     $("project-card").hidden = !project;
     const message = $("project-message");
-    message.hidden = Boolean(project);
-    setText(message, data.public ? "Sign in for project details" : status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
+    message.hidden = Boolean(data.public || project);
+    setText(message, status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
     if (!project) return;
     const age = relativeDays(project.updated, today);
     const ageDays = Number.isFinite(age) ? Math.max(0, -age) : null;
@@ -1896,6 +2071,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const recent = !stale && spotify?.state === "recent";
     const hasTrack = !!spotify?.title;
     const offline = !fromDesktop && (spotify?.configured === false || listening.failed);
+    card.querySelector(".eq").hidden = !playing;
     const desktopLabel = stale ? "LAST SEEN ON CREEKWOOD" : playing ? "PLAYING ON CREEKWOOD" : "PAUSED ON CREEKWOOD";
     setText($("spotifystate"), fromDesktop ? desktopLabel : playing ? "NOW LISTENING" : recent ? "LAST LISTENED"
       : stale && hasTrack ? "PLAYBACK STALE" : offline ? "SPOTIFY OFFLINE" : "SPOTIFY");
@@ -2108,15 +2284,35 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     setText($("focustitle"), focus.title);
     setText($("focusdetail"), focus.detail);
     $("focusdetail").hidden = Boolean(data.public);
+    const track = $("focus-track");
+    const [start, end] = focus.window ?? [];
+    track.hidden = !(end > start && time.minute >= start && time.minute < end);
+    if (!track.hidden) track.firstElementChild.style.width = `${100 * (time.minute - start) / (end - start)}%`;
     $("signin").hidden = !data.public;
     document.body.dataset.view = data.public ? "public" : "full";
 
     renderSchedule(data, values, focus, today, agenda);
     renderActions(data, values, focus, today, taskState);
     renderProjectPulse(data, values, today);
+    if (data.public) {
+      for (const id of ["calmeta", "projectmeta", "taskmeta", "schoolmeta"]) {
+        const label = $(id);
+        const match = /^(\d+)( .+)$/.exec(label.textContent);
+        if (match && !label.firstElementChild) {
+          const count = document.createElement("b");
+          count.textContent = match[1];
+          label.replaceChildren(count, match[2]);
+        }
+      }
+    }
     machines.update(state.data);
     renderSpotify();
     renderHealth(values);
+    for (const [id, value] of [["mac-mem", values.macMem], ["p520-mem", values.p520Mem]]) {
+      const bar = $(id).parentElement.querySelector(".memory");
+      bar.hidden = !Number.isFinite(value);
+      if (!bar.hidden) bar.style.setProperty("--used", `${clamp(value / 100) * 100}%`);
+    }
     renderVmActivity(data);
     renderHermes(data, values);
   }
@@ -2161,6 +2357,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     setText($("ampm"), time.period);
     setText($("dayline"), dayFormat.format(now));
     $("dayline").dateTime = clockDate(now);
+    $("secfill").style.transitionDuration = time.second ? "" : "0s";
     $("secfill").style.width = `${time.second / 60 * 100}%`;
     const dayProgress = `${(time.minute + time.second / 60) / 1440 * 100}%`;
     $("dayfill").style.width = dayProgress;

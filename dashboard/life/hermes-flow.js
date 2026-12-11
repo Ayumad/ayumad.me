@@ -55,6 +55,8 @@ function createHermesFlow(canvas) {
   const sparks = Array.from({ length: 106 }, () => ({
     angle: random() * turn, speed: .29 + random() * .87, light: random(),
   }));
+  const readout = canvas.parentElement.querySelector(".hermes-context");
+  let fieldHeight = 0;
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -156,13 +158,31 @@ function createHermesFlow(canvas) {
     return { state, headline: headlines[state], counts: counts.join(" · "), detail, lastResult, sampledAt };
   }
 
-  function halo(x, y, radius, color, opacity) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, color);
-    glow.addColorStop(1, "transparent");
-    ctx.globalAlpha = opacity;
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  // Reference rings stay fixed while the particle surface precesses.
+  function drawDial(cx, cy, radius, strength) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = mint;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = .16 * strength;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, turn);
+    ctx.stroke();
+    ctx.fillStyle = mint;
+    for (let i = 0; i < 120; i++) {
+      ctx.globalAlpha = strength * (i % 10 ? .23 : .8);
+      ctx.fillRect(0, radius + 3, 1, i % 10 ? 2 : 7);
+      ctx.rotate(turn / 120);
+    }
+    ctx.rotate(-.38);
+    ctx.globalAlpha = .45 * strength;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * 1.38, radius * .37, 0, 0, turn);
+    ctx.stroke();
+    const phase = clock * .23 + 2.6;
+    ctx.globalAlpha = strength;
+    ctx.fillRect(Math.cos(phase) * radius * 1.38 - 2, Math.sin(phase) * radius * .37 - 2, 4, 4);
+    ctx.restore();
   }
 
   function stamp(particle, dot, color, opacity) {
@@ -239,8 +259,10 @@ function createHermesFlow(canvas) {
       const dot = point.bright > .97 ? 1.5 : .8;
       ctx.fillRect(point.x * width, point.y * height, dot, dot);
     }
-    if (reading.failing > 0) halo(warning.x * width, warning.y * height, size * .18, faded ? mint : amber, .19 * strength);
-    currents.forEach((slot) => halo(slot.x * width, slot.y * height, size * .24, slot.color, .095 * strength));
+    const radius = Math.min(width * .345, fieldHeight * .43);
+    const cx = width / 2;
+    const cy = fieldHeight / 2;
+    drawDial(cx, cy, radius, strength);
     if (trail && !snap && traced) {
       ctx.globalAlpha = 1;
       ctx.drawImage(trails, 0, 0, width, height);
@@ -249,15 +271,16 @@ function createHermesFlow(canvas) {
     for (const p of swarm) {
       const failed = p.fault && reading.failing > 0;
       const current = failed ? warning : currents[p.lane];
-      const knot = Math.exp(-21 * (p.u - .06) ** 2);
-      const spread = (.32 + .68 * Math.sqrt(1 - p.u * p.u)) * (1 - .68 * knot);
-      const swirl = p.angle + clock * .46;
-      const bend = p.u * 4.4 + clock * .36 + p.band * 2.1;
-      const depth = Math.cos(swirl + bend * .61) * spread;
-      const wave = Math.sin(bend) * .55 + Math.sin(bend * 1.54 - p.band * 3) * .19;
-      const fuzz = (p.spread - .5) * .24;
-      let tx = (.5 + (p.u * .428 + depth * .025 + fuzz * .30) * (1 + depth * .067)) * width;
-      let ty = (.47 - p.u * .155 + (wave + Math.sin(swirl) * spread * .63 + fuzz) * .248) * height;
+      // Each band traces one latitude on a rippling torus.
+      const bend = p.u * Math.PI + clock * .19;
+      const swirl = p.band * turn + bend * 2 + clock * .48 + (p.spread - .5) * .21;
+      const depth = Math.sin(swirl);
+      const tube = .26 + .075 * Math.sin(3 * bend + clock * .31);
+      const orbitRadius = .62 + tube * Math.cos(swirl) + .018 * Math.cos(p.angle);
+      const x0 = Math.cos(bend) * orbitRadius;
+      const y0 = Math.sin(bend) * orbitRadius * .76 + depth * tube * .65;
+      let tx = cx + radius * (x0 * .93 + y0 * .37);
+      let ty = cy + radius * (y0 * .93 - x0 * .37);
       if (current) {
         const orbit = (.11 + p.spread * .89) * Math.sqrt(Math.max(.06, 1 - p.u * p.u));
         const phase = p.angle + clock * (failed ? .44 : 1.19) + p.u * 3.9;
@@ -280,9 +303,9 @@ function createHermesFlow(canvas) {
         p.y += p.vy;
       }
       const front = .26 + (depth + 1) * .36;
-      const glow = strength * Math.min(.97, front * (.26 + p.bright * .68) + knot * .12 + (failed ? .16 : 0));
+      const glow = strength * Math.min(.97, front * (.55 + p.bright * .55) + (failed ? .16 : 0));
       const dot = .7 + front * p.bright * 1.49 + (failed ? .23 : 0);
-      const ambient = knot > .62 && p.bright > .86 ? light : p.band > .8 ? accent : mint;
+      const ambient = p.bright > .91 ? light : depth < -.17 ? accent : mint;
       const color = failed && faded ? mint : current?.color ?? ambient;
       if (traced && p.bright > .29) {
         const target = snap ? ctx : trail ?? ctx;
@@ -306,6 +329,7 @@ function createHermesFlow(canvas) {
     const bounds = canvas.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
+    fieldHeight = Math.max(height * .35, height - readout.offsetHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 1.65);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
@@ -347,7 +371,9 @@ function createHermesFlow(canvas) {
   });
   document.addEventListener("visibilitychange", syncMotion);
   motion.addEventListener("change", syncMotion);
-  new ResizeObserver(resize).observe(canvas);
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  observer.observe(readout);
   usePreference();
   resize();
   syncMotion();

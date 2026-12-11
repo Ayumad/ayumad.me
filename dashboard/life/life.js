@@ -407,7 +407,6 @@
       if (isPublic) {
         disclosure.hidden = true;
         disclosure.open = false;
-        appendRow(events, "Sign in for schedule details", { tone: "muted" });
         return;
       }
       const nextEntries = list(data.calendar?.week)
@@ -479,9 +478,7 @@
         ticks.append(tick);
       }
       const empty = values.events === 0 ? "Clear day" : DASH;
-      if (isPublic && !rows.length && !overflow.length) {
-        appendRow(events, "Sign in for schedule details", { tone: "muted" });
-      } else if (!isPublic && !rows.length && !overflow.length) {
+      if (!isPublic && !rows.length && !overflow.length) {
         finishRail(events, 0, 0, focus.hub === "calendar" ? "See current focus" : empty, status);
       }
     }
@@ -504,8 +501,6 @@
       const status = setPanel("task-panel", "tasks", values.open, "taskmeta", metric(values.open, "open"));
       if (status !== "error" && taskState.overdue > 0) {
         appendRow(tasks, metric(taskState.overdue, "overdue"), { tone: "bad" });
-      } else if (status !== "error") {
-        appendRow(tasks, "Sign in for task list", { tone: "muted" });
       }
       return;
     }
@@ -592,8 +587,8 @@
       : !data.public && status === "stale" ? "Stale" : metric(values.projects, "active"));
     $("project-card").hidden = !project;
     const message = $("project-message");
-    message.hidden = Boolean(project);
-    setText(message, data.public ? "Sign in for project details" : status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
+    message.hidden = Boolean(data.public || project);
+    setText(message, status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
     if (!project) return;
     const age = relativeDays(project.updated, today);
     const ageDays = Number.isFinite(age) ? Math.max(0, -age) : null;
@@ -624,6 +619,7 @@
     const recent = !stale && spotify?.state === "recent";
     const hasTrack = !!spotify?.title;
     const offline = !fromDesktop && (spotify?.configured === false || listening.failed);
+    card.querySelector(".eq").hidden = !playing;
     const desktopLabel = stale ? "LAST SEEN ON CREEKWOOD" : playing ? "PLAYING ON CREEKWOOD" : "PAUSED ON CREEKWOOD";
     setText($("spotifystate"), fromDesktop ? desktopLabel : playing ? "NOW LISTENING" : recent ? "LAST LISTENED"
       : stale && hasTrack ? "PLAYBACK STALE" : offline ? "SPOTIFY OFFLINE" : "SPOTIFY");
@@ -836,15 +832,35 @@
     setText($("focustitle"), focus.title);
     setText($("focusdetail"), focus.detail);
     $("focusdetail").hidden = Boolean(data.public);
+    const track = $("focus-track");
+    const [start, end] = focus.window ?? [];
+    track.hidden = !(end > start && time.minute >= start && time.minute < end);
+    if (!track.hidden) track.firstElementChild.style.width = `${100 * (time.minute - start) / (end - start)}%`;
     $("signin").hidden = !data.public;
     document.body.dataset.view = data.public ? "public" : "full";
 
     renderSchedule(data, values, focus, today, agenda);
     renderActions(data, values, focus, today, taskState);
     renderProjectPulse(data, values, today);
+    if (data.public) {
+      for (const id of ["calmeta", "projectmeta", "taskmeta", "schoolmeta"]) {
+        const label = $(id);
+        const match = /^(\d+)( .+)$/.exec(label.textContent);
+        if (match && !label.firstElementChild) {
+          const count = document.createElement("b");
+          count.textContent = match[1];
+          label.replaceChildren(count, match[2]);
+        }
+      }
+    }
     machines.update(state.data);
     renderSpotify();
     renderHealth(values);
+    for (const [id, value] of [["mac-mem", values.macMem], ["p520-mem", values.p520Mem]]) {
+      const bar = $(id).parentElement.querySelector(".memory");
+      bar.hidden = !Number.isFinite(value);
+      if (!bar.hidden) bar.style.setProperty("--used", `${clamp(value / 100) * 100}%`);
+    }
     renderVmActivity(data);
     renderHermes(data, values);
   }
@@ -889,6 +905,7 @@
     setText($("ampm"), time.period);
     setText($("dayline"), dayFormat.format(now));
     $("dayline").dateTime = clockDate(now);
+    $("secfill").style.transitionDuration = time.second ? "" : "0s";
     $("secfill").style.width = `${time.second / 60 * 100}%`;
     const dayProgress = `${(time.minute + time.second / 60) / 1440 * 100}%`;
     $("dayfill").style.width = dayProgress;

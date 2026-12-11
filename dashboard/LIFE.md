@@ -24,6 +24,8 @@ The page is one ambient composition, not a grid of monitoring tables:
 | Workspace right | up to 3 near-term tasks, school deadlines on weekdays or `PROJECTS` on Fri–Sun, `NOW LISTENING` |
 | Footer | Mac mini/Hermes and P520 resource status, VM activity, and freshness |
 
+Public desktop panels pair aggregate counts with wireframe glyphs. The masthead holds the single sign-in link. Timed focus windows display a progress line, and the Spotify equalizer runs only during playback.
+
 The hero is a three-column band above the schedule, particle field, and actions. The footer takes one row. On phones, focus and the particle field go full-width, the schedule and actions use two columns, and the footer compresses to host stats. The page fits 1920×1080 and 390×844 without scrolling.
 
 ## Visual hierarchy
@@ -44,7 +46,7 @@ The hero is a three-column band above the schedule, particle field, and actions.
 
 ## Hermes particle visualizer
 
-- The original Confluence weave drifts at idle. Active Hermes runs pull strands into separate currents, and a flagged job gathers a sustained amber pocket.
+- The orbital field drifts at idle. Eleven particle bands form a tilted torus inside a fixed dial. The dial sizes itself to the space above the status readout. Active Hermes runs pull strands into separate currents, and a flagged job gathers a sustained amber pocket.
 - The web dashboard follows the saved homepage renderer. ASCII uses glyphs, Dither uses ordered stippling, Glitch offsets narrow bands, Particles uses fading trails, and CRT+ adds scan lines. The field defaults to Particles on a fresh browser or wall display.
 - The edge readout groups Hermes status, known run counts, and the age of the last accepted sample. Web snapshots label idle and working states as last seen. The readout adds a flagged job and the latest confirmed result when the signed-in feed provides them.
 
@@ -121,6 +123,8 @@ For VM activity, `p520_vm_activity.py` reports CPU and RAM for running QEMU gues
 - Login: `/dashboard/login?next=/dashboard` or `?next=/status`.
 
 ## Acceptance
+
+After building, run `node dashboard/life/smoke.mjs` for offline browser checks with synthetic data. Set `CHROMIUM_PATH` to use a system Chromium. The full `verify.mjs` suite also requires a local `.life-payload.json` at the repository root.
 
 - 1920×1080 and 390×844: `document.documentElement.scrollHeight === innerHeight`, 0 console errors.
 - Public: one project summary and one `SIGN IN` link visible; no event/task/school titles or calendar emails in the HTML or JSON.

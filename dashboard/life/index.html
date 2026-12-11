@@ -13,7 +13,7 @@
   <body>
     <div class="life">
       <header class="masthead">
-        <a class="brand" href="/">AYUMAD<span>/</span>LIFE</a>
+        <a class="brand" href="/"><svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M0 23 13 1h6L6 23Zm10 0L21 5l11 18h-7l-4-7-4 7Z"/></svg>AYUMAD<span>/</span>LIFE</a>
         <span id="source" class="source" data-tone="soft">—</span>
         <nav aria-label="Dashboard links">
           <a href="/vault">Vault</a>
@@ -39,6 +39,7 @@
               <span id="focuskicker" class="focus-kicker">—</span>
               <h1 id="focustitle">—</h1>
               <p id="focusdetail">—</p>
+              <div id="focus-track" hidden aria-hidden="true"><i></i></div>
             </div>
           </section>
 
@@ -55,6 +56,7 @@
 
         <div class="workspace">
           <section class="hermes-field" id="hermes-field" aria-labelledby="hermes-label">
+            <span class="orbit-key" aria-hidden="true">H / 01</span>
             <canvas aria-hidden="true"></canvas>
             <div class="hermes-context">
               <div class="hermes-signal" role="status" aria-atomic="true">
@@ -78,6 +80,7 @@
 
           <div class="schedule">
             <section id="today" aria-labelledby="todaylabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 9 92 30 50 51 8 30Z M8 30v38l42 22 42-22V30M50 51v39M8 42l42 22 42-22M8 55l42 22 42-22M29 20l42 21v38M71 20 29 41v38"/></svg>
               <div class="section-head">
                 <h2 id="todaylabel" class="label">Today</h2><span id="calmeta" class="meta">—</span>
               </div>
@@ -90,6 +93,7 @@
               </details>
             </section>
             <section id="project-pulse" aria-labelledby="projectlabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 7 94 29 50 51 6 29Z M19 36 6 43 50 65 94 43 81 36M19 50 6 57 50 79 94 57 81 50M19 64 6 71 50 93 94 71 81 64M28 18 72 40M50 7v44M72 18 28 40"/></svg>
               <div class="section-head">
                 <h2 id="projectlabel" class="label">Project pulse</h2><span id="projectmeta" class="meta">—</span>
               </div>
@@ -137,12 +141,14 @@
 
           <div class="actions">
             <section id="task-panel" aria-labelledby="tasklabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 8 92 30 50 52 8 30Z M8 30v40l42 22 42-22V30M50 52v40M22 37v40M36 45v40M64 45v40M78 37v40M22 23l42 22M36 15l42 22"/></svg>
               <div class="section-head">
                 <h2 id="tasklabel" class="label">Tasks</h2><span id="taskmeta" class="meta">—</span>
               </div>
               <ul id="tasks" class="rail"><li class="placeholder">—</li></ul>
             </section>
             <section id="school-panel" aria-labelledby="schoollabel">
+              <svg class="wire" aria-hidden="true" viewBox="0 0 100 100"><path d="M50 5 94 63 50 92 6 63ZM50 5v87M18 47l32 21 32-21M30 31l20 13 20-13M6 63l44-20 44 20"/></svg>
               <div class="section-head">
                 <h2 id="schoollabel" class="label">School deadlines</h2><span id="schoolmeta" class="meta">—</span>
               </div>
@@ -159,6 +165,7 @@
                   <b id="spotifytitle">—</b>
                   <span id="spotifyartist">—</span>
                 </span>
+                <span class="eq" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="spotify-arrow" aria-hidden="true">↗</span>
               </a>
               <div class="spotify-track" aria-hidden="true"><i id="spotifyfill"></i></div>
@@ -169,8 +176,8 @@
 
       <footer id="health" class="health">
         <a class="pulse" href="/status">
-          <span class="hoststat"><small>Mac mini</small><b id="mac-cpu">—</b><span>CPU</span><b id="mac-mem">—</b><span>MEM</span></span>
-          <span class="hoststat"><small>P520</small><b id="p520-load">—</b><span>LOAD</span><b id="p520-mem">—</b><span>MEM</span><b id="p520-gpu">—</b><span>GPU</span></span>
+          <span class="hoststat"><small>Mac mini</small><b id="mac-cpu">—</b><span>CPU</span><b id="mac-mem">—</b><span>MEM</span><i class="memory" hidden aria-hidden="true"></i></span>
+          <span class="hoststat"><small>P520</small><b id="p520-load">—</b><span>LOAD</span><b id="p520-mem">—</b><span>MEM</span><i class="memory" hidden aria-hidden="true"></i><b id="p520-gpu">—</b><span>GPU</span></span>
         </a>
         <section class="vm-activity" id="vm-activity" aria-labelledby="vm-activity-label">
           <h2 id="vm-activity-label" class="label">P520 VM activity</h2>
