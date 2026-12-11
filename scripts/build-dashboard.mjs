@@ -26,6 +26,29 @@ const builds = [
   },
 ];
 
+// Reuse the main site's Plex files in the offline wall page as well as on the web.
+// Binary FontFace sources keep the page self-contained without font URL requests.
+function siteFonts() {
+  const sans = "@fontsource-variable/ibm-plex-sans";
+  const mono = "@fontsource/ibm-plex-mono";
+  const read = (pkg, file) => fs.readFileSync(path.join(root, "node_modules", pkg, file));
+  const licenses = [sans, mono].map(pkg => read(pkg, "LICENSE").toString().trim()).join("\n");
+  const faces = [
+    [sans, "IBM Plex Sans", "wght", "100 700"],
+    ...["400", "600", "700"].map(weight => [mono, "IBM Plex Mono", weight, weight]),
+  ].map(([pkg, family, variant, weight]) => {
+    const file = `files/${path.basename(pkg)}-latin-${variant}-normal.woff2`;
+    return [family, weight, read(pkg, file).toString("base64")];
+  });
+  return `/* ${licenses} */
+if (window.FontFace && document.fonts) {
+  for (const [family, weight, data] of ${JSON.stringify(faces)}) {
+    const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
+    document.fonts.add(new FontFace(family, bytes, { weight }));
+  }
+}`;
+}
+
 let failed = false;
 
 for (const build of builds) {
@@ -40,6 +63,7 @@ for (const build of builds) {
   let html = fs.readFileSync(entry, "utf8");
   html = html.replace(/<!--INLINE:([^>]+?)-->/g, (_, name) => {
     const marker = name.trim();
+    if (marker === "site-fonts") return siteFonts();
     const file = path.join(build.srcDir, marker);
     if (!fs.existsSync(file)) {
       missing.push(marker);

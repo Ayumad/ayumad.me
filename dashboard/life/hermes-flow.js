@@ -201,7 +201,7 @@ function createHermesFlow(canvas) {
 
   // Sample a closed tubular knot on a character grid. A depth buffer selects
   // the visible tube at each crossing. Surface normals select the glyph.
-  const ramp = " .,:;+*x#%@";
+  const ramp = " .,:;+*#@";
   const depthBuffer = new Float32Array(42 * 64);
   const brightness = new Float32Array(depthBuffer.length);
   function sculpture(cx, cy, radius) {
@@ -273,7 +273,7 @@ function createHermesFlow(canvas) {
         }
       } else {
         const slip = renderer === "glitch" && (y + Math.floor(clock * 5)) % 17 === 0 ? pitch * 1.5 : 0;
-        ctx.fillText(ramp[Math.min(10, 1 + Math.floor(value * 10))], px + slip, py);
+        ctx.fillText(ramp[Math.min(ramp.length - 1, 1 + Math.floor(value * (ramp.length - 1)))], px + slip, py);
       }
     }
   }
@@ -285,6 +285,11 @@ function createHermesFlow(canvas) {
     ctx.fillRect(0, 0, width, height);
     const radius = Math.min(width * .25, height * .295);
     const cx = width / 2, cy = height * .326;
+    // Dotted axes echo the homepage XY scope without placing labels over the knot.
+    ctx.fillStyle = mint;
+    ctx.globalAlpha = .24;
+    for (let x = cx % 7; x < width; x += 7) ctx.fillRect(Math.floor(x), Math.floor(cy), 1, 2);
+    for (let y = cy % 7; y < 2 * cy; y += 7) ctx.fillRect(Math.floor(cx), Math.floor(y), 2, 1);
     for (const star of dust) {
       ctx.globalAlpha = .13 + .48 * star.bright;
       ctx.fillStyle = star.bright > .9 ? light : mint;

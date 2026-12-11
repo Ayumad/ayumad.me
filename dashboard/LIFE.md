@@ -45,6 +45,8 @@ The hero is a three-column band above the schedule, particle field, and actions.
 
 ## Type
 
+The dashboard uses the homepage wordmark, IBM Plex Sans and IBM Plex Mono. The build embeds the existing site font files and their licenses so the kiosk can run offline. On the web, the page reads `ayumad-theme` at load and falls back to the system preference. The standalone wall page always uses the dark palette.
+
 - Clock: mono, `clamp(...)`, tabular, tight tracking.
 - Focus title: `clamp(27px, 3.2vw, 62px)`; hero kicker/detail `clamp(14px…22px)`.
 - Rail titles: `clamp(15px, 1.1vw, 21px)` at 1920; metadata 11–15px.

@@ -32,10 +32,46 @@ ul { padding: 0; list-style: none; }
 }
 
 .masthead { border-bottom: 1px solid var(--line); }
-.masthead nav { display: flex; gap: 24px; margin-left: auto; color: var(--soft); }
+.masthead nav {
+  display: flex;
+  align-self: stretch;
+  margin-left: auto;
+  color: var(--soft);
+  border-right: 1px solid var(--line);
+}
+.masthead nav a, .current-page {
+  display: flex;
+  align-items: center;
+  padding-inline: clamp(12px, 1.6vw, 32px);
+  border-left: 1px solid var(--line);
+  font: 700 13px/1 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.masthead nav a:hover { background: var(--surface-2); }
+.current-page {
+  align-self: stretch;
+  margin-left: -1px;
+  background: var(--cyan);
+  color: var(--ink);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brand::before { margin-right: 10px; color: var(--cyan); content: "▓"; }
+@media (max-width: 760px) {
+  .current-page { display: none; }
+  .brand::before { margin-right: 5px; }
+  .masthead nav a { font-size: 11px; padding-inline: 1.7vw; }
+}
 .brand, .source, nav, .label, .meta, .dayline, .focus-kicker, .forecast,
 .clockface, .row-time, .row-more, .health {
-  font-family: ui-monospace, var(--mono);
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -44,8 +80,6 @@ ul { padding: 0; list-style: none; }
   text-transform: uppercase;
 }
 
-.brand { font-size: 16px; font-weight: 700; white-space: nowrap; }
-.brand span { color: var(--cyan); margin-inline: 3px; }
 .source, nav { font-size: 13px; }
 .source, #pulse { display: flex; align-items: center; gap: 9px; color: var(--tone); }
 .source::before, #pulse::before {
@@ -94,7 +128,9 @@ main {
   font-weight: 500;
   letter-spacing: -0.105em;
   line-height: 0.86;
-  padding-right: 0.1em;
+  padding: .05em .1em .05em 0;
+  margin-block: -.05em;
+  overflow: clip;
   white-space: nowrap;
 }
 .clocktail { display: grid; gap: 3px; padding-bottom: 2px; }
@@ -364,7 +400,6 @@ main {
 @media (max-width: 760px) {
   .life { --gutter: 14px; grid-template-rows: 36px minmax(0, 1fr) 47px; }
   .masthead, .health { gap: 12px; }
-  .masthead nav { gap: 11px; }
   .brand { font-size: 12px; }
   .source, nav, .meta { font-size: 10px; }
   .source { gap: 5px; }
@@ -474,6 +509,11 @@ main {
   #service-trend, .devices { display: none; }
   #updated { font-size: 9px; letter-spacing: 0; }
 }
+@media (max-width: 420px) {
+  .health .pulse { grid-column: 1 / -1; justify-content: space-between; }
+  .vm-activity { grid-column: 1; }
+  #updated { grid-area: 2 / 2; }
+}
 
 @media (max-width: 360px) {
   .hero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -487,18 +527,23 @@ main {
   main { grid-template-rows: auto 1fr; }
 }
 
-/* Orbital instrument panel */
-.brand { display: inline-flex; align-items: center; }
-.mark { color: var(--cyan); width: 1.65em; margin-right: .65em; }
-.masthead { background: var(--surface); }
-.masthead nav a { padding-block: 7px; }
-#signin { border-bottom: 1px solid currentColor; }
+/* Live indicators */
 #clock { font-weight: 600; }
 #secfill { position: relative; }
 #secfill::after { content: ""; position: absolute; right: 0; top: -2px; width: 5px; height: 5px; background: inherit; }
 #focus-track { height: 2px; margin-top: 5px; background: var(--line); }
 #focus-track i { display: block; height: 100%; background: var(--tone); }
-.hermes-field { border-top-color: var(--cyan); }
+.hermes-field::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 25%;
+  height: 4px;
+  background: var(--cyan);
+  pointer-events: none;
+}
 .rail-row[data-active="true"] { background: var(--surface-2); }
 #dayfill { background: var(--cyan); }
 .spotify-card { position: relative; }
@@ -528,12 +573,10 @@ main {
   .focus { align-self: stretch; display: grid; align-content: center; padding-inline: 2vw; border-inline: 1px solid var(--line); position: relative; }
   .focus-body { border: 0; padding: 0; }
   .focus-kicker { position: absolute; top: 0; right: 2vw; font-size: clamp(11px, .88vw, 16px); }
-  .focus-kicker::before { content: "◆ "; }
   #focustitle { font-size: clamp(26px, 3.4vw, 65px); margin: 0; }
   #focusdetail { margin-top: 6px; }
   .weather { border: 0; padding: 0; }
   .section-head { border-color: var(--line); }
-  .section-head .label::before, #focuslabel::before { content: "// "; color: var(--violet); }
   .workspace { padding-block: 2vh; }
   .schedule, .actions { gap: 2vh; }
   .hoststat small { color: var(--cyan); }
@@ -567,12 +610,9 @@ main {
 }
 @media (max-width: 1100px) {
   .memory { display: none; }
-  .section-head .label::before { content: none; }
 }
 @media (max-width: 760px) {
-  .mark { width: 16px; margin-right: 5px; }
   .masthead { gap: 7px; }
-  .masthead nav { gap: 8px; }
   .focus { position: relative; padding-top: 8px; border-top: 1px solid var(--line); }
   .focus-kicker { position: absolute; top: 8px; right: 0; }
   .focus-body { padding: 0; border: 0; }
@@ -621,6 +661,7 @@ main {
   .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 3px; }
 }
 @media (max-width: 760px) and (max-height: 800px) {
+  .workspace:has(#machine-panel:not([hidden])) { grid-template-rows: minmax(104px, 1fr) auto auto; }
   .hero { gap: 5px 10px; padding-block: 5px; }
   #focustitle { font-size: 20px; }
   .focus { padding-top: 4px; }
@@ -664,9 +705,6 @@ main {
   .machine-metric svg { height: 16px; }
   .conditions { margin-block: 6px; }
 }
-@media (max-width: 760px) and (max-height: 800px) {
-  .workspace:has(#machine-panel:not([hidden])) { grid-template-rows: minmax(120px, 1fr) auto auto; }
-}
 @media (min-width: 761px) and (max-height: 850px) {
   body[data-view="public"] .actions:has(#school-panel:not([hidden])) { gap: 1vh; grid-template-rows: 1fr 1fr auto; }
   body[data-view="public"] .actions:has(#school-panel:not([hidden])) section { padding-block: 1vh; }
@@ -684,6 +722,7 @@ main {
 @media (min-width: 1500px) and (min-height: 950px) {
   .life { --gutter: 2.5vw; grid-template-rows: 6vh minmax(0, 1fr) 6.7vh; }
   .brand { font-size: 20px; }
+  .masthead nav a, .current-page { font-size: 16px; }
   .masthead { gap: 2vw; }
   .source, nav, #updated { font-size: 16px; }
   .brief { display: flex; min-width: 0; gap: 16px; align-items: center; border-left: 1px solid var(--line); padding-left: 2vw; }
@@ -771,7 +810,7 @@ main {
   .clockface { margin-bottom: 12px; }
   .time { padding-bottom: 7px; }
 
-  body[data-view="full"] #tasks .rail-row { padding-block: .43vh; min-height: 5.2vh; }
+  body[data-view="full"] #tasks .rail-row { padding-block: .27vh; min-height: 5vh; }
   body[data-view="full"] #tasks .row-text {
     display: -webkit-box;
     -webkit-box-orient: vertical;

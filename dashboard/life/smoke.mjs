@@ -47,7 +47,11 @@ try {
     }
   }
 
+  await page.emulateMedia({ colorScheme: "light" });
   await load("Public");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  assert.equal(await page.evaluate(() => [...document.fonts].every(face => face.status === "loaded") && document.fonts.size === 4), true);
+  await page.evaluate(() => localStorage.setItem("ayumad-theme", "dark"));
   assert.equal(await page.locator("#taskmeta b").textContent(), "12");
   assert.equal(await page.getByText(/sign in/i).count(), 1);
   assert(await page.locator(".eq").isVisible());
@@ -79,6 +83,8 @@ try {
     }] }] },
   };
   await load("Snapshot");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  await page.evaluate(() => localStorage.setItem("ayumad-theme", "light"));
   assert.equal(await page.locator("#focus-track i").evaluate(el => el.style.width), "50%");
   assert(await page.locator("#signin").isHidden());
   const full = structuredClone(payload);
@@ -90,6 +96,7 @@ try {
   payload = full;
   await page.goto("https://example.test/overview.html");
   await page.locator('canvas[data-state="working"]').waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   assert.equal(await page.locator("#source").textContent(), "Live");
   assert.equal(await page.locator("#brief-time").textContent(), "In 1h 30m");
   assert.equal(await page.locator("#urgency").textContent(), "Due in 45m");

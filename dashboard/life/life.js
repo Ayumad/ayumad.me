@@ -3,6 +3,13 @@
 
   const LA = "America/Los_Angeles";
   const IS_WALL = location.pathname.endsWith(".html") || location.protocol === "file:";
+  if (!IS_WALL) {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    let theme;
+    try { theme = localStorage.getItem("ayumad-theme"); } catch { /* Follow the system. */ }
+    document.documentElement.dataset.theme = theme === "light" || theme === "dark"
+      ? theme : system.matches ? "dark" : "light";
+  }
   const DATA_POLL_MS = IS_WALL ? 10000 : 30000;
   const VM_SAMPLE_MAX_AGE_MS = 120000;
   const PVE_VM_SAMPLE_MAX_AGE_MS = 480000;
