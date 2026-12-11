@@ -1,5 +1,15 @@
 [
  {
+  "date": "2026-12-10",
+  "summary": "Session journal for 2026-12-10: Vercel deploy-storage leak root-caused and pruned (243 deploys), Mac mini disk 11→39 GB free with app sweep, photon article sweep → Ayumad.me Protocol + new dreaming skill.",
+  "highlights": [
+   "The Vercel warning was the visible symptom of a publish gate with no stable inputs: `age_min` changed every 5 minutes, so a \"publish only when changed\" wrapper published constantly. Stripping volatile fields fixed ~2.4 GB/day of waste at the source, and the prune bought back the rest.",
+   "Disk went 11 → 39 GB free (95% → 81%) almost entirely from regenerable material — retired venv, stale installer environments, uv/brew caches, Sparkle and Codex runtime staging, unused STT models.",
+   "The app sweep was a genuine overreach: deleting coding harnesses from a headless box assumed \"no GUI = unused\". His correction (he *does* use them headlessly) is now in the ops skill.",
+   "Two threads deliberately left open: root-owned App Store uninstalls that need an admin click, and the `dreaming` → `session_wrap_up` integration."
+  ]
+ },
+ {
   "date": "2026-12-09",
   "summary": "Session journal for 2026-12-09: Sentinel kanban.db false alarm fixed, DSi NAND dump + job application pipeline work, Qwen4/local-model benchmark sweep, ai-vm disk 200→400 G, Hermes default switched to local Gemma 4 12B.",
   "highlights": [
