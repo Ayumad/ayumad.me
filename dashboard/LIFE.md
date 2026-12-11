@@ -53,8 +53,9 @@ The hero is a three-column band above the schedule, particle field, and actions.
 
 ## Hermes particle visualizer
 
-- The orbital field drifts at idle. Eleven particle bands form a tilted torus inside a fixed dial. The dial sizes itself to the space above the status readout. Active Hermes runs pull strands into separate currents, and a flagged job gathers a sustained amber pocket.
-- The web dashboard follows the saved homepage renderer. ASCII uses glyphs, Dither uses ordered stippling, Glitch offsets narrow bands, Particles uses fading trails, and CRT+ adds scan lines. The field defaults to Particles on a fresh browser or wall display.
+- Thirty-six particle streams curve around the central dial. A breathing star means idle. The dial shows the full active count during work, with up to six moving diamonds keyed to run IDs. A new successful or delivered receipt sends a ripple outward. An amber exclamation takes priority when jobs are flagged, with both counts still visible below.
+- Delayed, unavailable and missing telemetry show a stationary broken circle and dash. The renderer stops requesting frames in those states, in hidden tabs and under reduced motion. Idle and night states use lower frame rates.
+- The web dashboard follows the saved homepage renderer. ASCII uses glyphs, Dither uses ordered stippling, Glitch offsets narrow bands, Particles follows curved streamlines, and CRT+ adds scan lines. The field defaults to Particles on a fresh browser or wall display.
 - The edge readout groups Hermes status, known run counts, and the age of the last accepted sample. Web snapshots label idle and working states as last seen. The readout adds a flagged job and the latest confirmed result when the signed-in feed provides them.
 
 ## Active layer

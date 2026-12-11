@@ -100,12 +100,21 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await page.locator('canvas[data-state="' + state + '"]').waitFor({ timeout: 3000 });
   }
+  const workingFrame = await frame();
   await refresh(null, "stale");
+  const staleFrame = await frame();
+  assert(staleFrame !== workingFrame, "lost telemetry must clear the live indicators");
+  await page.waitForTimeout(200);
+  assert(staleFrame === await frame(), "delayed telemetry should suspend animation");
   assert.equal(await page.locator("#brief-time").textContent(), "Delayed");
   await refresh({ ...full, hermes: { active_runs: 0, cron_failing_count: 1 } }, "attention");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const warningFrame = await frame();
+  assert(warningFrame !== staleFrame);
   await refresh({ ...full, hermes: { active_runs: 0, cron_failing_count: 0 },
     calendar: { events: [], week: [{ sort: "2026-12-11", time: "9:00 AM", summary: "Review" }] },
   }, "idle");
+  assert(warningFrame !== await frame(), "state changes must repaint under reduced motion");
   assert.equal(await page.locator("#brief-time").textContent(), "Tomorrow 9:00 AM");
   await refresh({ ...snapshot, hermes: { active_runs: 1 } }, "working");
   assert.equal(await page.locator("#brief-title").textContent(), "");
