@@ -69,7 +69,9 @@ function verifyPrivacy(content) {
 verifyPrivacy(JSON.stringify(publicData));
 assert(publicData.public);
 assert(publicData.calendar.events.every((event) => Object.keys(event).every((key) => ["time", "all_day"].includes(key))));
-for (const name of ["recent", "projects", "journal"]) assert.equal(publicData[name]?.length ?? 0, 0);
+for (const name of ["recent", "projects"]) assert.equal(publicData[name]?.length ?? 0, 0);
+// Journal dates are public by design; summaries must never be.
+assert(publicData.journal.every((entry) => entry.summary === "" && entry.date));
 assert.equal(publicData.brain.top_hub, undefined);
 assert(publicData.brain.nodes.every((node) => !node.label && !node.folder));
 
@@ -331,20 +333,27 @@ try {
   await close();
 
   const reversed = [...full.calendar.events].reverse();
+  // The dashboard treats Fri–Sun as the weekend and hides school events, so
+  // pin this scenario to a Mon–Thu day whatever day the fixture was captured.
+  const deadlineDay = (() => {
+    const day = new Date(`${fixtureDay}T12:00:00Z`);
+    while ([0, 5, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() - 1);
+    return day.toISOString().slice(0, 10);
+  })();
   const paper = {
-    title: "CMPE-148 Project 4 paper: add the 3 teammates' full names to the title page, then submit (due Fri Nov 20, 11:59 PM)",
-    due: fixtureDay, overdue: false,
+    title: "CMPE-148 Project 4 paper: add the 3 teammates' full names to the title page, then submit (due tonight, 11:59 PM)",
+    due: deadlineDay, overdue: false,
   };
   const syntheticEvents = [
-    { sort: `${fixtureDay}T09:00:00-08:00`, time: "9:00 AM", summary: "CMPE 131 — Software Engr I", cal: "Class" },
-    { sort: `${fixtureDay}T10:30:00-08:00`, time: "10:30 AM", summary: "CMPE 142 — Operating Systems", cal: "Class" },
-    { sort: `${fixtureDay}T18:00:00-08:00`, time: "6:00 PM", summary: "CMPE 148 — Computer Networks I", cal: "Class" },
-    { sort: `${fixtureDay}T18:30:00-08:00`, time: "6:30 PM", summary: "Weekly Sprint Meeting", cal: "Class" },
+    { sort: `${deadlineDay}T09:00:00-08:00`, time: "9:00 AM", summary: "CMPE 131 — Software Engr I", cal: "Class" },
+    { sort: `${deadlineDay}T10:30:00-08:00`, time: "10:30 AM", summary: "CMPE 142 — Operating Systems", cal: "Class" },
+    { sort: `${deadlineDay}T18:00:00-08:00`, time: "6:00 PM", summary: "CMPE 148 — Computer Networks I", cal: "Class" },
+    { sort: `${deadlineDay}T18:30:00-08:00`, time: "6:30 PM", summary: "Weekly Sprint Meeting", cal: "Class" },
   ];
   const deadline = await open(390, 844, {
-    payload: { ...full, tasks: { open: 1, overdue: 0, items: [paper] },
+    payload: { ...full, generated_at: `${deadlineDay}T16:30:00-08:00`, codex: {}, tasks: { open: 1, overdue: 0, items: [paper] },
       calendar: { ...full.calendar, events: syntheticEvents, week: [] } },
-    now: new Date(`${fixtureDay}T08:00:00-08:00`),
+    now: new Date(`${deadlineDay}T08:00:00-08:00`),
   });
   assert.deepEqual(await deadline.page.locator("#events .row-time").allTextContents(), ["9:00 AM", "10:30 AM", "6:00 PM"]);
   const tickPositions = await deadline.page.locator("#dayticks i").evaluateAll((ticks) => ticks.map((tick) => parseFloat(tick.style.left)));
@@ -360,7 +369,7 @@ try {
   await close();
 
   const dates = await open(390, 844, {
-    payload: { ...full, tasks: { open: 8, overdue: 2, items: [
+    payload: { ...full, codex: {}, tasks: { open: 8, overdue: 2, items: [
       { title: "Future due date: Review draft", due: "2026-11-20", overdue: true },
       { title: "Passed due date: Submit draft", due: "2026-11-18", overdue: false },
     ] } },
@@ -399,7 +408,10 @@ try {
   });
   assert.deepEqual((await inspect(localFocus.page)).focus, ["CODEX", "Current local session", "Codex session · 3m ago"]);
   await localFocus.page.clock.fastForward(12 * 3600000);
-  await localFocus.page.waitForFunction(() => document.getElementById("focuskicker").innerText === "LIKELY");
+  // A 12-hour-old snapshot is stale by design (480-minute limit), so the page
+  // must fall back to last-known readings rather than keep a dead session.
+  await localFocus.page.waitForFunction(() => document.getElementById("source").innerText === "STALE");
+  assert.equal(await localFocus.page.locator("#focuskicker").innerText(), "LAST KNOWN");
   assert.deepEqual(localFocus.errors, []);
   await close();
 

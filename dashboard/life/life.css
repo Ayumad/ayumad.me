@@ -219,13 +219,15 @@ main {
 #dayticks i[data-featured="true"] { top: -4px; height: 9px; background: var(--text); }
 .dayhours { display: flex; justify-content: space-between; margin-block: 10px 2px; font-size: 12px; }
 #today { position: relative; }
-#event-more > summary { width: fit-content; cursor: pointer; list-style: none; }
+#event-more { position: relative; }
+#event-more[open] { z-index: 2; }
+#event-more > summary { width: fit-content; cursor: pointer; list-style: none; position: relative; z-index: 2; }
 #event-more > summary::-webkit-details-marker { display: none; }
 #event-more > summary:hover, #event-more[open] > summary { color: var(--cyan); }
 #event-overflow {
   position: absolute;
   z-index: 1;
-  bottom: 24px;
+  bottom: calc(100% + 6px);
   left: 0;
   width: 100%;
   max-height: 30vh;
@@ -492,7 +494,7 @@ main {
   #daynow { top: -6px; height: 12px; }
   .dayhours { margin-block: 6px 0; font-size: 8px; }
   .dayhours span:nth-child(even), .week-title, #activity { display: none; }
-  #event-overflow { width: calc(200% + 12px); bottom: 18px; }
+  #event-overflow { width: calc(200% + 12px); bottom: calc(100% + 4px); }
   .week-day { flex: 1; }
   .week-count { min-width: 0; }
   .health { padding-inline: 9px; gap: 6px; }
