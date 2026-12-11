@@ -12,17 +12,26 @@ The ops dashboard (jobs, containers, services, media, timeline) lives at **`/sta
 
 ## Layout
 
-The page is one ambient composition, not a grid of monitoring tables:
+At 1920×1080, the signed-in and wall layouts use three horizontal bands below the masthead. The masthead shows the next timed event or tomorrow’s first entry, plus an overdue count or countdown to the next timed task. A delayed feed replaces the countdown with a freshness warning.
+
+- Clock, current focus and weather sit above the agenda, Hermes and priorities.
+- The bottom row aligns project continuity, playback and machine history. The footer links to service health and reports sample age.
+- The large layout starts at 1500×950 CSS pixels. Between 10 PM and 6 AM Pacific the display dims and the renderer slows down. Reduced motion keeps the dial static.
+- For the local kiosk, serve the generated overview.html with dashboard.json, spotify-playback.json and machine-resources.json in the same directory on the private wall server. Keep these feeds private. The signed-in /dashboard route uses the web snapshot instead.
+
+The compact layout uses these zones:
 
 | Zone | Contents |
 |---|---|
 | Hero left | date, oversized clock, seconds, seconds bar |
-| Hero center | `CURRENT FOCUS`: kicker (`NOW` / `DUE TONIGHT` / `OVERDUE` / etc.), one-line focus title, deadline/detail |
+| Hero center | `CURRENT FOCUS`: kicker (`NOW` / `DUE TONIGHT` / `OVERDUE` / etc.), two-line maximum focus title, deadline/detail |
 | Hero right | Fremont weather, current conditions, and the next three days |
 | Workspace left | `TODAY`/`NEXT UP` schedule (up to 3 dated events; no separate week list), `PROJECT PULSE`, private `ACTIVE MACHINE` |
-| Workspace center | Hermes particle weave with a single status readout |
+| Workspace center | Text-free particle field showing activity across the ecosystem |
 | Workspace right | up to 3 near-term tasks, school deadlines on weekdays or `PROJECTS` on Fri–Sun, `NOW LISTENING` |
 | Footer | Mac mini/Hermes and P520 resource status, VM activity, and freshness |
+
+Public desktop panels pair aggregate counts with wireframe glyphs. The masthead holds the single sign-in link. Timed focus windows display a progress line, and the Spotify equalizer runs only during playback.
 
 The hero is a three-column band above the schedule, particle field, and actions. The footer takes one row. On phones, focus and the particle field go full-width, the schedule and actions use two columns, and the footer compresses to host stats. The page fits 1920×1080 and 390×844 without scrolling.
 
@@ -36,17 +45,21 @@ The hero is a three-column band above the schedule, particle field, and actions.
 
 ## Type
 
+The dashboard uses the homepage wordmark, IBM Plex Sans and IBM Plex Mono. The build embeds the existing site font files and their licenses so the kiosk can run offline. On the web, the page reads `ayumad-theme` at load and falls back to the system preference. The standalone wall page always uses the dark palette.
+
 - Clock: mono, `clamp(...)`, tabular, tight tracking.
 - Focus title: `clamp(27px, 3.2vw, 62px)`; hero kicker/detail `clamp(14px…22px)`.
 - Rail titles: `clamp(15px, 1.1vw, 21px)` at 1920; metadata 11–15px.
 - Labels: mono uppercase, cyan; secondary text uses `--soft` and sufficient contrast for wall distance.
 - Page chrome uses hairlines and a 2px maximum radius. The particle field uses native Canvas rendering.
 
-## Hermes particle visualizer
+## Ecosystem landscape
 
-- The original Confluence weave drifts at idle. Active Hermes runs pull strands into separate currents, and a flagged job gathers a sustained amber pocket.
-- The web dashboard follows the saved homepage renderer. ASCII uses glyphs, Dither uses ordered stippling, Glitch offsets narrow bands, Particles uses fading trails, and CRT+ adds scan lines. The field defaults to Particles on a fresh browser or wall display.
-- The edge readout groups Hermes status, known run counts, and the age of the last accepted sample. Web snapshots label idle and working states as last seen. The readout adds a flagged job and the latest confirmed result when the signed-in feed provides them.
+- An ASCII knot floats over contour lines. A five-lobed knot, seven-fold wreath and rounded trefoil morph on a 72-second cycle at daytime speed. Symmetry is decorative. Hermes concurrency and compute load increase rotation speed, and load brightens and thickens the surface. Flagged jobs tint part of the knot amber. Successful receipts send a wave through the terrain. Playback brightens the surrounding particles.
+- Fault Lines uses Mac mini CPU on the left, P520 load and concurrent Hermes runs in the center, and workstation CPU/GPU and recent input on the right. Hardware or service issues mark the corresponding contour amber.
+- Wave height, brightness and speed reflect an activity estimate. Unlocked workstation input fades over 90 seconds and contributes up to 52 points. Peak hardware load adds up to 38 points (P520 uses load / (1 + load)). Each running job adds 9 points up to four jobs. The combined value caps at 100. The last four strips influence the current swell with decreasing weight. This uses the existing last-input timestamp only.
+- The foreground is newest. Each of 45 contours covers 20 seconds. Workstation samples come from the selected machine. Mac mini and P520 readings accumulate in memory by snapshot timestamp. Missing intervals retain a base contour. Snapshots outside the 15-minute window cannot raise the current waves. Switching between private and public views clears the buffer.
+- Stale data freezes motion. Reduced motion repaints on data changes. The default uses ASCII with particles. Dither mode and small canvases use ordered stippling. Job status, counts, sample age and receipts remain available to assistive technology.
 
 ## Active layer
 
@@ -122,8 +135,10 @@ For VM activity, `p520_vm_activity.py` reports CPU and RAM for running QEMU gues
 
 ## Acceptance
 
+After building, run `node dashboard/life/smoke.mjs` for offline browser checks with synthetic data. Set `CHROMIUM_PATH` to use a system Chromium. The full `verify.mjs` suite also requires a local `.life-payload.json` at the repository root.
+
 - 1920×1080 and 390×844: `document.documentElement.scrollHeight === innerHeight`, 0 console errors.
 - Public: one project summary and one `SIGN IN` link visible; no event/task/school titles or calendar emails in the HTML or JSON.
 - Signed in / wall: titles visible, `THIS WEEK` grouped by day, no clipping; after the last event the left panel reads `NEXT UP` instead of `TODAY`.
 - Fri–Sun: school deadlines and their rows are omitted. Signed-in and wall views use the school slot for recent projects.
-- Footer pulse links to `/status` and reads `ALL CLEAR` / `N WARNINGS` / `N ISSUES`.
+- Footer pulse links to `/status` and shows the reported service count on large private displays when available.

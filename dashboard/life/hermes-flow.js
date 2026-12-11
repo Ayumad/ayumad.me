@@ -1,7 +1,5 @@
 function createHermesFlow(canvas) {
   const ctx = canvas.getContext("2d");
-  const trails = document.createElement("canvas");
-  const trail = trails.getContext("2d");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const preferenceKey = "ayumad-renderer";
   const styles = getComputedStyle(canvas);
@@ -11,14 +9,7 @@ function createHermesFlow(canvas) {
   const amber = styles.getPropertyValue("--warn").trim();
   const mono = styles.getPropertyValue("--mono").trim();
   const turn = Math.PI * 2;
-  const slots = [
-    { x: .29, y: .46, color: mint }, { x: .70, y: .43, color: accent },
-    { x: .49, y: .63, color: mint }, { x: .35, y: .27, color: light },
-    { x: .76, y: .65, color: mint }, { x: .54, y: .35, color: accent },
-  ];
-  const warning = { x: .73, y: .61, color: amber };
-  const idle = { x: .50, y: .52, color: mint };
-  const runSlots = new Map();
+  const ink = styles.getPropertyValue("--ink").trim();
   const seen = new Set();
   const modes = new Set(["ascii", "dither", "glitch", "particles", "crt"]);
   const outcomes = { succeeded: "completed", delivered: "delivered", failed: "failed" };
@@ -31,30 +22,13 @@ function createHermesFlow(canvas) {
     empty: "Awaiting telemetry",
   };
   const jobName = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 90) : "";
-  const glyphs = [".", ":", "+", "*"];
   const threshold = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let seed = 61779;
   function random() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  const swarm = Array.from({ length: 2900 }, (_, index) => ({
-    lane: Math.floor(index / 4) % slots.length,
-    fault: index % 4 === 0,
-    u: random() * 2 - 1,
-    band: Math.floor(random() * 11) / 11,
-    angle: random() * turn,
-    spread: random(),
-    bright: random(),
-    x: null,
-    y: null,
-    vx: 0,
-    vy: 0,
-  }));
-  const dust = Array.from({ length: 325 }, () => ({ x: random(), y: random(), bright: random() }));
-  const sparks = Array.from({ length: 106 }, () => ({
-    angle: random() * turn, speed: .29 + random() * .87, light: random(),
-  }));
+  const dust = Array.from({ length: 390 }, () => ({ x: random(), y: random(), bright: random() }));
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -67,7 +41,6 @@ function createHermesFlow(canvas) {
   let lastResult = null;
   let stale = false;
   let faded = true;
-  let currents = [];
   let releases = [];
 
   function usePreference() {
@@ -79,7 +52,7 @@ function createHermesFlow(canvas) {
     }
     renderer = modes.has(saved) ? saved : "particles";
     canvas.dataset.renderer = renderer;
-    paint(true);
+    paint();
   }
 
   function readSnapshot(data, active, failing, receivedAt) {
@@ -87,21 +60,6 @@ function createHermesFlow(canvas) {
     const flow = data.public ? null : data.hermes?.flow;
     const runs = Array.isArray(flow?.runs) ? flow.runs : [];
     const running = runs.filter((run) => run?.phase === "running" && typeof run.run_id === "string");
-    const capacity = Math.min(slots.length, Math.floor(active ?? running.length));
-    const ids = [...new Set(running.map((run) => "run:" + run.run_id))].slice(0, capacity);
-    for (let index = ids.length; index < capacity; index += 1) ids.push("count:" + index);
-    const previousSlots = new Map(runSlots);
-    for (const id of runSlots.keys()) {
-      if (!ids.includes(id)) runSlots.delete(id);
-    }
-    for (const id of ids) {
-      if (!runSlots.has(id)) {
-        const occupied = [...runSlots.values()];
-        runSlots.set(id, slots.findIndex((_, index) => !occupied.includes(index)));
-      }
-    }
-    currents = [];
-    for (const index of runSlots.values()) currents[index] = slots[index];
     const flagged = !data.public && Array.isArray(data.hermes?.cron_failing) ? data.hermes.cron_failing[0]?.name : null;
     reading = { active, failing, flagged: jobName(flagged), runningJob: jobName(running[0]?.job) };
 
@@ -118,187 +76,260 @@ function createHermesFlow(canvas) {
         lastResult = { when, text: name + " " + outcomes[receipt.outcome] };
       }
       if (receipt.outcome !== "failed" && sourceTime !== -Infinity && when > sourceTime && !stale && !motion.matches && !document.hidden) {
-        const slot = previousSlots.get("run:" + receipt.run_id) ?? runSlots.get("run:" + receipt.run_id);
-        releases.push({ origin: slots[slot] ?? idle, born: clock });
+        releases.push(clock);
       }
     }
     releases = releases.slice(-3);
     sourceTime = receivedAt;
   }
 
-  function update(data, { active, failing, stale: delayed, unavailable }) {
+  function update(data, { active, failing, stale: delayed, unavailable, mac, server, warning, workstation = [] }) {
     if (Boolean(data.public) !== publicView) {
       publicView = Boolean(data.public);
       sourceTime = -Infinity;
       reading = {};
       lastResult = null;
-      currents = [];
-      runSlots.clear();
+      samples.clear();
+      smoothSwell = swell = wavePhase = 0;
+      speed = 0;
+      rotation = 0;
       seen.clear();
       releases = [];
     }
     stale = delayed;
+    recordTerrain(Date.parse(data.generated_at), mac, server, warning, workstation, unavailable ? undefined : active);
     if (!unavailable && (!stale || sourceTime === -Infinity)) {
       readSnapshot(data, active, failing, Date.parse(data.generated_at));
     }
     const state = stale ? "stale" : unavailable ? "unavailable" : reading.failing > 0 ? "attention"
       : reading.active > 0 ? "working" : reading.active === 0 ? "idle" : "empty";
     faded = state === "stale" || state === "unavailable" || state === "empty";
-    if (faded || motion.matches || document.hidden) releases = [];
     canvas.dataset.state = state;
     const counts = [];
     if (reading.active !== undefined) counts.push(reading.active + " active");
     if (reading.failing !== undefined) counts.push(reading.failing + " flagged");
     const detail = state === "attention" && reading.flagged ? reading.flagged + " · elevated failure rate"
       : state === "working" && reading.active === 1 ? reading.runningJob : "";
-    if (motion.matches) paint(true);
+    const levels = [mac, server, terrain[0]?.machine].filter(Number.isFinite);
+    energy = levels.length ? Math.max(...levels) : 0;
+    syncMotion();
     const sampledAt = counts.length && Number.isFinite(sourceTime) ? sourceTime : null;
     return { state, headline: headlines[state], counts: counts.join(" · "), detail, lastResult, sampledAt };
   }
 
-  function halo(x, y, radius, color, opacity) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    glow.addColorStop(0, color);
-    glow.addColorStop(1, "transparent");
-    ctx.globalAlpha = opacity;
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  // Each strip represents 20 seconds. A missing reading leaves a dim base
+  // contour rather than extending a previous workload through a gap.
+  const stripMs = 20000;
+  const stripCount = 45;
+  const samples = new Map();
+  let terrain = [];
+  let bucketStart = 0;
+  let playing = false;
+  let rotation = 0;
+  let speed = 0;
+  let energy = 0;
+  let swell = 0;
+  let smoothSwell = 0;
+  let wavePhase = 0;
+  const clamp = value => Math.max(0, Math.min(1, value));
+
+  function setPlayback(value) {
+    playing = value;
+    if (motion.matches) paint();
   }
 
-  function stamp(particle, dot, color, opacity) {
-    const x = particle.x;
-    const y = particle.y;
-    ctx.fillStyle = color;
-    ctx.globalAlpha = opacity;
-    if (renderer === "ascii") {
-      if (particle.bright > .25) ctx.fillText(glyphs[Math.floor(particle.bright * glyphs.length)], x, y);
-    } else if (renderer === "dither") {
-      const col = Math.round(x / 3);
-      const row = Math.round(y / 3);
-      if (opacity > (threshold[(row & 3) * 4 + (col & 3)] + .5) / 16) {
-        ctx.fillRect(col * 3, row * 3, 2, 2);
-      }
-    } else if (renderer === "glitch") {
-      const band = Math.floor(y / 15);
-      const slip = ((band + Math.floor(clock * 5)) % 11 === 0) ? Math.sin(clock * 3 + band) * width * .024 : 0;
-      ctx.fillRect(x + slip, y, dot * (slip ? 2.2 : 1.1), dot);
-    } else {
-      ctx.fillRect(x, y, dot, dot);
+  function recordTerrain(time, mac, server, warning, workstation, active) {
+    const now = Date.now();
+    const bucket = Math.floor(now / stripMs);
+    bucketStart = bucket * stripMs;
+    const index = Math.floor(Math.min(now, time) / stripMs);
+    if (Number.isFinite(index) && index > bucket - stripCount && !stale) {
+      const previous = samples.get(index);
+      if (!previous || time >= previous.time) samples.set(index, { time, mac, server, warning, active });
     }
+    for (const id of samples.keys()) if (id <= bucket - stripCount) samples.delete(id);
+    terrain = Array.from({ length: stripCount }, (_, i) => ({ ...samples.get(bucket - i) }));
+    for (const sample of workstation) {
+      const row = terrain[bucket - Math.floor(sample.time / stripMs)];
+      if (!row) continue;
+      if (sample.level !== null) row.machine = Math.max(row.machine ?? 0, sample.level);
+      row.presence = Math.max(row.presence ?? 0, sample.presence ?? 0);
+    }
+    // Old snapshots must not make the leading edge look busy now.
+    // A single busy host makes a local peak. Simultaneous activity lifts the whole field.
+    swell = 0;
+    terrain.forEach((row, i) => {
+      const jobs = clamp((row.active ?? 0) / 4);
+      const input = row.presence ?? 0;
+      const load = Math.max(row.machine ?? 0, row.mac ?? 0, row.server ?? 0);
+      row.intensity = clamp(.52 * input + .38 * load + .36 * jobs);
+      if (i < 4) swell = Math.max(swell, row.intensity * (1 - i / 4));
+    });
+    canvas.dataset.swell = String(Math.round(swell * 100));
+    canvas.dataset.strips = String(terrain.filter(row => row.mac != null || row.server != null || row.machine != null).length);
   }
 
-  function scatter(size, strength) {
-    releases = releases.filter((release) => clock - release.born < 2.65);
-    for (const release of releases) {
-      const age = clock - release.born;
-      const fade = (1 - age / 2.65) * strength;
-      const x = release.origin.x * width;
-      const y = release.origin.y * height;
-      const distance = 4 + age * size * .24;
-      ctx.strokeStyle = release.origin.color;
-      ctx.globalAlpha = fade * fade * .53;
-      ctx.lineWidth = 1.15;
+  function landscape() {
+    const steps = Math.max(90, Math.floor(width / 3));
+    const offset = motion.matches || stale ? 0 : clamp((Date.now() - bucketStart) / stripMs);
+    const peaks = [.17, .50, .83];
+    const current = motion.matches ? swell : smoothSwell;
+    // Draw back to front to hide the valleys behind each crest.
+    for (let j = stripCount - 1; j >= 0; j--) {
+      const row = terrain[j] ?? {};
+      const depth = (j + offset) / stripCount;
+      const y = .977 - .275 * depth;
+      const phase = 7 * depth + wavePhase;
+      const known = row.mac != null || row.server != null || row.machine != null || row.active != null || row.presence > 0;
+      const activity = Math.max(row.intensity ?? 0, current * Math.exp(-depth * 6));
+      const heights = [
+        .084 * (row.mac ?? 0),
+        .054 * (row.server ?? 0) + .05 * clamp((row.active ?? 0) / 4),
+        .074 * (row.machine ?? 0) + .064 * (row.presence ?? 0),
+      ];
       ctx.beginPath();
-      ctx.ellipse(x, y, distance, distance * .59, -.26, 0, turn);
+      ctx.moveTo(-1, height + 12);
+      for (let k = 0; k <= steps; k++) {
+        const x = k / steps;
+        const wave = .54 * Math.sin(11 * x + phase) + .32 * Math.cos(23 * x - phase * 1.4)
+          + .18 * Math.cos(51 * x + phase) + .08 * Math.sin(108 * x - phase);
+        let h = .009 * wave + activity * (.055 + .063 * wave);
+        for (let i = 0; i < 3; i++) {
+          const d = (x - peaks[i] + .046 * Math.sin(phase + i * 3)) * 8;
+          h += heights[i] * Math.exp(-d * d);
+        }
+        // Keep even a saturated ridge clear of the knot above it.
+        h *= 1 - .46 * depth;
+        for (const born of releases) {
+          const front = (clock - born) * .42;
+          const distance = Math.hypot(x - .5, .52 * (1 - depth));
+          h += .04 * Math.exp(-(((distance - front) * 20) ** 2));
+        }
+        ctx.lineTo(x * width, (y - h) * height);
+      }
+      ctx.lineTo(width + 1, height + 12);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.lineWidth = row.warning ? 2.5 : j % 7 ? 1 : 1.5;
+      ctx.strokeStyle = row.warning ? amber : j % 7 === 0 ? light : depth < .36 ? accent : mint;
+      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .55 + .4 * activity : .24;
       ctx.stroke();
-      for (const spark of sparks) {
-        const radius = distance * spark.speed;
-        const dx = Math.cos(spark.angle) * radius;
-        const dy = Math.sin(spark.angle) * radius * .72;
-        ctx.globalAlpha = fade * (.15 + spark.light * .52);
-        ctx.lineWidth = .62 + spark.light;
-        ctx.beginPath();
-        ctx.moveTo(x + dx * .82, y + dy * .82);
-        ctx.lineTo(x + dx, y + dy);
-        ctx.stroke();
+    }
+  }
+
+  // Sample a closed tubular knot on a character grid. A depth buffer selects
+  // the visible tube at each crossing. Surface normals select the glyph.
+  const ramp = " .,:;+*#@";
+  const depthBuffer = new Float32Array(42 * 64);
+  const brightness = new Float32Array(depthBuffer.length);
+  function sculpture(cx, cy, radius) {
+    const pitch = radius / 29;
+    const rows = 42, cols = 64;
+    const aspect = 1.52;
+    const load = faded ? 0 : Math.min(1, (reading.active ?? 0) / 5);
+    const phase = clock / 24;
+    // Half-integer frequencies join the two passes into a single closed knot.
+    const forms = [
+      { frequency: 2.5, bend: -.18, amplitude: 8.4, width: 2.65 },
+      { frequency: 3.5, bend: .12, amplitude: 6.2, width: 2.3 },
+      { frequency: 1.5, bend: .28, amplitude: 9.2, width: 3.7 },
+    ];
+    const index = Math.floor(phase) % forms.length;
+    const mix = .5 - .5 * Math.cos(Math.PI * clamp((phase % 1 - .72) / .28));
+    const a = forms[index], b = forms[(index + 1) % forms.length];
+    const lerp = (from, to) => from + (to - from) * mix;
+    const tube = lerp(a.width, b.width) + energy * .4 + .14 * Math.sin(clock * 1.3);
+    const amplitude = lerp(a.amplitude, b.amplitude) + .64 * Math.sin(clock * .48);
+    const bend = lerp(a.bend, b.bend);
+    const twist = .46 * Math.sin(clock * .44);
+    depthBuffer.fill(-Infinity);
+    for (let strand = 0; strand < 2; strand++) {
+      for (let i = 0; i < 560; i++) {
+        const t = turn * i / 560;
+        const p = t * a.frequency + strand * Math.PI + twist;
+        const q = t * b.frequency + strand * Math.PI + twist;
+        const wave = (1 - mix) * Math.cos(p) + mix * Math.cos(q);
+        const z = (1 - mix) * Math.sin(p) + mix * Math.sin(q);
+        const r = 24 - amplitude + amplitude * wave;
+        const angle = t + rotation + (bend + .08 * load) * z;
+        const u = 32 + r * Math.cos(angle);
+        const v = 21 + r * Math.sin(angle) / aspect;
+        const depth = z * 7 + Math.cos(angle) * 1.4;
+        for (let y = Math.ceil(v - tube / aspect); y <= v + tube / aspect; y++) {
+          const ny = (y - v) * aspect / tube;
+          for (let x = Math.ceil(u - tube); x <= u + tube; x++) {
+            const nx = (x - u) / tube;
+            const nz2 = 1 - nx * nx - ny * ny;
+            if (nz2 < 0) continue;
+            const nz = Math.sqrt(nz2);
+            const at = y * cols + x;
+            const front = depth + tube * nz;
+            if (front <= depthBuffer[at]) continue;
+            depthBuffer[at] = front;
+            brightness[at] = clamp(.28 + .49 * Math.max(0, -.45 * nx - .7 * ny + .56 * nz)
+              + .017 * front + .17 * (1 - nz) + .09 * energy);
+          }
+        }
+      }
+    }
+    ctx.font = "bold " + (pitch * 1.63) + "px " + mono;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const at = y * cols + x;
+      if (depthBuffer[at] === -Infinity) continue;
+      const value = brightness[at];
+      const px = cx + (x - 32) * pitch;
+      const py = cy + (y - 21) * pitch * aspect;
+      ctx.globalAlpha = faded ? .24 : .95;
+      ctx.fillStyle = !faded && reading.failing && x > 33 && y < 21 ? amber
+        : value > .8 ? light : value > .42 ? mint : accent;
+      if (renderer === "dither" || pitch < 2.2) {
+        const unit = pitch / 3;
+        for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) {
+          if (value * 16 > threshold[j * 4 + k]) ctx.fillRect(px + k * unit, py + j * unit, unit, unit);
+        }
+      } else {
+        const slip = renderer === "glitch" && (y + Math.floor(clock * 5)) % 17 === 0 ? pitch * 1.5 : 0;
+        ctx.fillText(ramp[Math.min(ramp.length - 1, 1 + Math.floor(value * (ramp.length - 1)))], px + slip, py);
       }
     }
   }
 
-  function paint(snap) {
+  function paint() {
     if (!ctx || !width || !height || document.hidden) return;
-    const traced = renderer !== "dither" && renderer !== "ascii";
-    const strength = faded ? .48 : 1;
-    const size = Math.min(width, height * 1.7);
-    ctx.clearRect(0, 0, width, height);
-    ctx.font = (width < 470 ? "6px " : "8px ") + mono;
-    if (trail) {
-      if (snap || !traced) trail.clearRect(0, 0, width, height);
-      else {
-        trail.globalCompositeOperation = "destination-out";
-        trail.globalAlpha = 1;
-        trail.fillStyle = renderer === "crt" ? "rgba(0,0,0,.085)" : "rgba(0,0,0,.12)";
-        trail.fillRect(0, 0, width, height);
-        trail.globalCompositeOperation = "source-over";
-      }
-    }
-
+    ctx.save();
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, width, height);
+    const radius = Math.min(width * .25, height * .295);
+    const cx = width / 2, cy = height * .326;
+    // Dotted axes echo the homepage XY scope without placing labels over the knot.
     ctx.fillStyle = mint;
-    for (const point of dust) {
-      ctx.globalAlpha = strength * (.055 + point.bright * .14);
-      const dot = point.bright > .97 ? 1.5 : .8;
-      ctx.fillRect(point.x * width, point.y * height, dot, dot);
+    ctx.globalAlpha = .24;
+    for (let x = cx % 7; x < width; x += 7) ctx.fillRect(Math.floor(x), Math.floor(cy), 1, 2);
+    for (let y = cy % 7; y < 2 * cy; y += 7) ctx.fillRect(Math.floor(cx), Math.floor(y), 2, 1);
+    for (const star of dust) {
+      ctx.globalAlpha = .13 + .48 * star.bright;
+      ctx.fillStyle = star.bright > .9 ? light : mint;
+      const size = star.bright > .95 ? 2 : 1;
+      ctx.fillRect(star.x * width, star.y * height, size, size);
     }
-    if (reading.failing > 0) halo(warning.x * width, warning.y * height, size * .18, faded ? mint : amber, .19 * strength);
-    currents.forEach((slot) => halo(slot.x * width, slot.y * height, size * .24, slot.color, .095 * strength));
-    if (trail && !snap && traced) {
-      ctx.globalAlpha = 1;
-      ctx.drawImage(trails, 0, 0, width, height);
+    if (!faded) {
+      for (let i = 0; i < dust.length; i++) {
+        const star = dust[i];
+        const a = star.x * turn + rotation * (1 + star.y);
+        const r = (1.02 + .5 * star.y) * radius;
+        ctx.globalAlpha = star.bright * (.35 + .45 * energy);
+        ctx.fillStyle = i % 3 ? mint : accent;
+        const s = 1 + star.bright * (playing ? 1.6 : .8);
+        ctx.fillRect(cx + r * Math.cos(a) * 1.34, cy + r * Math.sin(a) * .53, s, s);
+      }
     }
-
-    for (const p of swarm) {
-      const failed = p.fault && reading.failing > 0;
-      const current = failed ? warning : currents[p.lane];
-      const knot = Math.exp(-21 * (p.u - .06) ** 2);
-      const spread = (.32 + .68 * Math.sqrt(1 - p.u * p.u)) * (1 - .68 * knot);
-      const swirl = p.angle + clock * .46;
-      const bend = p.u * 4.4 + clock * .36 + p.band * 2.1;
-      const depth = Math.cos(swirl + bend * .61) * spread;
-      const wave = Math.sin(bend) * .55 + Math.sin(bend * 1.54 - p.band * 3) * .19;
-      const fuzz = (p.spread - .5) * .24;
-      let tx = (.5 + (p.u * .428 + depth * .025 + fuzz * .30) * (1 + depth * .067)) * width;
-      let ty = (.47 - p.u * .155 + (wave + Math.sin(swirl) * spread * .63 + fuzz) * .248) * height;
-      if (current) {
-        const orbit = (.11 + p.spread * .89) * Math.sqrt(Math.max(.06, 1 - p.u * p.u));
-        const phase = p.angle + clock * (failed ? .44 : 1.19) + p.u * 3.9;
-        const radius = size * (failed ? .117 : .205);
-        const x = current.x * width + Math.cos(phase) * radius * orbit * 1.3 + p.u * radius * .46;
-        const y = current.y * height + Math.sin(phase) * radius * orbit * .64 - p.u * radius * .28;
-        const pull = failed ? .89 : .71 + p.spread * .20;
-        tx += (x - tx) * pull;
-        ty += (y - ty) * pull;
-      }
-      if (snap || p.x === null) {
-        p.x = tx;
-        p.y = ty;
-        p.vx = 0;
-        p.vy = 0;
-      } else {
-        p.vx = (p.vx + (tx - p.x) * .092) * .81;
-        p.vy = (p.vy + (ty - p.y) * .092) * .81;
-        p.x += p.vx;
-        p.y += p.vy;
-      }
-      const front = .26 + (depth + 1) * .36;
-      const glow = strength * Math.min(.97, front * (.26 + p.bright * .68) + knot * .12 + (failed ? .16 : 0));
-      const dot = .7 + front * p.bright * 1.49 + (failed ? .23 : 0);
-      const ambient = knot > .62 && p.bright > .86 ? light : p.band > .8 ? accent : mint;
-      const color = failed && faded ? mint : current?.color ?? ambient;
-      if (traced && p.bright > .29) {
-        const target = snap ? ctx : trail ?? ctx;
-        target.globalAlpha = glow * (snap ? .24 : .31);
-        target.strokeStyle = color;
-        target.lineWidth = dot * .52;
-        target.beginPath();
-        target.moveTo(p.x - (snap ? Math.cos(bend) * 6 : p.vx * 5.6),
-          p.y - (snap ? Math.sin(swirl) * 4 : p.vy * 5.6));
-        target.lineTo(p.x, p.y);
-        target.stroke();
-      }
-      stamp(p, dot, color, glow);
-    }
-    if (!motion.matches) scatter(size, strength);
-    ctx.globalAlpha = 1;
+    sculpture(cx, cy, radius);
+    releases = releases.filter(born => clock - born < 2);
+    landscape();
+    ctx.restore();
   }
 
   function resize() {
@@ -310,33 +341,40 @@ function createHermesFlow(canvas) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (trail) {
-      trails.width = canvas.width;
-      trails.height = canvas.height;
-      trail.setTransform(ratio, 0, 0, ratio, 0, 0);
-    }
-    paint(true);
+    paint();
+  }
+
+  function paused() {
+    return document.hidden || motion.matches || stale || (faded && !swell && !terrain.some(row => row.machine != null || row.server != null || row.mac != null));
   }
 
   function step(now) {
     frame = 0;
-    if (motion.matches || document.hidden) return;
-    if (!previousFrame || now - previousFrame >= (stale ? 110 : 46)) {
-      if (previousFrame) clock += Math.min(.14, (now - previousFrame) / 1000) * (stale ? .24 : 1);
+    if (paused()) return;
+    const night = document.body.dataset.light === "night";
+    const interval = night ? 82 : reading.active || releases.length ? 40 : 64;
+    if (!previousFrame || now - previousFrame >= interval) {
+      const dt = previousFrame ? Math.min(.14, (now - previousFrame) / 1000) * (night ? .5 : 1) : 0;
+      clock += dt;
+      smoothSwell += (swell - smoothSwell) * (1 - Math.exp(-dt * .85));
+      wavePhase += dt * (.085 + .65 * smoothSwell);
+      const target = faded ? 0 : .075 + .14 * energy + .055 * Math.min(6, reading.active ?? 0);
+      speed += (target - speed) * (1 - Math.exp(-dt * 1.5));
+      rotation += dt * speed;
       previousFrame = now;
-      paint(false);
+      paint();
     }
     frame = requestAnimationFrame(step);
   }
 
   function syncMotion() {
     if (!ctx) return;
-    if (document.hidden || motion.matches) {
+    if (paused()) {
       cancelAnimationFrame(frame);
       frame = 0;
       previousFrame = 0;
       releases = [];
-      paint(true);
+      paint();
     } else if (!frame) {
       frame = requestAnimationFrame(step);
     }
@@ -347,9 +385,10 @@ function createHermesFlow(canvas) {
   });
   document.addEventListener("visibilitychange", syncMotion);
   motion.addEventListener("change", syncMotion);
-  new ResizeObserver(resize).observe(canvas);
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
   usePreference();
   resize();
   syncMotion();
-  return { update };
+  return { update, setPlayback };
 }

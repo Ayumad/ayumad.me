@@ -3,6 +3,13 @@
 
   const LA = "America/Los_Angeles";
   const IS_WALL = location.pathname.endsWith(".html") || location.protocol === "file:";
+  if (!IS_WALL) {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    let theme;
+    try { theme = localStorage.getItem("ayumad-theme"); } catch { /* Follow the system. */ }
+    document.documentElement.dataset.theme = theme === "light" || theme === "dark"
+      ? theme : system.matches ? "dark" : "light";
+  }
   const DATA_POLL_MS = IS_WALL ? 10000 : 30000;
   const VM_SAMPLE_MAX_AGE_MS = 120000;
   const PVE_VM_SAMPLE_MAX_AGE_MS = 480000;
@@ -33,7 +40,7 @@
   const state = { data: null, pending: false, source: "", failed: false, stale: false, weather: null, weatherFailed: false };
   const listening = { playback: null, pending: false, failed: false, nextPollAt: 0 };
   const machines = createActiveMachine($("machine-panel"), {
-    wall: IS_WALL, getJSON, setText, ageText, onFeed: renderSpotify,
+    wall: IS_WALL, getJSON, setText, ageText, onFeed: () => { renderSpotify(); renderHermes(state.data ?? {}, model(state.data ?? {})); },
   });
   const clockDate = (now = new Date()) => {
     const parts = Object.fromEntries(dateFormat.formatToParts(now).map(({ type, value }) => [type, value]));
@@ -176,6 +183,53 @@
     return title ? [item.course, title].filter(Boolean).join(" · ") : DASH;
   }
 
+  function duration(minutes) {
+    const hours = Math.floor(minutes / 60);
+    return hours ? [hours + "h", minutes % 60 ? minutes % 60 + "m" : ""].filter(Boolean).join(" ") : minutes + "m";
+  }
+
+  // Only use dated entries when looking ahead. Calendar times are Pacific.
+  function renderBrief(data, agenda, tasks, today, minute) {
+    const brief = $("brief-time").parentElement;
+    const alert = $("urgency");
+    brief.hidden = alert.hidden = true;
+    setText($("brief-time"), "");
+    setText($("brief-title"), "");
+    setText(alert, "");
+    if (!state.data || data.public) return;
+    if (state.stale) {
+      brief.hidden = false;
+      setText($("brief-time"), "Delayed");
+      setText($("brief-title"), "Showing last known readings");
+      return;
+    }
+    const urgent = tasks.tasks.filter(task => task.imminent && task.time !== null)
+      .sort((a, b) => a.time - b.time)[0];
+    const overdue = isWeekend(today)
+      ? tasks.tasks.filter(task => task.overdue).length
+      : tasks.overdue;
+    if (!data.errors?.tasks && (overdue || urgent)) {
+      alert.hidden = false;
+      alert.dataset.tone = overdue ? "bad" : "warn";
+      setText(alert, overdue ? overdue + " overdue" : "Due in " + duration(urgent.time - minute));
+    }
+    if (data.errors?.calendar) return;
+    const next = agenda.find(({ start }) => start !== null && start > minute);
+    if (next) {
+      setText($("brief-time"), "In " + duration(next.start - minute));
+      setText($("brief-title"), clean(next.item.summary) || formatTime(next.start));
+    } else {
+      const tomorrow = list(data.calendar?.week)
+        .filter(item => relativeDays(item.sort, today) === 1 && (!isWeekend(dateKey(item.sort)) || !isSchoolEvent(item)))
+        .sort((a, b) => (parseTime(a.time) ?? 1440) - (parseTime(b.time) ?? 1440))[0];
+      if (!tomorrow) return;
+      const start = parseTime(tomorrow.time);
+      setText($("brief-time"), start === null ? "Tomorrow" : "Tomorrow " + formatTime(start));
+      setText($("brief-title"), clean(tomorrow.summary) || DASH);
+    }
+    brief.hidden = false;
+  }
+
   function focusFor(data, today, minute, tasks) {
     const phase = minute < 300 ? "Wind down" : minute < 540 ? "Morning setup" : minute < 720 ? "Class block"
       : minute < 1020 ? "Deep work" : minute < 1260 ? "Evening sprint" : "Wrap up";
@@ -188,7 +242,7 @@
     if (publicView) return candidates[0];
     const { errors } = data;
     for (const item of list(errors?.calendar ? null : data.calendar?.events)) {
-      if (dateKey(item.sort) !== today) continue;
+      if (dateKey(item.sort) !== today || (weekend && isSchoolEvent(item))) continue;
       const start = parseTime(item.time);
       if (start === null) continue;
       const reportedEnd = parseTime(item.end_time);
@@ -218,7 +272,7 @@
         detail: [due && `Due ${due}`, item.list || "Task"].filter(Boolean).join(" · "),
         tone: overdue ? "bad" : "warn",
         window: day === today && time > 0 ? [0, time] : null,
-        score: overdue ? 95 : tonight ? 94 : 85,
+        score: !overdue && time !== null && time - minute <= 60 ? 114 - (time - minute) / 60 : overdue ? 112 : tonight ? 94 : 85,
       });
     }
 
@@ -407,7 +461,6 @@
       if (isPublic) {
         disclosure.hidden = true;
         disclosure.open = false;
-        appendRow(events, "Sign in for schedule details", { tone: "muted" });
         return;
       }
       const nextEntries = list(data.calendar?.week)
@@ -479,9 +532,7 @@
         ticks.append(tick);
       }
       const empty = values.events === 0 ? "Clear day" : DASH;
-      if (isPublic && !rows.length && !overflow.length) {
-        appendRow(events, "Sign in for schedule details", { tone: "muted" });
-      } else if (!isPublic && !rows.length && !overflow.length) {
+      if (!isPublic && !rows.length && !overflow.length) {
         finishRail(events, 0, 0, focus.hub === "calendar" ? "See current focus" : empty, status);
       }
     }
@@ -504,8 +555,6 @@
       const status = setPanel("task-panel", "tasks", values.open, "taskmeta", metric(values.open, "open"));
       if (status !== "error" && taskState.overdue > 0) {
         appendRow(tasks, metric(taskState.overdue, "overdue"), { tone: "bad" });
-      } else if (status !== "error") {
-        appendRow(tasks, "Sign in for task list", { tone: "muted" });
       }
       return;
     }
@@ -592,8 +641,8 @@
       : !data.public && status === "stale" ? "Stale" : metric(values.projects, "active"));
     $("project-card").hidden = !project;
     const message = $("project-message");
-    message.hidden = Boolean(project);
-    setText(message, data.public ? "Sign in for project details" : status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
+    message.hidden = Boolean(data.public || project);
+    setText(message, status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
     if (!project) return;
     const age = relativeDays(project.updated, today);
     const ageDays = Number.isFinite(age) ? Math.max(0, -age) : null;
@@ -624,6 +673,8 @@
     const recent = !stale && spotify?.state === "recent";
     const hasTrack = !!spotify?.title;
     const offline = !fromDesktop && (spotify?.configured === false || listening.failed);
+    state.playback = stale || offline ? null : Number(playing);
+    card.querySelector(".eq").hidden = !playing;
     const desktopLabel = stale ? "LAST SEEN ON CREEKWOOD" : playing ? "PLAYING ON CREEKWOOD" : "PAUSED ON CREEKWOOD";
     setText($("spotifystate"), fromDesktop ? desktopLabel : playing ? "NOW LISTENING" : recent ? "LAST LISTENED"
       : stale && hasTrack ? "PLAYBACK STALE" : offline ? "SPOTIFY OFFLINE" : "SPOTIFY");
@@ -653,6 +704,7 @@
       note.hidden = false;
     }
     renderSpotifyProgress();
+    confluence.setPlayback(state.playback === 1);
   }
 
   function renderSpotifyProgress(now = Date.now()) {
@@ -787,8 +839,15 @@
   }
 
   function renderHermes(data, values) {
+    const { macCpu, p520Load, up, total } = values;
+    const serverDown = data.homelab?.reachable === false;
+    const degraded = total > 0 && Number.isFinite(up) && up < total;
     const signal = confluence.update(data, {
       active: values.activeRuns,
+      mac: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100),
+      server: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
+      warning: serverDown || (!data.errors?.homelab && degraded),
+      workstation: data.public ? [] : machines.history(),
       failing: values.failing,
       stale: state.stale,
       unavailable: Boolean((state.failed && !state.data) || data.errors?.hermes),
@@ -824,7 +883,10 @@
     const today = clockDate();
     const values = model(data);
     const taskState = taskSchedule(data, today, time.minute);
-    const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute);
+    if (isWeekend(today)) taskState.tasks = taskState.tasks.filter(task => task.item.list !== "School");
+    const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute)
+      .filter(({ item }) => !isWeekend(today) || !isSchoolEvent(item));
+    renderBrief(data, agenda, taskState, today, time.minute);
     const hasFocusData = !!(data.public || data.calendar || data.tasks || data.school || data.recent || data.codex);
     const focus = hasFocusData ? focusFor(data, today, time.minute, taskState.tasks) : {
       title: DASH, kicker: state.failed ? "Unavailable" : DASH, tone: state.failed ? "bad" : "soft",
@@ -836,15 +898,43 @@
     setText($("focustitle"), focus.title);
     setText($("focusdetail"), focus.detail);
     $("focusdetail").hidden = Boolean(data.public);
+    if (state.stale) {
+      setText($("focuskicker"), "Last known");
+      $("focus").dataset.tone = "warn";
+    }
+    const track = $("focus-track");
+    const [start, end] = focus.window ?? [];
+    track.hidden = state.stale || !(end > start && time.minute >= start && time.minute < end);
+    if (!track.hidden) track.firstElementChild.style.width = `${100 * (time.minute - start) / (end - start)}%`;
     $("signin").hidden = !data.public;
     document.body.dataset.view = data.public ? "public" : "full";
 
     renderSchedule(data, values, focus, today, agenda);
     renderActions(data, values, focus, today, taskState);
     renderProjectPulse(data, values, today);
+    if (data.public) {
+      for (const id of ["calmeta", "projectmeta", "taskmeta", "schoolmeta"]) {
+        const label = $(id);
+        const match = /^(\d+)( .+)$/.exec(label.textContent);
+        if (match && !label.firstElementChild) {
+          const count = document.createElement("b");
+          count.textContent = match[1];
+          label.replaceChildren(count, match[2]);
+        }
+      }
+    }
     machines.update(state.data);
     renderSpotify();
     renderHealth(values);
+    for (const [id, value] of [["mac-mem", values.macMem], ["p520-mem", values.p520Mem]]) {
+      const bar = $(id).parentElement.querySelector(".memory");
+      bar.hidden = !Number.isFinite(value);
+      if (!bar.hidden) bar.style.setProperty("--used", `${clamp(value / 100) * 100}%`);
+    }
+    const services = $("service-count");
+    services.hidden = !!data.public || !!data.errors?.homelab || !(values.total > 0 && values.up >= 0 && values.up <= values.total);
+    services.dataset.tone = state.stale ? "soft" : values.up === values.total ? "cyan" : "warn";
+    setText(services, services.hidden ? "" : values.up + "/" + values.total + " services up");
     renderVmActivity(data);
     renderHermes(data, values);
   }
@@ -881,14 +971,22 @@
     setText($("updated"), seconds === null ? DASH : `Updated ${ageText(seconds)}`);
   }
 
+  let lastMinute = null;
   function clock() {
     const now = new Date();
     const time = timeInfo(now);
+    if (lastMinute !== time.minute) {
+      if (lastMinute !== null) render();
+      lastMinute = time.minute;
+    }
+    const lighting = time.minute < 360 || time.minute >= 1320 ? "night" : "day";
+    if (document.body.dataset.light !== lighting) document.body.dataset.light = lighting;
     setText($("clock"), time.face);
     setText($("secs"), `:${String(time.second).padStart(2, "0")}`);
     setText($("ampm"), time.period);
     setText($("dayline"), dayFormat.format(now));
     $("dayline").dateTime = clockDate(now);
+    $("secfill").style.transitionDuration = time.second ? "" : "0s";
     $("secfill").style.width = `${time.second / 60 * 100}%`;
     const dayProgress = `${(time.minute + time.second / 60) / 1440 * 100}%`;
     $("dayfill").style.width = dayProgress;
@@ -1081,6 +1179,7 @@
     reloadAt();
   }
 
+  document.body.dataset.wall = String(IS_WALL);
   clock();
   render();
   load();
@@ -1092,6 +1191,13 @@
   setInterval(render, 15000);
   setInterval(load, DATA_POLL_MS);
   document.addEventListener("visibilitychange", load);
+  window.addEventListener("online", () => {
+    listening.nextPollAt = 0;
+    load();
+    loadSpotify();
+    machines.poll();
+    weather();
+  });
   setInterval(loadSpotify, SPOTIFY_POLL_MS);
   document.addEventListener("visibilitychange", loadSpotify);
   setInterval(machines.poll, 10000);
