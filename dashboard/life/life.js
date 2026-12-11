@@ -176,6 +176,53 @@
     return title ? [item.course, title].filter(Boolean).join(" · ") : DASH;
   }
 
+  function duration(minutes) {
+    const hours = Math.floor(minutes / 60);
+    return hours ? [hours + "h", minutes % 60 ? minutes % 60 + "m" : ""].filter(Boolean).join(" ") : minutes + "m";
+  }
+
+  // Only use dated entries when looking ahead. Calendar times are Pacific.
+  function renderBrief(data, agenda, tasks, today, minute) {
+    const brief = $("brief-time").parentElement;
+    const alert = $("urgency");
+    brief.hidden = alert.hidden = true;
+    setText($("brief-time"), "");
+    setText($("brief-title"), "");
+    setText(alert, "");
+    if (!state.data || data.public) return;
+    if (state.stale) {
+      brief.hidden = false;
+      setText($("brief-time"), "Delayed");
+      setText($("brief-title"), "Showing last known readings");
+      return;
+    }
+    const urgent = tasks.tasks.filter(task => task.imminent && task.time !== null)
+      .sort((a, b) => a.time - b.time)[0];
+    const overdue = isWeekend(today)
+      ? tasks.tasks.filter(task => task.overdue).length
+      : tasks.overdue;
+    if (!data.errors?.tasks && (overdue || urgent)) {
+      alert.hidden = false;
+      alert.dataset.tone = overdue ? "bad" : "warn";
+      setText(alert, overdue ? overdue + " overdue" : "Due in " + duration(urgent.time - minute));
+    }
+    if (data.errors?.calendar) return;
+    const next = agenda.find(({ start }) => start !== null && start > minute);
+    if (next) {
+      setText($("brief-time"), "In " + duration(next.start - minute));
+      setText($("brief-title"), clean(next.item.summary) || formatTime(next.start));
+    } else {
+      const tomorrow = list(data.calendar?.week)
+        .filter(item => relativeDays(item.sort, today) === 1 && (!isWeekend(dateKey(item.sort)) || !isSchoolEvent(item)))
+        .sort((a, b) => (parseTime(a.time) ?? 1440) - (parseTime(b.time) ?? 1440))[0];
+      if (!tomorrow) return;
+      const start = parseTime(tomorrow.time);
+      setText($("brief-time"), start === null ? "Tomorrow" : "Tomorrow " + formatTime(start));
+      setText($("brief-title"), clean(tomorrow.summary) || DASH);
+    }
+    brief.hidden = false;
+  }
+
   function focusFor(data, today, minute, tasks) {
     const phase = minute < 300 ? "Wind down" : minute < 540 ? "Morning setup" : minute < 720 ? "Class block"
       : minute < 1020 ? "Deep work" : minute < 1260 ? "Evening sprint" : "Wrap up";
@@ -188,7 +235,7 @@
     if (publicView) return candidates[0];
     const { errors } = data;
     for (const item of list(errors?.calendar ? null : data.calendar?.events)) {
-      if (dateKey(item.sort) !== today) continue;
+      if (dateKey(item.sort) !== today || (weekend && isSchoolEvent(item))) continue;
       const start = parseTime(item.time);
       if (start === null) continue;
       const reportedEnd = parseTime(item.end_time);
@@ -218,7 +265,7 @@
         detail: [due && `Due ${due}`, item.list || "Task"].filter(Boolean).join(" · "),
         tone: overdue ? "bad" : "warn",
         window: day === today && time > 0 ? [0, time] : null,
-        score: overdue ? 95 : tonight ? 94 : 85,
+        score: !overdue && time !== null && time - minute <= 60 ? 114 - (time - minute) / 60 : overdue ? 112 : tonight ? 94 : 85,
       });
     }
 
@@ -820,7 +867,10 @@
     const today = clockDate();
     const values = model(data);
     const taskState = taskSchedule(data, today, time.minute);
-    const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute);
+    if (isWeekend(today)) taskState.tasks = taskState.tasks.filter(task => task.item.list !== "School");
+    const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute)
+      .filter(({ item }) => !isWeekend(today) || !isSchoolEvent(item));
+    renderBrief(data, agenda, taskState, today, time.minute);
     const hasFocusData = !!(data.public || data.calendar || data.tasks || data.school || data.recent || data.codex);
     const focus = hasFocusData ? focusFor(data, today, time.minute, taskState.tasks) : {
       title: DASH, kicker: state.failed ? "Unavailable" : DASH, tone: state.failed ? "bad" : "soft",
@@ -832,9 +882,13 @@
     setText($("focustitle"), focus.title);
     setText($("focusdetail"), focus.detail);
     $("focusdetail").hidden = Boolean(data.public);
+    if (state.stale) {
+      setText($("focuskicker"), "Last known");
+      $("focus").dataset.tone = "warn";
+    }
     const track = $("focus-track");
     const [start, end] = focus.window ?? [];
-    track.hidden = !(end > start && time.minute >= start && time.minute < end);
+    track.hidden = state.stale || !(end > start && time.minute >= start && time.minute < end);
     if (!track.hidden) track.firstElementChild.style.width = `${100 * (time.minute - start) / (end - start)}%`;
     $("signin").hidden = !data.public;
     document.body.dataset.view = data.public ? "public" : "full";
@@ -861,6 +915,10 @@
       bar.hidden = !Number.isFinite(value);
       if (!bar.hidden) bar.style.setProperty("--used", `${clamp(value / 100) * 100}%`);
     }
+    const services = $("service-count");
+    services.hidden = !!data.public || !!data.errors?.homelab || !(values.total > 0 && values.up >= 0 && values.up <= values.total);
+    services.dataset.tone = state.stale ? "soft" : values.up === values.total ? "cyan" : "warn";
+    setText(services, services.hidden ? "" : values.up + "/" + values.total + " services up");
     renderVmActivity(data);
     renderHermes(data, values);
   }
@@ -897,9 +955,16 @@
     setText($("updated"), seconds === null ? DASH : `Updated ${ageText(seconds)}`);
   }
 
+  let lastMinute = null;
   function clock() {
     const now = new Date();
     const time = timeInfo(now);
+    if (lastMinute !== time.minute) {
+      if (lastMinute !== null) render();
+      lastMinute = time.minute;
+    }
+    const lighting = time.minute < 360 || time.minute >= 1320 ? "night" : "day";
+    if (document.body.dataset.light !== lighting) document.body.dataset.light = lighting;
     setText($("clock"), time.face);
     setText($("secs"), `:${String(time.second).padStart(2, "0")}`);
     setText($("ampm"), time.period);
@@ -1098,6 +1163,7 @@
     reloadAt();
   }
 
+  document.body.dataset.wall = String(IS_WALL);
   clock();
   render();
   load();
@@ -1109,6 +1175,13 @@
   setInterval(render, 15000);
   setInterval(load, DATA_POLL_MS);
   document.addEventListener("visibilitychange", load);
+  window.addEventListener("online", () => {
+    listening.nextPollAt = 0;
+    load();
+    loadSpotify();
+    machines.poll();
+    weather();
+  });
   setInterval(loadSpotify, SPOTIFY_POLL_MS);
   document.addEventListener("visibilitychange", loadSpotify);
   setInterval(machines.poll, 10000);

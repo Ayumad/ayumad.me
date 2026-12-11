@@ -12,12 +12,19 @@ The ops dashboard (jobs, containers, services, media, timeline) lives at **`/sta
 
 ## Layout
 
-The page is one ambient composition, not a grid of monitoring tables:
+At 1920×1080, the signed-in and wall layouts use three horizontal bands below the masthead. The masthead shows the next timed event or tomorrow’s first entry, plus an overdue count or countdown to the next timed task. A delayed feed replaces the countdown with a freshness warning.
+
+- Clock, current focus and weather sit above the agenda, Hermes and priorities.
+- The bottom row aligns project continuity, playback and machine history. The footer links to service health and reports sample age.
+- The large layout starts at 1500×950 CSS pixels. Between 10 PM and 6 AM Pacific the display dims and the renderer slows down. Reduced motion keeps the dial static.
+- For the local kiosk, serve the generated overview.html with dashboard.json, spotify-playback.json and machine-resources.json in the same directory on the private wall server. Keep these feeds private. The signed-in /dashboard route uses the web snapshot instead.
+
+The compact layout uses these zones:
 
 | Zone | Contents |
 |---|---|
 | Hero left | date, oversized clock, seconds, seconds bar |
-| Hero center | `CURRENT FOCUS`: kicker (`NOW` / `DUE TONIGHT` / `OVERDUE` / etc.), one-line focus title, deadline/detail |
+| Hero center | `CURRENT FOCUS`: kicker (`NOW` / `DUE TONIGHT` / `OVERDUE` / etc.), two-line maximum focus title, deadline/detail |
 | Hero right | Fremont weather, current conditions, and the next three days |
 | Workspace left | `TODAY`/`NEXT UP` schedule (up to 3 dated events; no separate week list), `PROJECT PULSE`, private `ACTIVE MACHINE` |
 | Workspace center | Hermes particle weave with a single status readout |
@@ -130,4 +137,4 @@ After building, run `node dashboard/life/smoke.mjs` for offline browser checks w
 - Public: one project summary and one `SIGN IN` link visible; no event/task/school titles or calendar emails in the HTML or JSON.
 - Signed in / wall: titles visible, `THIS WEEK` grouped by day, no clipping; after the last event the left panel reads `NEXT UP` instead of `TODAY`.
 - Fri–Sun: school deadlines and their rows are omitted. Signed-in and wall views use the school slot for recent projects.
-- Footer pulse links to `/status` and reads `ALL CLEAR` / `N WARNINGS` / `N ISSUES`.
+- Footer pulse links to `/status` and shows the reported service count on large private displays when available.

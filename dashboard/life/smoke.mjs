@@ -16,13 +16,15 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   const errors = [];
+  page.setDefaultTimeout(4000);
   page.on("pageerror", error => errors.push(error.message));
   await page.clock.setFixedTime(now);
   let payload = snapshot;
   await page.route("**/*", route => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/dashboard") return route.fulfill({ body: html, contentType: "text/html" });
-    if (path === "/dashboard/data" && payload) return route.fulfill({ json: payload });
+    if (path === "/dashboard" || path === "/overview.html") return route.fulfill({ body: html, contentType: "text/html" });
+    if (path === "/machine-resources.json" && payload) return route.fulfill({ json: payload.machine_resources });
+    if (["/dashboard/data", "/dashboard.json"].includes(path) && payload) return route.fulfill({ json: payload });
     if (path === "/api/spotify") return route.fulfill({ json: {
       configured: true, state: "playing", title: "Track", artists: ["Artist"], isPlaying: true,
     } });
@@ -75,6 +77,39 @@ try {
   await load("Snapshot");
   assert.equal(await page.locator("#focus-track i").evaluate(el => el.style.width), "50%");
   assert(await page.locator("#signin").isHidden());
+  const full = structuredClone(payload);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  full.now.services_up = 11;
+  full.now.services_total = 12;
+  full.tasks.items[0].due = "2026-12-10T13:15:00-08:00";
+  full.hermes.active_runs = 2;
+  payload = full;
+  await page.goto("https://example.test/overview.html");
+  await page.locator('canvas[data-state="working"]').waitFor();
+  assert.equal(await page.locator("#source").textContent(), "Live");
+  assert.equal(await page.locator("#brief-time").textContent(), "In 1h 30m");
+  assert.equal(await page.locator("#urgency").textContent(), "Due in 45m");
+  assert.equal(await page.locator("#service-count").getAttribute("data-tone"), "warn");
+  const y = id => page.locator("#" + id).evaluate(el => el.getBoundingClientRect().top);
+  assert.equal(await y("spotify"), await y("machine-panel"));
+  assert.equal(await y("spotify"), await y("project-pulse"));
+  assert(await y("spotify") > await y("school-panel"));
+  assert(await page.evaluate(() => document.documentElement.scrollHeight === innerHeight));
+  async function refresh(next, state) {
+    payload = next;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.locator('canvas[data-state="' + state + '"]').waitFor({ timeout: 3000 });
+  }
+  await refresh(null, "stale");
+  assert.equal(await page.locator("#brief-time").textContent(), "Delayed");
+  await refresh({ ...full, hermes: { active_runs: 0, cron_failing_count: 1 } }, "attention");
+  await refresh({ ...full, hermes: { active_runs: 0, cron_failing_count: 0 },
+    calendar: { events: [], week: [{ sort: "2026-12-11", time: "9:00 AM", summary: "Review" }] },
+  }, "idle");
+  assert.equal(await page.locator("#brief-time").textContent(), "Tomorrow 9:00 AM");
+  await refresh({ ...snapshot, hermes: { active_runs: 1 } }, "working");
+  assert.equal(await page.locator("#brief-title").textContent(), "");
+  assert(await page.locator("#urgency").isHidden());
   payload = { ...snapshot, generated_at: "2026-12-09T00:00:00Z" };
   await load("Stale");
   payload = null;

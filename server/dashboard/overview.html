@@ -780,6 +780,123 @@ main {
   body[data-view="public"] .actions .section-head b { font-size: 5vh; }
 }
 
+/* The wall uses the same DOM and feeds as the compact views. */
+.brief, #urgency, #service-count { display: none; }
+@media (min-width: 1500px) and (min-height: 950px) {
+  .life { --gutter: 2.5vw; grid-template-rows: 6vh minmax(0, 1fr) 6.7vh; }
+  .brand { font-size: 20px; }
+  .masthead { gap: 2vw; }
+  .source, nav, #updated { font-size: 16px; }
+  .brief { display: flex; min-width: 0; gap: 16px; align-items: center; border-left: 1px solid var(--line); padding-left: 2vw; }
+  #brief-time, #urgency, #service-count { font: 600 17px var(--mono); white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; }
+  #brief-time { color: var(--cyan); }
+  #brief-title { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #urgency, #service-count { display: block; color: var(--tone); }
+  #urgency { margin-left: auto; }
+  .masthead nav { flex: none; }
+  [data-wall="true"] .masthead nav { display: none; }
+  .hero { grid-template-columns: minmax(0, 29fr) minmax(0, 46fr) minmax(0, 25fr); padding-block: 2vh; }
+  #clock { font-size: min(8.45vw, 15vh); }
+  .dayline { color: var(--text); font-size: 20px; }
+  .label { font-size: 18px; }
+  #focusdetail { font-size: clamp(18px, 1.25vw, 26px); margin-top: 10px; }
+  #focus-track { margin-top: 12px; height: 3px; }
+  #focustitle { font-size: min(3vw, 5.35vh); }
+  .focus-kicker { top: 0; font-size: 18px; }
+  .focus { align-content: center; }
+  .focus-body { margin-top: 9px; }
+  .conditions { margin-block: 9px; }
+  #wtemp { font-size: 62px; }
+  .forecast, #wrange { font-size: 17px; }
+  .forecast-heading .weather-icon { width: 26px; }
+  body[data-view="full"] .workspace {
+    grid-template-areas: "today flow tasks" "today flow school" "project music machine";
+    grid-template-columns: minmax(0, 31fr) minmax(0, 38fr) minmax(0, 31fr);
+    grid-template-rows: minmax(0, 1.22fr) minmax(0, 1fr) 17.6vh;
+    gap: 1.6vh 1.6vw;
+    padding-block: 1.8vh;
+  }
+  body[data-view="full"] :is(.schedule, .actions) { display: contents; }
+  body[data-view="full"] .workspace section { min-width: 0; }
+  body[data-view="full"] #today { grid-area: today; }
+  body[data-view="full"] #task-panel { grid-area: tasks; }
+  body[data-view="full"] #school-panel { grid-area: school; }
+  body[data-view="full"] #project-pulse { grid-area: project; }
+  body[data-view="full"] #spotify { grid-area: music; }
+  body[data-view="full"] #machine-panel { grid-area: machine; }
+  body[data-view="full"] .workspace:has(#machine-panel[hidden]) #spotify { grid-column: 2 / -1; }
+  body[data-view="full"] .section-head { padding: 5px 0 9px; }
+  body[data-view="full"] .section-head .meta { font-size: 16px; }
+  body[data-view="full"] .rail-row { padding-block: 1.05vh; gap: 14px; }
+  body[data-view="full"] .row-text { font-size: min(1.28vw, 2.3vh); }
+  body[data-view="full"] .row-time { font-size: min(1vw, 1.8vh); }
+  body[data-view="full"] #today .rail-row { padding-block: 1.45vh; min-height: 8vh; }
+  #events .rail-row:first-child:not([data-past="true"]) .row-text { font-size: min(1.58vw, 2.7vh); }
+  body[data-view="full"] #events .row-text {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+    overflow-wrap: anywhere; line-height: 1.18;
+  }
+  #events .rail-row:first-child:not([data-past="true"]) .leading { color: var(--cyan); }
+  #today .daytrack { margin-top: 2.3vh; }
+  #today .dayhours { margin-top: 12px; font-size: 15px; }
+  .row-more, .placeholder { font-size: 17px; }
+  .hermes-context { padding: 11px 18px; }
+  .hermes-signal { display: flex; gap: 18px; align-items: center; }
+  #hermes-label { font-size: 16px; margin: 0; }
+  .hermes-summary { flex: 1; }
+  #hermes-status { font-size: min(1.6vw, 3vh); }
+  .hermes-sample, .hermes-note { font-size: 16px; }
+  .hermes-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+  .hermes-receipt > * { margin-right: 6px; }
+  .project-card { padding-top: 8px; }
+  .project-name { margin-top: 5px; }
+  .project-foot { margin-top: 6px; }
+  .project-card .meta { font-size: 15px; }
+  body[data-view="full"] .spotify-card { grid-template-columns: 9vh minmax(0,1fr) 28px; gap: 18px; margin-top: 6px; padding-block: 6px; }
+  body[data-view="full"] .spotify-art { width: 9vh; height: 9vh; }
+  body[data-view="full"] .spotify-copy b { font-size: 26px; }
+  body[data-view="full"] #spotifyartist { font-size: 20px; }
+  .spotify-state { font-size: 14px; }
+  .eq { height: 32px; }
+  .eq i { width: 3px; }
+  .machine-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+  .machine-metric { display: block; }
+  .machine-metric > div { display: flex; gap: 10px; align-items: baseline; }
+  .machine-metric svg { height: 4.8vh; margin-top: 4px; }
+  .machine-metric .meta, #machine-status { font-size: 15px; }
+  .machine-axis { display: none; }
+  .pulse { gap: 1.5vw; }
+  .health { gap: 1.4vw; }
+  .health .meta { font-size: 15px; }
+  .memory { width: 3.5vw; }
+  body[data-light="night"] .life { opacity: .81; }
+  @media (prefers-reduced-motion: no-preference) {
+    .life { transition: opacity 3s; }
+    .source[data-tone="cyan"]::before { animation: beacon 3s ease-in-out infinite; }
+  }
+}
+@keyframes beacon { 50% { opacity: .4; } }
+@media (min-width: 1500px) and (min-height: 950px) {
+  .clockface { margin-bottom: 12px; }
+  .time { padding-bottom: 7px; }
+
+  body[data-view="full"] #tasks .rail-row { padding-block: .43vh; min-height: 5.2vh; }
+  body[data-view="full"] #tasks .row-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: min(1.16vw, 2vh);
+    line-height: 1.13;
+  }
+  #task-panel .row-more { padding-top: 4px; }
+  .project-next { line-height: 1.2; }
+  #events .rail-row:first-child:not([data-past="true"]) .row-text { font-weight: 600; }
+  #events .rail-row[data-past="true"] .row-time { text-decoration: line-through; }
+  #service-count[data-tone="warn"]::before { content: "! "; }
+}
+
     </style>
   </head>
   <body>
@@ -787,6 +904,8 @@ main {
       <header class="masthead">
         <a class="brand" href="/"><svg class="mark" viewBox="0 0 32 24" aria-hidden="true"><path fill="currentColor" d="M0 23 13 1h6L6 23Zm10 0L21 5l11 18h-7l-4-7-4 7Z"/></svg>AYUMAD<span>/</span>LIFE</a>
         <span id="source" class="source" data-tone="soft">—</span>
+        <div class="brief" hidden><strong id="brief-time"></strong><span id="brief-title"></span></div>
+        <span id="urgency" hidden></span>
         <nav aria-label="Dashboard links">
           <a href="/vault">Vault</a>
           <a href="/status">Status</a>
@@ -948,6 +1067,7 @@ main {
 
       <footer id="health" class="health">
         <a class="pulse" href="/status">
+          <span id="service-count" hidden></span>
           <span class="hoststat"><small>Mac mini</small><b id="mac-cpu">—</b><span>CPU</span><b id="mac-mem">—</b><span>MEM</span><i class="memory" hidden aria-hidden="true"></i></span>
           <span class="hoststat"><small>P520</small><b id="p520-load">—</b><span>LOAD</span><b id="p520-mem">—</b><span>MEM</span><i class="memory" hidden aria-hidden="true"></i><b id="p520-gpu">—</b><span>GPU</span></span>
         </a>
@@ -1124,7 +1244,7 @@ function createHermesFlow(canvas) {
   function drawDial(cx, cy, radius, strength) {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.strokeStyle = mint;
+    ctx.strokeStyle = reading.failing && !faded ? amber : mint;
     ctx.lineWidth = 1;
     ctx.globalAlpha = .16 * strength;
     ctx.beginPath();
@@ -1175,7 +1295,7 @@ function createHermesFlow(canvas) {
       const age = clock - release.born;
       const fade = (1 - age / 2.65) * strength;
       const x = release.origin.x * width;
-      const y = release.origin.y * height;
+      const y = release.origin.y * fieldHeight;
       const distance = 4 + age * size * .24;
       ctx.strokeStyle = release.origin.color;
       ctx.globalAlpha = fade * fade * .53;
@@ -1201,7 +1321,7 @@ function createHermesFlow(canvas) {
     if (!ctx || !width || !height || document.hidden) return;
     const traced = renderer !== "dither" && renderer !== "ascii";
     const strength = faded ? .48 : 1;
-    const size = Math.min(width, height * 1.7);
+    const size = Math.min(width, fieldHeight * 1.7);
     ctx.clearRect(0, 0, width, height);
     ctx.font = (width < 470 ? "6px " : "8px ") + mono;
     if (trail) {
@@ -1221,7 +1341,8 @@ function createHermesFlow(canvas) {
       const dot = point.bright > .97 ? 1.5 : .8;
       ctx.fillRect(point.x * width, point.y * height, dot, dot);
     }
-    const radius = Math.min(width * .345, fieldHeight * .43);
+    const breath = motion.matches || faded ? 1 : 1 + .04 * Math.sin(clock * .95);
+    const radius = Math.min(width * .345, fieldHeight * .43) * breath;
     const cx = width / 2;
     const cy = fieldHeight / 2;
     drawDial(cx, cy, radius, strength);
@@ -1248,7 +1369,7 @@ function createHermesFlow(canvas) {
         const phase = p.angle + clock * (failed ? .44 : 1.19) + p.u * 3.9;
         const radius = size * (failed ? .117 : .205);
         const x = current.x * width + Math.cos(phase) * radius * orbit * 1.3 + p.u * radius * .46;
-        const y = current.y * height + Math.sin(phase) * radius * orbit * .64 - p.u * radius * .28;
+        const y = current.y * fieldHeight + Math.sin(phase) * radius * orbit * .64 - p.u * radius * .28;
         const pull = failed ? .89 : .71 + p.spread * .20;
         tx += (x - tx) * pull;
         ty += (y - ty) * pull;
@@ -1307,8 +1428,9 @@ function createHermesFlow(canvas) {
   function step(now) {
     frame = 0;
     if (motion.matches || document.hidden) return;
-    if (!previousFrame || now - previousFrame >= (stale ? 110 : 46)) {
-      if (previousFrame) clock += Math.min(.14, (now - previousFrame) / 1000) * (stale ? .24 : 1);
+    const night = document.body.dataset.light === "night";
+    if (!previousFrame || now - previousFrame >= (faded ? 120 : night ? 85 : 46)) {
+      if (previousFrame) clock += Math.min(.14, (now - previousFrame) / 1000) * (faded ? .16 : night ? .5 : 1);
       previousFrame = now;
       paint(false);
     }
@@ -1663,6 +1785,53 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     return title ? [item.course, title].filter(Boolean).join(" · ") : DASH;
   }
 
+  function duration(minutes) {
+    const hours = Math.floor(minutes / 60);
+    return hours ? [hours + "h", minutes % 60 ? minutes % 60 + "m" : ""].filter(Boolean).join(" ") : minutes + "m";
+  }
+
+  // Only use dated entries when looking ahead. Calendar times are Pacific.
+  function renderBrief(data, agenda, tasks, today, minute) {
+    const brief = $("brief-time").parentElement;
+    const alert = $("urgency");
+    brief.hidden = alert.hidden = true;
+    setText($("brief-time"), "");
+    setText($("brief-title"), "");
+    setText(alert, "");
+    if (!state.data || data.public) return;
+    if (state.stale) {
+      brief.hidden = false;
+      setText($("brief-time"), "Delayed");
+      setText($("brief-title"), "Showing last known readings");
+      return;
+    }
+    const urgent = tasks.tasks.filter(task => task.imminent && task.time !== null)
+      .sort((a, b) => a.time - b.time)[0];
+    const overdue = isWeekend(today)
+      ? tasks.tasks.filter(task => task.overdue).length
+      : tasks.overdue;
+    if (!data.errors?.tasks && (overdue || urgent)) {
+      alert.hidden = false;
+      alert.dataset.tone = overdue ? "bad" : "warn";
+      setText(alert, overdue ? overdue + " overdue" : "Due in " + duration(urgent.time - minute));
+    }
+    if (data.errors?.calendar) return;
+    const next = agenda.find(({ start }) => start !== null && start > minute);
+    if (next) {
+      setText($("brief-time"), "In " + duration(next.start - minute));
+      setText($("brief-title"), clean(next.item.summary) || formatTime(next.start));
+    } else {
+      const tomorrow = list(data.calendar?.week)
+        .filter(item => relativeDays(item.sort, today) === 1 && (!isWeekend(dateKey(item.sort)) || !isSchoolEvent(item)))
+        .sort((a, b) => (parseTime(a.time) ?? 1440) - (parseTime(b.time) ?? 1440))[0];
+      if (!tomorrow) return;
+      const start = parseTime(tomorrow.time);
+      setText($("brief-time"), start === null ? "Tomorrow" : "Tomorrow " + formatTime(start));
+      setText($("brief-title"), clean(tomorrow.summary) || DASH);
+    }
+    brief.hidden = false;
+  }
+
   function focusFor(data, today, minute, tasks) {
     const phase = minute < 300 ? "Wind down" : minute < 540 ? "Morning setup" : minute < 720 ? "Class block"
       : minute < 1020 ? "Deep work" : minute < 1260 ? "Evening sprint" : "Wrap up";
@@ -1675,7 +1844,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     if (publicView) return candidates[0];
     const { errors } = data;
     for (const item of list(errors?.calendar ? null : data.calendar?.events)) {
-      if (dateKey(item.sort) !== today) continue;
+      if (dateKey(item.sort) !== today || (weekend && isSchoolEvent(item))) continue;
       const start = parseTime(item.time);
       if (start === null) continue;
       const reportedEnd = parseTime(item.end_time);
@@ -1705,7 +1874,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
         detail: [due && `Due ${due}`, item.list || "Task"].filter(Boolean).join(" · "),
         tone: overdue ? "bad" : "warn",
         window: day === today && time > 0 ? [0, time] : null,
-        score: overdue ? 95 : tonight ? 94 : 85,
+        score: !overdue && time !== null && time - minute <= 60 ? 114 - (time - minute) / 60 : overdue ? 112 : tonight ? 94 : 85,
       });
     }
 
@@ -2307,7 +2476,10 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const today = clockDate();
     const values = model(data);
     const taskState = taskSchedule(data, today, time.minute);
-    const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute);
+    if (isWeekend(today)) taskState.tasks = taskState.tasks.filter(task => task.item.list !== "School");
+    const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute)
+      .filter(({ item }) => !isWeekend(today) || !isSchoolEvent(item));
+    renderBrief(data, agenda, taskState, today, time.minute);
     const hasFocusData = !!(data.public || data.calendar || data.tasks || data.school || data.recent || data.codex);
     const focus = hasFocusData ? focusFor(data, today, time.minute, taskState.tasks) : {
       title: DASH, kicker: state.failed ? "Unavailable" : DASH, tone: state.failed ? "bad" : "soft",
@@ -2319,9 +2491,13 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     setText($("focustitle"), focus.title);
     setText($("focusdetail"), focus.detail);
     $("focusdetail").hidden = Boolean(data.public);
+    if (state.stale) {
+      setText($("focuskicker"), "Last known");
+      $("focus").dataset.tone = "warn";
+    }
     const track = $("focus-track");
     const [start, end] = focus.window ?? [];
-    track.hidden = !(end > start && time.minute >= start && time.minute < end);
+    track.hidden = state.stale || !(end > start && time.minute >= start && time.minute < end);
     if (!track.hidden) track.firstElementChild.style.width = `${100 * (time.minute - start) / (end - start)}%`;
     $("signin").hidden = !data.public;
     document.body.dataset.view = data.public ? "public" : "full";
@@ -2348,6 +2524,10 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       bar.hidden = !Number.isFinite(value);
       if (!bar.hidden) bar.style.setProperty("--used", `${clamp(value / 100) * 100}%`);
     }
+    const services = $("service-count");
+    services.hidden = !!data.public || !!data.errors?.homelab || !(values.total > 0 && values.up >= 0 && values.up <= values.total);
+    services.dataset.tone = state.stale ? "soft" : values.up === values.total ? "cyan" : "warn";
+    setText(services, services.hidden ? "" : values.up + "/" + values.total + " services up");
     renderVmActivity(data);
     renderHermes(data, values);
   }
@@ -2384,9 +2564,16 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     setText($("updated"), seconds === null ? DASH : `Updated ${ageText(seconds)}`);
   }
 
+  let lastMinute = null;
   function clock() {
     const now = new Date();
     const time = timeInfo(now);
+    if (lastMinute !== time.minute) {
+      if (lastMinute !== null) render();
+      lastMinute = time.minute;
+    }
+    const lighting = time.minute < 360 || time.minute >= 1320 ? "night" : "day";
+    if (document.body.dataset.light !== lighting) document.body.dataset.light = lighting;
     setText($("clock"), time.face);
     setText($("secs"), `:${String(time.second).padStart(2, "0")}`);
     setText($("ampm"), time.period);
@@ -2585,6 +2772,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     reloadAt();
   }
 
+  document.body.dataset.wall = String(IS_WALL);
   clock();
   render();
   load();
@@ -2596,6 +2784,13 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   setInterval(render, 15000);
   setInterval(load, DATA_POLL_MS);
   document.addEventListener("visibilitychange", load);
+  window.addEventListener("online", () => {
+    listening.nextPollAt = 0;
+    load();
+    loadSpotify();
+    machines.poll();
+    weather();
+  });
   setInterval(loadSpotify, SPOTIFY_POLL_MS);
   document.addEventListener("visibilitychange", loadSpotify);
   setInterval(machines.poll, 10000);

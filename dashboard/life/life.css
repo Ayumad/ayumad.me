@@ -722,3 +722,120 @@ main {
   body[data-view="public"] .actions .section-head { padding-block: 2px 4px; }
   body[data-view="public"] .actions .section-head b { font-size: 5vh; }
 }
+
+/* The wall uses the same DOM and feeds as the compact views. */
+.brief, #urgency, #service-count { display: none; }
+@media (min-width: 1500px) and (min-height: 950px) {
+  .life { --gutter: 2.5vw; grid-template-rows: 6vh minmax(0, 1fr) 6.7vh; }
+  .brand { font-size: 20px; }
+  .masthead { gap: 2vw; }
+  .source, nav, #updated { font-size: 16px; }
+  .brief { display: flex; min-width: 0; gap: 16px; align-items: center; border-left: 1px solid var(--line); padding-left: 2vw; }
+  #brief-time, #urgency, #service-count { font: 600 17px var(--mono); white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; }
+  #brief-time { color: var(--cyan); }
+  #brief-title { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #urgency, #service-count { display: block; color: var(--tone); }
+  #urgency { margin-left: auto; }
+  .masthead nav { flex: none; }
+  [data-wall="true"] .masthead nav { display: none; }
+  .hero { grid-template-columns: minmax(0, 29fr) minmax(0, 46fr) minmax(0, 25fr); padding-block: 2vh; }
+  #clock { font-size: min(8.45vw, 15vh); }
+  .dayline { color: var(--text); font-size: 20px; }
+  .label { font-size: 18px; }
+  #focusdetail { font-size: clamp(18px, 1.25vw, 26px); margin-top: 10px; }
+  #focus-track { margin-top: 12px; height: 3px; }
+  #focustitle { font-size: min(3vw, 5.35vh); }
+  .focus-kicker { top: 0; font-size: 18px; }
+  .focus { align-content: center; }
+  .focus-body { margin-top: 9px; }
+  .conditions { margin-block: 9px; }
+  #wtemp { font-size: 62px; }
+  .forecast, #wrange { font-size: 17px; }
+  .forecast-heading .weather-icon { width: 26px; }
+  body[data-view="full"] .workspace {
+    grid-template-areas: "today flow tasks" "today flow school" "project music machine";
+    grid-template-columns: minmax(0, 31fr) minmax(0, 38fr) minmax(0, 31fr);
+    grid-template-rows: minmax(0, 1.22fr) minmax(0, 1fr) 17.6vh;
+    gap: 1.6vh 1.6vw;
+    padding-block: 1.8vh;
+  }
+  body[data-view="full"] :is(.schedule, .actions) { display: contents; }
+  body[data-view="full"] .workspace section { min-width: 0; }
+  body[data-view="full"] #today { grid-area: today; }
+  body[data-view="full"] #task-panel { grid-area: tasks; }
+  body[data-view="full"] #school-panel { grid-area: school; }
+  body[data-view="full"] #project-pulse { grid-area: project; }
+  body[data-view="full"] #spotify { grid-area: music; }
+  body[data-view="full"] #machine-panel { grid-area: machine; }
+  body[data-view="full"] .workspace:has(#machine-panel[hidden]) #spotify { grid-column: 2 / -1; }
+  body[data-view="full"] .section-head { padding: 5px 0 9px; }
+  body[data-view="full"] .section-head .meta { font-size: 16px; }
+  body[data-view="full"] .rail-row { padding-block: 1.05vh; gap: 14px; }
+  body[data-view="full"] .row-text { font-size: min(1.28vw, 2.3vh); }
+  body[data-view="full"] .row-time { font-size: min(1vw, 1.8vh); }
+  body[data-view="full"] #today .rail-row { padding-block: 1.45vh; min-height: 8vh; }
+  #events .rail-row:first-child:not([data-past="true"]) .row-text { font-size: min(1.58vw, 2.7vh); }
+  body[data-view="full"] #events .row-text {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+    overflow-wrap: anywhere; line-height: 1.18;
+  }
+  #events .rail-row:first-child:not([data-past="true"]) .leading { color: var(--cyan); }
+  #today .daytrack { margin-top: 2.3vh; }
+  #today .dayhours { margin-top: 12px; font-size: 15px; }
+  .row-more, .placeholder { font-size: 17px; }
+  .hermes-context { padding: 11px 18px; }
+  .hermes-signal { display: flex; gap: 18px; align-items: center; }
+  #hermes-label { font-size: 16px; margin: 0; }
+  .hermes-summary { flex: 1; }
+  #hermes-status { font-size: min(1.6vw, 3vh); }
+  .hermes-sample, .hermes-note { font-size: 16px; }
+  .hermes-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+  .hermes-receipt > * { margin-right: 6px; }
+  .project-card { padding-top: 8px; }
+  .project-name { margin-top: 5px; }
+  .project-foot { margin-top: 6px; }
+  .project-card .meta { font-size: 15px; }
+  body[data-view="full"] .spotify-card { grid-template-columns: 9vh minmax(0,1fr) 28px; gap: 18px; margin-top: 6px; padding-block: 6px; }
+  body[data-view="full"] .spotify-art { width: 9vh; height: 9vh; }
+  body[data-view="full"] .spotify-copy b { font-size: 26px; }
+  body[data-view="full"] #spotifyartist { font-size: 20px; }
+  .spotify-state { font-size: 14px; }
+  .eq { height: 32px; }
+  .eq i { width: 3px; }
+  .machine-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+  .machine-metric { display: block; }
+  .machine-metric > div { display: flex; gap: 10px; align-items: baseline; }
+  .machine-metric svg { height: 4.8vh; margin-top: 4px; }
+  .machine-metric .meta, #machine-status { font-size: 15px; }
+  .machine-axis { display: none; }
+  .pulse { gap: 1.5vw; }
+  .health { gap: 1.4vw; }
+  .health .meta { font-size: 15px; }
+  .memory { width: 3.5vw; }
+  body[data-light="night"] .life { opacity: .81; }
+  @media (prefers-reduced-motion: no-preference) {
+    .life { transition: opacity 3s; }
+    .source[data-tone="cyan"]::before { animation: beacon 3s ease-in-out infinite; }
+  }
+}
+@keyframes beacon { 50% { opacity: .4; } }
+@media (min-width: 1500px) and (min-height: 950px) {
+  .clockface { margin-bottom: 12px; }
+  .time { padding-bottom: 7px; }
+
+  body[data-view="full"] #tasks .rail-row { padding-block: .43vh; min-height: 5.2vh; }
+  body[data-view="full"] #tasks .row-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: min(1.16vw, 2vh);
+    line-height: 1.13;
+  }
+  #task-panel .row-more { padding-top: 4px; }
+  .project-next { line-height: 1.2; }
+  #events .rail-row:first-child:not([data-past="true"]) .row-text { font-weight: 600; }
+  #events .rail-row[data-past="true"] .row-time { text-decoration: line-through; }
+  #service-count[data-tone="warn"]::before { content: "! "; }
+}

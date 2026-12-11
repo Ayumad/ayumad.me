@@ -162,7 +162,7 @@ function createHermesFlow(canvas) {
   function drawDial(cx, cy, radius, strength) {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.strokeStyle = mint;
+    ctx.strokeStyle = reading.failing && !faded ? amber : mint;
     ctx.lineWidth = 1;
     ctx.globalAlpha = .16 * strength;
     ctx.beginPath();
@@ -213,7 +213,7 @@ function createHermesFlow(canvas) {
       const age = clock - release.born;
       const fade = (1 - age / 2.65) * strength;
       const x = release.origin.x * width;
-      const y = release.origin.y * height;
+      const y = release.origin.y * fieldHeight;
       const distance = 4 + age * size * .24;
       ctx.strokeStyle = release.origin.color;
       ctx.globalAlpha = fade * fade * .53;
@@ -239,7 +239,7 @@ function createHermesFlow(canvas) {
     if (!ctx || !width || !height || document.hidden) return;
     const traced = renderer !== "dither" && renderer !== "ascii";
     const strength = faded ? .48 : 1;
-    const size = Math.min(width, height * 1.7);
+    const size = Math.min(width, fieldHeight * 1.7);
     ctx.clearRect(0, 0, width, height);
     ctx.font = (width < 470 ? "6px " : "8px ") + mono;
     if (trail) {
@@ -259,7 +259,8 @@ function createHermesFlow(canvas) {
       const dot = point.bright > .97 ? 1.5 : .8;
       ctx.fillRect(point.x * width, point.y * height, dot, dot);
     }
-    const radius = Math.min(width * .345, fieldHeight * .43);
+    const breath = motion.matches || faded ? 1 : 1 + .04 * Math.sin(clock * .95);
+    const radius = Math.min(width * .345, fieldHeight * .43) * breath;
     const cx = width / 2;
     const cy = fieldHeight / 2;
     drawDial(cx, cy, radius, strength);
@@ -286,7 +287,7 @@ function createHermesFlow(canvas) {
         const phase = p.angle + clock * (failed ? .44 : 1.19) + p.u * 3.9;
         const radius = size * (failed ? .117 : .205);
         const x = current.x * width + Math.cos(phase) * radius * orbit * 1.3 + p.u * radius * .46;
-        const y = current.y * height + Math.sin(phase) * radius * orbit * .64 - p.u * radius * .28;
+        const y = current.y * fieldHeight + Math.sin(phase) * radius * orbit * .64 - p.u * radius * .28;
         const pull = failed ? .89 : .71 + p.spread * .20;
         tx += (x - tx) * pull;
         ty += (y - ty) * pull;
@@ -345,8 +346,9 @@ function createHermesFlow(canvas) {
   function step(now) {
     frame = 0;
     if (motion.matches || document.hidden) return;
-    if (!previousFrame || now - previousFrame >= (stale ? 110 : 46)) {
-      if (previousFrame) clock += Math.min(.14, (now - previousFrame) / 1000) * (stale ? .24 : 1);
+    const night = document.body.dataset.light === "night";
+    if (!previousFrame || now - previousFrame >= (faded ? 120 : night ? 85 : 46)) {
+      if (previousFrame) clock += Math.min(.14, (now - previousFrame) / 1000) * (faded ? .16 : night ? .5 : 1);
       previousFrame = now;
       paint(false);
     }
