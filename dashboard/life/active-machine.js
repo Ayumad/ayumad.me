@@ -21,6 +21,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   let enabled = wall;
   let pending = false;
   let failed = false;
+  let activity = null;
   let selected = null;
   let handoff = null;
 
@@ -71,6 +72,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   }
 
   function render() {
+    activity = null;
     panel.hidden = !enabled;
     if (!enabled) {
       setText(name, "");
@@ -96,6 +98,10 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const stale = age > FRESH_MS;
     const inUse = latest.unlocked === true && Number.isFinite(latest.last_input_at)
       && now - latest.last_input_at <= RECENT_INPUT_MS;
+    if (!stale) {
+      const loads = [latest.cpu_pct, latest.gpu_pct].filter(Number.isFinite);
+      if (loads.length || inUse) activity = Math.max(inUse ? .25 : 0, ...loads.map(value => value / 100));
+    }
     panel.dataset.state = stale ? "stale" : "ready";
     setText(name, machine.name);
     setText(status, stale ? `Sampled ${ageText(Math.floor(age / 1000))}`
@@ -126,6 +132,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
 
   return {
     poll,
+    activity: () => activity,
     desktopSpotify() {
       return enabled ? (feed ?? snapshot)?.desktop_spotify : null;
     },

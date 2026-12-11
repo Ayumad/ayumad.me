@@ -100,6 +100,15 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await page.locator('canvas[data-state="' + state + '"]').waitFor({ timeout: 3000 });
   }
+  assert.equal(await page.locator(".hermes-context").evaluate(el => el.offsetWidth), 1);
+  assert.equal(await page.locator(".orbit-key").count(), 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const degraded = await frame();
+  payload = { ...full, now: { ...full.now, services_up: 12 } };
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.locator('#service-count[data-tone="cyan"]').waitFor();
+  assert(degraded !== await frame(), "service recovery should change the field without a Hermes change");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const workingFrame = await frame();
   await refresh(null, "stale");
   const staleFrame = await frame();

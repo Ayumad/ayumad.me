@@ -52,8 +52,7 @@ function createHermesFlow(canvas) {
       weight: 1 - t * .45, speed: .74 / (r ** 1.5) };
   });
   const dust = Array.from({ length: 390 }, () => ({ x: random(), y: random(), bright: random() }));
-  const readout = canvas.parentElement.querySelector(".hermes-context");
-  let fieldHeight = 0;
+  const soft = styles.getPropertyValue("--soft").trim();
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -243,28 +242,105 @@ function createHermesFlow(canvas) {
       ctx.rotate(turn / 180);
     }
     ctx.globalAlpha = 1;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    if (warning || working) {
-      const value = warning ? "!" : String(reading.active);
-      ctx.font = "600 " + Math.floor(radius * (value.length > 2 ? .58 : .87)) + "px " + mono;
-      ctx.fillStyle = warning ? amber : light;
-      ctx.fillText(value, 0, radius > 45 ? -radius * .09 : 0, radius * 1.6);
-      if (radius > 45) {
-        ctx.font = "600 " + Math.max(10, Math.round(radius * .16)) + "px " + mono;
-        ctx.fillStyle = color;
-        ctx.fillText(warning ? "FLAGGED" : "ACTIVE", 0, radius * .45, radius * 1.5);
-      }
+    // A quiet four-point star opens into a spinning eight-point burst.
+    // Flagged jobs replace it with a hollow warning triangle.
+    ctx.beginPath();
+    if (warning) {
+      ctx.moveTo(0, -radius * .67);
+      ctx.lineTo(radius * .61, radius * .44);
+      ctx.lineTo(-radius * .61, radius * .44);
+      ctx.closePath();
+      ctx.lineWidth = radius * .12;
+      ctx.stroke();
     } else {
-      const span = radius * (.28 + .045 * Math.sin(clock * 1.1));
-      ctx.beginPath();
-      ctx.moveTo(0, -span);
-      for (let i = 0; i < 4; i++) {
-        ctx.quadraticCurveTo(span * .08, -span * .08, span, 0);
-        ctx.rotate(turn / 4);
+      const rays = working ? 8 : 4;
+      const span = radius * (working ? .72 : .49) * (1 + .11 * Math.sin(clock * (working ? 2.4 : 1)));
+      ctx.save();
+      if (working) ctx.rotate(clock * .38);
+      for (let i = 0; i < rays; i++) {
+        ctx.lineTo(0, -span * (working && i % 2 ? .72 : 1));
+        ctx.rotate(turn / (2 * rays));
+        ctx.lineTo(0, -span * .32);
+        ctx.rotate(turn / (2 * rays));
       }
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
     }
+  }
+
+  // Bit masks for the mini, server, workstation and player, in column order.
+  const icons = [
+    [0, 0, 0x1fc, 0x3fe, 0x7ff, 0x7ff, 0x401, 0x405, 0x7ff, 0, 0],
+    [0x7ff, 0x401, 0x575, 0x401, 0x7ff, 0, 0x7ff, 0x401, 0x575, 0x401, 0x7ff],
+    [0x7ff, 0x401, 0x401, 0x401, 0x401, 0x401, 0x401, 0x7ff, 0x70, 0x70, 0x1fc],
+    [0x030, 0x038, 0x03c, 0x036, 0x032, 0x030, 0x030, 0x0f0, 0x1f0, 0x1f0, 0x0e0],
+  ];
+  let nodes = [];
+  function setNodes(next) {
+    nodes = next;
+    if (faded || motion.matches) syncMotion();
+  }
+
+  function drawNode(node, index, radius) {
+    const side = index < 2 ? -1 : 1;
+    const row = index % 2 ? 1 : -1;
+    const x = side * width * .38;
+    const y = row * height * .345;
+    const size = Math.min(width * .071, height * .115);
+    const level = Math.min(1, Math.max(0, node.level ?? 0));
+    const warning = !stale && node.warning;
+    const missing = stale || (node.level == null && !warning);
+    const color = warning ? amber : index === 3 ? accent : mint;
+    ctx.save();
+    if (!missing) {
+      // A fixed path anchors each device. Brighter, denser packets indicate
+      // higher load; the player only sends packets during actual playback.
+      const packets = level > 0 ? 1 + Math.floor(level * 4) : 0;
+      const speed = .25 + level * .5;
+      ctx.fillStyle = color;
+      for (let i = 0; i < 90; i++) {
+        const t = i / 90;
+        const packet = (t * packets + clock * speed * packets) % 1;
+        const intensity = packets ? Math.max(0, 1 - packet * 5) : 0;
+        const px = side * radius + (x - side * radius) * t;
+        const py = y * (1 - (1 - t) ** 3);
+        ctx.globalAlpha = .44 + intensity * .56;
+        const dot = Math.min(2.2, size * .11) + intensity * 4;
+        ctx.fillRect(px, py, dot, dot);
+      }
+    }
+    ctx.translate(x, y);
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, size, 0, turn);
+    ctx.fill();
+    ctx.strokeStyle = missing ? soft : color;
+    ctx.globalAlpha = missing ? .55 : .35;
+    ctx.lineWidth = 1.5;
+    if (missing) ctx.setLineDash([3, 6]);
+    ctx.stroke();
+    ctx.fillStyle = missing ? soft : index === 3 && level ? light : color;
+    ctx.globalAlpha = missing ? .44 : level || warning ? 1 : .7;
+    const pixel = size / 8.5;
+    icons[index].forEach((bits, j) => {
+      for (let i = 0; i < 11; i++) {
+        if (bits & (1 << (10 - i))) ctx.fillRect((i - 5.5) * pixel, (j - 5.5) * pixel, pixel + .2, pixel + .2);
+      }
+    });
+    if (!missing && (level || warning)) {
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = Math.max(2, size * .09);
+      ctx.beginPath();
+      ctx.arc(0, 0, size, -turn / 4, turn * ((warning ? 1 : level) - .25));
+      ctx.stroke();
+      if (warning) {
+        ctx.rotate(Math.PI / 4);
+        ctx.strokeRect(-size * .85, -size * .85, size * 1.7, size * 1.7);
+      }
+    }
+    ctx.restore();
   }
 
   function drawRuns(radius) {
@@ -285,7 +361,7 @@ function createHermesFlow(canvas) {
           ctx.globalAlpha = 1;
           ctx.translate(x, y);
           ctx.rotate(Math.PI / 4);
-          const size = Math.min(5, radius * .095);
+          const size = Math.min(8, radius * .11);
           ctx.fillRect(-size, -size, size * 2, size * 2);
           ctx.strokeStyle = ink;
           ctx.lineWidth = 1;
@@ -297,22 +373,22 @@ function createHermesFlow(canvas) {
   }
 
   function paint() {
-    if (!ctx || !width || !fieldHeight || document.hidden) return;
+    if (!ctx || !width || !height || document.hidden) return;
     const working = reading.active > 0;
     const warning = reading.failing > 0;
-    const radius = Math.min(width * .128, fieldHeight * .222);
+    const radius = Math.min(width * .129, height * .21);
     ctx.clearRect(0, 0, width, height);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, width, fieldHeight);
+    ctx.rect(0, 0, width, height);
     ctx.clip();
     ctx.fillStyle = mint;
     for (const star of dust) {
       ctx.globalAlpha = star.bright * .38;
       const size = star.bright > .97 ? 1.6 : .85;
-      ctx.fillRect(star.x * width, star.y * fieldHeight, size, size);
+      ctx.fillRect(star.x * width, star.y * height, size, size);
     }
-    ctx.translate(width / 2, fieldHeight / 2);
+    ctx.translate(width / 2, height / 2);
     if (!faded) {
       ctx.save();
       ctx.rotate(-.27 + .045 * Math.sin(clock * .27));
@@ -340,6 +416,8 @@ function createHermesFlow(canvas) {
       ctx.globalAlpha = 1;
       ctx.fillRect(-radius * .22, -1, radius * .44, 2);
     }
+    ctx.setLineDash([]);
+    nodes.forEach((node, index) => drawNode(node, index, radius));
     ctx.restore();
   }
 
@@ -348,7 +426,6 @@ function createHermesFlow(canvas) {
     const bounds = canvas.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
-    fieldHeight = Math.max(height * .35, height - readout.offsetHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 1.65);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
@@ -356,9 +433,13 @@ function createHermesFlow(canvas) {
     paint();
   }
 
+  function paused() {
+    return document.hidden || motion.matches || stale || (faded && !nodes.some(node => node.level > 0));
+  }
+
   function step(now) {
     frame = 0;
-    if (faded || motion.matches || document.hidden) return;
+    if (paused()) return;
     const night = document.body.dataset.light === "night";
     const interval = night ? 82 : reading.active || releases.length ? 40 : 64;
     if (!previousFrame || now - previousFrame >= interval) {
@@ -371,7 +452,7 @@ function createHermesFlow(canvas) {
 
   function syncMotion() {
     if (!ctx) return;
-    if (faded || document.hidden || motion.matches) {
+    if (paused()) {
       cancelAnimationFrame(frame);
       frame = 0;
       previousFrame = 0;
@@ -389,9 +470,8 @@ function createHermesFlow(canvas) {
   motion.addEventListener("change", syncMotion);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  observer.observe(readout);
   usePreference();
   resize();
   syncMotion();
-  return { update };
+  return { update, setNodes };
 }

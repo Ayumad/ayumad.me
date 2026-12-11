@@ -27,7 +27,7 @@ The compact layout uses these zones:
 | Hero center | `CURRENT FOCUS`: kicker (`NOW` / `DUE TONIGHT` / `OVERDUE` / etc.), two-line maximum focus title, deadline/detail |
 | Hero right | Fremont weather, current conditions, and the next three days |
 | Workspace left | `TODAY`/`NEXT UP` schedule (up to 3 dated events; no separate week list), `PROJECT PULSE`, private `ACTIVE MACHINE` |
-| Workspace center | Hermes particle weave with a single status readout |
+| Workspace center | Text-free particle field showing activity across the ecosystem |
 | Workspace right | up to 3 near-term tasks, school deadlines on weekdays or `PROJECTS` on Fri–Sun, `NOW LISTENING` |
 | Footer | Mac mini/Hermes and P520 resource status, VM activity, and freshness |
 
@@ -51,12 +51,13 @@ The hero is a three-column band above the schedule, particle field, and actions.
 - Labels: mono uppercase, cyan; secondary text uses `--soft` and sufficient contrast for wall distance.
 - Page chrome uses hairlines and a 2px maximum radius. The particle field uses native Canvas rendering.
 
-## Hermes particle visualizer
+## Ecosystem particle visualizer
 
-- Thirty-six particle streams curve around the central dial. A breathing star means idle. The dial shows the full active count during work, with up to six moving diamonds keyed to run IDs. A new successful or delivered receipt sends a ripple outward. An amber exclamation takes priority when jobs are flagged, with both counts still visible below.
-- Delayed, unavailable and missing telemetry show a stationary broken circle and dash. The renderer stops requesting frames in those states, in hidden tabs and under reduced motion. Idle and night states use lower frame rates.
-- The web dashboard follows the saved homepage renderer. ASCII uses glyphs, Dither uses ordered stippling, Glitch offsets narrow bands, Particles follows curved streamlines, and CRT+ adds scan lines. The field defaults to Particles on a fresh browser or wall display.
-- The edge readout groups Hermes status, known run counts, and the age of the last accepted sample. Web snapshots label idle and working states as last seen. The readout adds a flagged job and the latest confirmed result when the signed-in feed provides them.
+- The center is text-free. Hermes has a quiet four-point star at idle, an eight-point burst during work and up to six orbiting diamonds for active runs. New successful receipts produce a ripple. A hollow amber triangle means a flagged job.
+- Top left shows Mac mini CPU. Bottom left shows P520 load, with an amber diamond for unreachable hosts or service shortfalls. Top right shows current workstation activity from fresh input, CPU and GPU samples. Bottom right lights up during playback.
+- Brighter arcs and denser particles indicate more activity. P520 load is compressed as load / (1 + load), not treated as a percentage. The music trail indicates playback only. These paths do not measure network traffic.
+- Missing readings have a dashed outline. A stale dashboard stops motion. Reduced motion repaints on changes. Job status, counts, sample age and receipts remain available to assistive technology.
+- The homepage renderer preference still selects Particles, ASCII, Dither, Glitch or CRT+.
 
 ## Active layer
 

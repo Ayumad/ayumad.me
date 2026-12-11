@@ -666,6 +666,7 @@
     const recent = !stale && spotify?.state === "recent";
     const hasTrack = !!spotify?.title;
     const offline = !fromDesktop && (spotify?.configured === false || listening.failed);
+    state.playback = stale || offline ? null : Number(playing);
     card.querySelector(".eq").hidden = !playing;
     const desktopLabel = stale ? "LAST SEEN ON CREEKWOOD" : playing ? "PLAYING ON CREEKWOOD" : "PAUSED ON CREEKWOOD";
     setText($("spotifystate"), fromDesktop ? desktopLabel : playing ? "NOW LISTENING" : recent ? "LAST LISTENED"
@@ -696,6 +697,7 @@
       note.hidden = false;
     }
     renderSpotifyProgress();
+    renderEcosystem();
   }
 
   function renderSpotifyProgress(now = Date.now()) {
@@ -827,6 +829,21 @@
     const age = ageInSeconds(Date.parse(leading.activity.checked_at), now);
     const sample = stale ? age === null ? "Last sample" : `Sampled ${ageText(age)}` : "";
     return show(stale ? "stale" : "ready", [count, guestName(leading), ...resources, sample].filter(Boolean).join(" · "));
+  }
+
+  function renderEcosystem() {
+    const data = state.data ?? {};
+    const { macCpu, p520Load, up, total } = model(data);
+    const serverDown = data.homelab?.reachable === false;
+    const degraded = total > 0 && Number.isFinite(up) && up < total;
+    // Load average has no fixed maximum. Compress it without implying a CPU percentage.
+    confluence.setNodes([
+      { level: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100) },
+      { level: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
+        warning: serverDown || (!data.errors?.homelab && degraded) },
+      { level: data.public ? null : machines.activity() },
+      { level: state.playback },
+    ]);
   }
 
   function renderHermes(data, values) {

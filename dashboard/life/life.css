@@ -250,40 +250,6 @@ main {
   background: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--ink) 46%, transparent) 3px 4px);
   mask-image: none;
 }
-.hermes-context {
-  position: absolute;
-  z-index: 1;
-  inset: auto 0 0;
-  padding: clamp(9px, 1vw, 15px) clamp(11px, 1.35vw, 22px) clamp(11px, 1.15vw, 18px);
-  background: color-mix(in srgb, var(--surface) 93%, transparent);
-  border-top: 1px solid var(--line);
-}
-.hermes-signal h2 { font-size: clamp(10px, .73vw, 14px); margin-bottom: 4px; }
-.hermes-summary {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 3px clamp(8px, 1vw, 16px);
-}
-#hermes-status {
-  font-size: clamp(21px, 2vw, 36px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -.035em;
-}
-#hermes-counts {
-  color: var(--text);
-  font: 500 clamp(12px, 1vw, 19px)/1.35 var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-.hermes-sample { margin-top: 5px; color: var(--soft); font: 500 clamp(10px, .76vw, 14px)/1.35 var(--mono); }
-.hermes-field:has(canvas[data-state="attention"]) #hermes-status { color: var(--warn); }
-.hermes-field:has(canvas:is([data-state="stale"], [data-state="unavailable"])) #hermes-sample { color: var(--warn); }
-.hermes-note { margin-top: 5px; color: var(--soft); font-size: clamp(11px, .85vw, 16px); overflow-wrap: anywhere; }
-.hermes-receipt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; }
-.hermes-receipt .meta,
-.hermes-receipt time { color: var(--soft); font: 500 .83em/1.35 var(--mono); }
-#hermes-result { color: var(--text); }
 
 .health { border-top: 1px solid var(--line); background: var(--surface); justify-content: space-between; }
 .pulse { display: flex; align-items: center; gap: clamp(18px, 3.2vw, 61px); min-width: 0; }
@@ -532,11 +498,7 @@ main {
 #secfill::after { content: ""; position: absolute; right: 0; top: -2px; width: 5px; height: 5px; background: inherit; }
 #focus-track { height: 2px; margin-top: 5px; background: var(--line); }
 #focus-track i { display: block; height: 100%; background: var(--tone); }
-.orbit-key { position: absolute; top: 14px; left: 14px; color: var(--soft); font: 11px var(--mono); letter-spacing: .15em; }
-.hermes-signal h2 { letter-spacing: .19em; }
-.hermes-summary { justify-content: space-between; }
 .hermes-field { border-top-color: var(--cyan); }
-#hermes-counts { color: var(--soft); }
 .rail-row[data-active="true"] { background: var(--surface-2); }
 #dayfill { background: var(--cyan); }
 .spotify-card { position: relative; }
@@ -614,9 +576,7 @@ main {
   .focus { position: relative; padding-top: 8px; border-top: 1px solid var(--line); }
   .focus-kicker { position: absolute; top: 8px; right: 0; }
   .focus-body { padding: 0; border: 0; }
-  .orbit-key { top: 8px; left: 8px; font-size: 9px; }
   .section-head .meta b { color: var(--text); }
-  .hermes-context { padding: 7px 10px; }
 }
 .wire { display: none; }
 .clocktrack { max-width: none; }
@@ -658,10 +618,6 @@ main {
 }
 @media (max-width: 760px) {
   .workspace:has(#machine-panel:not([hidden])) { gap: 5px; padding-block: 5px; grid-template-rows: minmax(135px, 1fr) auto auto; }
-  .workspace:has(#machine-panel:not([hidden])) .hermes-signal { display: flex; gap: 6px; align-items: center; }
-  .workspace:has(#machine-panel:not([hidden])) #hermes-label { margin: 0; }
-  .workspace:has(#machine-panel:not([hidden])) #hermes-status { font-size: 15px; }
-  .workspace:has(#machine-panel:not([hidden])) .hermes-summary { flex: 1; }
   .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 3px; }
 }
 @media (max-width: 760px) and (max-height: 800px) {
@@ -783,14 +739,6 @@ main {
   #today .daytrack { margin-top: 2.3vh; }
   #today .dayhours { margin-top: 12px; font-size: 15px; }
   .row-more, .placeholder { font-size: 17px; }
-  .hermes-context { padding: 11px 18px; }
-  .hermes-signal { display: flex; gap: 18px; align-items: center; }
-  #hermes-label { font-size: 16px; margin: 0; }
-  .hermes-summary { flex: 1; }
-  #hermes-status { font-size: min(1.6vw, 3vh); }
-  .hermes-sample, .hermes-note { font-size: 16px; }
-  .hermes-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
-  .hermes-receipt > * { margin-right: 6px; }
   .project-card { padding-top: 8px; }
   .project-name { margin-top: 5px; }
   .project-foot { margin-top: 6px; }
@@ -838,4 +786,17 @@ main {
   #events .rail-row:first-child:not([data-past="true"]) .row-text { font-weight: 600; }
   #events .rail-row[data-past="true"] .row-time { text-decoration: line-through; }
   #service-count[data-tone="warn"]::before { content: "! "; }
+}
+
+/* Keep job details available to assistive technology without covering the art. */
+#hermes-field .hermes-context {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
 }

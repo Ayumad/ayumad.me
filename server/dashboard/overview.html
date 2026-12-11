@@ -307,40 +307,6 @@ main {
   background: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--ink) 46%, transparent) 3px 4px);
   mask-image: none;
 }
-.hermes-context {
-  position: absolute;
-  z-index: 1;
-  inset: auto 0 0;
-  padding: clamp(9px, 1vw, 15px) clamp(11px, 1.35vw, 22px) clamp(11px, 1.15vw, 18px);
-  background: color-mix(in srgb, var(--surface) 93%, transparent);
-  border-top: 1px solid var(--line);
-}
-.hermes-signal h2 { font-size: clamp(10px, .73vw, 14px); margin-bottom: 4px; }
-.hermes-summary {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 3px clamp(8px, 1vw, 16px);
-}
-#hermes-status {
-  font-size: clamp(21px, 2vw, 36px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -.035em;
-}
-#hermes-counts {
-  color: var(--text);
-  font: 500 clamp(12px, 1vw, 19px)/1.35 var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-.hermes-sample { margin-top: 5px; color: var(--soft); font: 500 clamp(10px, .76vw, 14px)/1.35 var(--mono); }
-.hermes-field:has(canvas[data-state="attention"]) #hermes-status { color: var(--warn); }
-.hermes-field:has(canvas:is([data-state="stale"], [data-state="unavailable"])) #hermes-sample { color: var(--warn); }
-.hermes-note { margin-top: 5px; color: var(--soft); font-size: clamp(11px, .85vw, 16px); overflow-wrap: anywhere; }
-.hermes-receipt { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; }
-.hermes-receipt .meta,
-.hermes-receipt time { color: var(--soft); font: 500 .83em/1.35 var(--mono); }
-#hermes-result { color: var(--text); }
 
 .health { border-top: 1px solid var(--line); background: var(--surface); justify-content: space-between; }
 .pulse { display: flex; align-items: center; gap: clamp(18px, 3.2vw, 61px); min-width: 0; }
@@ -589,11 +555,7 @@ main {
 #secfill::after { content: ""; position: absolute; right: 0; top: -2px; width: 5px; height: 5px; background: inherit; }
 #focus-track { height: 2px; margin-top: 5px; background: var(--line); }
 #focus-track i { display: block; height: 100%; background: var(--tone); }
-.orbit-key { position: absolute; top: 14px; left: 14px; color: var(--soft); font: 11px var(--mono); letter-spacing: .15em; }
-.hermes-signal h2 { letter-spacing: .19em; }
-.hermes-summary { justify-content: space-between; }
 .hermes-field { border-top-color: var(--cyan); }
-#hermes-counts { color: var(--soft); }
 .rail-row[data-active="true"] { background: var(--surface-2); }
 #dayfill { background: var(--cyan); }
 .spotify-card { position: relative; }
@@ -671,9 +633,7 @@ main {
   .focus { position: relative; padding-top: 8px; border-top: 1px solid var(--line); }
   .focus-kicker { position: absolute; top: 8px; right: 0; }
   .focus-body { padding: 0; border: 0; }
-  .orbit-key { top: 8px; left: 8px; font-size: 9px; }
   .section-head .meta b { color: var(--text); }
-  .hermes-context { padding: 7px 10px; }
 }
 .wire { display: none; }
 .clocktrack { max-width: none; }
@@ -715,10 +675,6 @@ main {
 }
 @media (max-width: 760px) {
   .workspace:has(#machine-panel:not([hidden])) { gap: 5px; padding-block: 5px; grid-template-rows: minmax(135px, 1fr) auto auto; }
-  .workspace:has(#machine-panel:not([hidden])) .hermes-signal { display: flex; gap: 6px; align-items: center; }
-  .workspace:has(#machine-panel:not([hidden])) #hermes-label { margin: 0; }
-  .workspace:has(#machine-panel:not([hidden])) #hermes-status { font-size: 15px; }
-  .workspace:has(#machine-panel:not([hidden])) .hermes-summary { flex: 1; }
   .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 3px; }
 }
 @media (max-width: 760px) and (max-height: 800px) {
@@ -840,14 +796,6 @@ main {
   #today .daytrack { margin-top: 2.3vh; }
   #today .dayhours { margin-top: 12px; font-size: 15px; }
   .row-more, .placeholder { font-size: 17px; }
-  .hermes-context { padding: 11px 18px; }
-  .hermes-signal { display: flex; gap: 18px; align-items: center; }
-  #hermes-label { font-size: 16px; margin: 0; }
-  .hermes-summary { flex: 1; }
-  #hermes-status { font-size: min(1.6vw, 3vh); }
-  .hermes-sample, .hermes-note { font-size: 16px; }
-  .hermes-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
-  .hermes-receipt > * { margin-right: 6px; }
   .project-card { padding-top: 8px; }
   .project-name { margin-top: 5px; }
   .project-foot { margin-top: 6px; }
@@ -895,6 +843,19 @@ main {
   #events .rail-row:first-child:not([data-past="true"]) .row-text { font-weight: 600; }
   #events .rail-row[data-past="true"] .row-time { text-decoration: line-through; }
   #service-count[data-tone="warn"]::before { content: "! "; }
+}
+
+/* Keep job details available to assistive technology without covering the art. */
+#hermes-field .hermes-context {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
 }
 
     </style>
@@ -946,8 +907,7 @@ main {
         </div>
 
         <div class="workspace">
-          <section class="hermes-field" id="hermes-field" aria-labelledby="hermes-label">
-            <span class="orbit-key" aria-hidden="true">H / 01</span>
+          <section class="hermes-field" id="hermes-field" aria-label="Ecosystem activity">
             <canvas aria-hidden="true"></canvas>
             <div class="hermes-context">
               <div class="hermes-signal" role="status" aria-atomic="true">
@@ -1134,8 +1094,7 @@ function createHermesFlow(canvas) {
       weight: 1 - t * .45, speed: .74 / (r ** 1.5) };
   });
   const dust = Array.from({ length: 390 }, () => ({ x: random(), y: random(), bright: random() }));
-  const readout = canvas.parentElement.querySelector(".hermes-context");
-  let fieldHeight = 0;
+  const soft = styles.getPropertyValue("--soft").trim();
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -1325,28 +1284,105 @@ function createHermesFlow(canvas) {
       ctx.rotate(turn / 180);
     }
     ctx.globalAlpha = 1;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    if (warning || working) {
-      const value = warning ? "!" : String(reading.active);
-      ctx.font = "600 " + Math.floor(radius * (value.length > 2 ? .58 : .87)) + "px " + mono;
-      ctx.fillStyle = warning ? amber : light;
-      ctx.fillText(value, 0, radius > 45 ? -radius * .09 : 0, radius * 1.6);
-      if (radius > 45) {
-        ctx.font = "600 " + Math.max(10, Math.round(radius * .16)) + "px " + mono;
-        ctx.fillStyle = color;
-        ctx.fillText(warning ? "FLAGGED" : "ACTIVE", 0, radius * .45, radius * 1.5);
-      }
+    // A quiet four-point star opens into a spinning eight-point burst.
+    // Flagged jobs replace it with a hollow warning triangle.
+    ctx.beginPath();
+    if (warning) {
+      ctx.moveTo(0, -radius * .67);
+      ctx.lineTo(radius * .61, radius * .44);
+      ctx.lineTo(-radius * .61, radius * .44);
+      ctx.closePath();
+      ctx.lineWidth = radius * .12;
+      ctx.stroke();
     } else {
-      const span = radius * (.28 + .045 * Math.sin(clock * 1.1));
-      ctx.beginPath();
-      ctx.moveTo(0, -span);
-      for (let i = 0; i < 4; i++) {
-        ctx.quadraticCurveTo(span * .08, -span * .08, span, 0);
-        ctx.rotate(turn / 4);
+      const rays = working ? 8 : 4;
+      const span = radius * (working ? .72 : .49) * (1 + .11 * Math.sin(clock * (working ? 2.4 : 1)));
+      ctx.save();
+      if (working) ctx.rotate(clock * .38);
+      for (let i = 0; i < rays; i++) {
+        ctx.lineTo(0, -span * (working && i % 2 ? .72 : 1));
+        ctx.rotate(turn / (2 * rays));
+        ctx.lineTo(0, -span * .32);
+        ctx.rotate(turn / (2 * rays));
       }
+      ctx.closePath();
       ctx.fill();
+      ctx.restore();
     }
+  }
+
+  // Bit masks for the mini, server, workstation and player, in column order.
+  const icons = [
+    [0, 0, 0x1fc, 0x3fe, 0x7ff, 0x7ff, 0x401, 0x405, 0x7ff, 0, 0],
+    [0x7ff, 0x401, 0x575, 0x401, 0x7ff, 0, 0x7ff, 0x401, 0x575, 0x401, 0x7ff],
+    [0x7ff, 0x401, 0x401, 0x401, 0x401, 0x401, 0x401, 0x7ff, 0x70, 0x70, 0x1fc],
+    [0x030, 0x038, 0x03c, 0x036, 0x032, 0x030, 0x030, 0x0f0, 0x1f0, 0x1f0, 0x0e0],
+  ];
+  let nodes = [];
+  function setNodes(next) {
+    nodes = next;
+    if (faded || motion.matches) syncMotion();
+  }
+
+  function drawNode(node, index, radius) {
+    const side = index < 2 ? -1 : 1;
+    const row = index % 2 ? 1 : -1;
+    const x = side * width * .38;
+    const y = row * height * .345;
+    const size = Math.min(width * .071, height * .115);
+    const level = Math.min(1, Math.max(0, node.level ?? 0));
+    const warning = !stale && node.warning;
+    const missing = stale || (node.level == null && !warning);
+    const color = warning ? amber : index === 3 ? accent : mint;
+    ctx.save();
+    if (!missing) {
+      // A fixed path anchors each device. Brighter, denser packets indicate
+      // higher load; the player only sends packets during actual playback.
+      const packets = level > 0 ? 1 + Math.floor(level * 4) : 0;
+      const speed = .25 + level * .5;
+      ctx.fillStyle = color;
+      for (let i = 0; i < 90; i++) {
+        const t = i / 90;
+        const packet = (t * packets + clock * speed * packets) % 1;
+        const intensity = packets ? Math.max(0, 1 - packet * 5) : 0;
+        const px = side * radius + (x - side * radius) * t;
+        const py = y * (1 - (1 - t) ** 3);
+        ctx.globalAlpha = .44 + intensity * .56;
+        const dot = Math.min(2.2, size * .11) + intensity * 4;
+        ctx.fillRect(px, py, dot, dot);
+      }
+    }
+    ctx.translate(x, y);
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, size, 0, turn);
+    ctx.fill();
+    ctx.strokeStyle = missing ? soft : color;
+    ctx.globalAlpha = missing ? .55 : .35;
+    ctx.lineWidth = 1.5;
+    if (missing) ctx.setLineDash([3, 6]);
+    ctx.stroke();
+    ctx.fillStyle = missing ? soft : index === 3 && level ? light : color;
+    ctx.globalAlpha = missing ? .44 : level || warning ? 1 : .7;
+    const pixel = size / 8.5;
+    icons[index].forEach((bits, j) => {
+      for (let i = 0; i < 11; i++) {
+        if (bits & (1 << (10 - i))) ctx.fillRect((i - 5.5) * pixel, (j - 5.5) * pixel, pixel + .2, pixel + .2);
+      }
+    });
+    if (!missing && (level || warning)) {
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = Math.max(2, size * .09);
+      ctx.beginPath();
+      ctx.arc(0, 0, size, -turn / 4, turn * ((warning ? 1 : level) - .25));
+      ctx.stroke();
+      if (warning) {
+        ctx.rotate(Math.PI / 4);
+        ctx.strokeRect(-size * .85, -size * .85, size * 1.7, size * 1.7);
+      }
+    }
+    ctx.restore();
   }
 
   function drawRuns(radius) {
@@ -1367,7 +1403,7 @@ function createHermesFlow(canvas) {
           ctx.globalAlpha = 1;
           ctx.translate(x, y);
           ctx.rotate(Math.PI / 4);
-          const size = Math.min(5, radius * .095);
+          const size = Math.min(8, radius * .11);
           ctx.fillRect(-size, -size, size * 2, size * 2);
           ctx.strokeStyle = ink;
           ctx.lineWidth = 1;
@@ -1379,22 +1415,22 @@ function createHermesFlow(canvas) {
   }
 
   function paint() {
-    if (!ctx || !width || !fieldHeight || document.hidden) return;
+    if (!ctx || !width || !height || document.hidden) return;
     const working = reading.active > 0;
     const warning = reading.failing > 0;
-    const radius = Math.min(width * .128, fieldHeight * .222);
+    const radius = Math.min(width * .129, height * .21);
     ctx.clearRect(0, 0, width, height);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, width, fieldHeight);
+    ctx.rect(0, 0, width, height);
     ctx.clip();
     ctx.fillStyle = mint;
     for (const star of dust) {
       ctx.globalAlpha = star.bright * .38;
       const size = star.bright > .97 ? 1.6 : .85;
-      ctx.fillRect(star.x * width, star.y * fieldHeight, size, size);
+      ctx.fillRect(star.x * width, star.y * height, size, size);
     }
-    ctx.translate(width / 2, fieldHeight / 2);
+    ctx.translate(width / 2, height / 2);
     if (!faded) {
       ctx.save();
       ctx.rotate(-.27 + .045 * Math.sin(clock * .27));
@@ -1422,6 +1458,8 @@ function createHermesFlow(canvas) {
       ctx.globalAlpha = 1;
       ctx.fillRect(-radius * .22, -1, radius * .44, 2);
     }
+    ctx.setLineDash([]);
+    nodes.forEach((node, index) => drawNode(node, index, radius));
     ctx.restore();
   }
 
@@ -1430,7 +1468,6 @@ function createHermesFlow(canvas) {
     const bounds = canvas.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
-    fieldHeight = Math.max(height * .35, height - readout.offsetHeight);
     const ratio = Math.min(window.devicePixelRatio || 1, 1.65);
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
@@ -1438,9 +1475,13 @@ function createHermesFlow(canvas) {
     paint();
   }
 
+  function paused() {
+    return document.hidden || motion.matches || stale || (faded && !nodes.some(node => node.level > 0));
+  }
+
   function step(now) {
     frame = 0;
-    if (faded || motion.matches || document.hidden) return;
+    if (paused()) return;
     const night = document.body.dataset.light === "night";
     const interval = night ? 82 : reading.active || releases.length ? 40 : 64;
     if (!previousFrame || now - previousFrame >= interval) {
@@ -1453,7 +1494,7 @@ function createHermesFlow(canvas) {
 
   function syncMotion() {
     if (!ctx) return;
-    if (faded || document.hidden || motion.matches) {
+    if (paused()) {
       cancelAnimationFrame(frame);
       frame = 0;
       previousFrame = 0;
@@ -1471,11 +1512,10 @@ function createHermesFlow(canvas) {
   motion.addEventListener("change", syncMotion);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  observer.observe(readout);
   usePreference();
   resize();
   syncMotion();
-  return { update };
+  return { update, setNodes };
 }
 
 "use strict";
@@ -1501,6 +1541,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   let enabled = wall;
   let pending = false;
   let failed = false;
+  let activity = null;
   let selected = null;
   let handoff = null;
 
@@ -1551,6 +1592,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   }
 
   function render() {
+    activity = null;
     panel.hidden = !enabled;
     if (!enabled) {
       setText(name, "");
@@ -1576,6 +1618,10 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const stale = age > FRESH_MS;
     const inUse = latest.unlocked === true && Number.isFinite(latest.last_input_at)
       && now - latest.last_input_at <= RECENT_INPUT_MS;
+    if (!stale) {
+      const loads = [latest.cpu_pct, latest.gpu_pct].filter(Number.isFinite);
+      if (loads.length || inUse) activity = Math.max(inUse ? .25 : 0, ...loads.map(value => value / 100));
+    }
     panel.dataset.state = stale ? "stale" : "ready";
     setText(name, machine.name);
     setText(status, stale ? `Sampled ${ageText(Math.floor(age / 1000))}`
@@ -1606,6 +1652,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
 
   return {
     poll,
+    activity: () => activity,
     desktopSpotify() {
       return enabled ? (feed ?? snapshot)?.desktop_spotify : null;
     },
@@ -2289,6 +2336,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const recent = !stale && spotify?.state === "recent";
     const hasTrack = !!spotify?.title;
     const offline = !fromDesktop && (spotify?.configured === false || listening.failed);
+    state.playback = stale || offline ? null : Number(playing);
     card.querySelector(".eq").hidden = !playing;
     const desktopLabel = stale ? "LAST SEEN ON CREEKWOOD" : playing ? "PLAYING ON CREEKWOOD" : "PAUSED ON CREEKWOOD";
     setText($("spotifystate"), fromDesktop ? desktopLabel : playing ? "NOW LISTENING" : recent ? "LAST LISTENED"
@@ -2319,6 +2367,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       note.hidden = false;
     }
     renderSpotifyProgress();
+    renderEcosystem();
   }
 
   function renderSpotifyProgress(now = Date.now()) {
@@ -2450,6 +2499,21 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const age = ageInSeconds(Date.parse(leading.activity.checked_at), now);
     const sample = stale ? age === null ? "Last sample" : `Sampled ${ageText(age)}` : "";
     return show(stale ? "stale" : "ready", [count, guestName(leading), ...resources, sample].filter(Boolean).join(" · "));
+  }
+
+  function renderEcosystem() {
+    const data = state.data ?? {};
+    const { macCpu, p520Load, up, total } = model(data);
+    const serverDown = data.homelab?.reachable === false;
+    const degraded = total > 0 && Number.isFinite(up) && up < total;
+    // Load average has no fixed maximum. Compress it without implying a CPU percentage.
+    confluence.setNodes([
+      { level: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100) },
+      { level: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
+        warning: serverDown || (!data.errors?.homelab && degraded) },
+      { level: data.public ? null : machines.activity() },
+      { level: state.playback },
+    ]);
   }
 
   function renderHermes(data, values) {
