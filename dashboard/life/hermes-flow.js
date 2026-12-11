@@ -90,13 +90,14 @@ function createHermesFlow(canvas) {
       reading = {};
       lastResult = null;
       samples.clear();
+      smoothSwell = swell = wavePhase = 0;
       speed = 0;
       rotation = 0;
       seen.clear();
       releases = [];
     }
     stale = delayed;
-    recordTerrain(Date.parse(data.generated_at), mac, server, warning, workstation);
+    recordTerrain(Date.parse(data.generated_at), mac, server, warning, workstation, unavailable ? undefined : active);
     if (!unavailable && (!stale || sourceTime === -Infinity)) {
       readSnapshot(data, active, failing, Date.parse(data.generated_at));
     }
@@ -127,6 +128,9 @@ function createHermesFlow(canvas) {
   let rotation = 0;
   let speed = 0;
   let energy = 0;
+  let swell = 0;
+  let smoothSwell = 0;
+  let wavePhase = 0;
   const clamp = value => Math.max(0, Math.min(1, value));
 
   function setPlayback(value) {
@@ -134,24 +138,34 @@ function createHermesFlow(canvas) {
     if (motion.matches) paint();
   }
 
-  function recordTerrain(time, mac, server, warning, workstation) {
+  function recordTerrain(time, mac, server, warning, workstation, active) {
     const now = Date.now();
     const bucket = Math.floor(now / stripMs);
     bucketStart = bucket * stripMs;
     const index = Math.floor(Math.min(now, time) / stripMs);
     if (Number.isFinite(index) && index > bucket - stripCount && !stale) {
       const previous = samples.get(index);
-      if (!previous || time >= previous.time) samples.set(index, { time, mac, server, warning });
+      if (!previous || time >= previous.time) samples.set(index, { time, mac, server, warning, active });
     }
     for (const id of samples.keys()) if (id <= bucket - stripCount) samples.delete(id);
     terrain = Array.from({ length: stripCount }, (_, i) => ({ ...samples.get(bucket - i) }));
     for (const sample of workstation) {
       const row = terrain[bucket - Math.floor(sample.time / stripMs)];
-      if (row && sample.level !== null) row.machine = Math.max(row.machine ?? 0, sample.level);
+      if (!row) continue;
+      if (sample.level !== null) row.machine = Math.max(row.machine ?? 0, sample.level);
+      row.presence = Math.max(row.presence ?? 0, sample.presence ?? 0);
     }
-    // A web snapshot may predate the whole window. Keep its last known
-    // values on the leading edge only, never backfill the intervening time.
-    if (!stale && index <= bucket - stripCount) Object.assign(terrain[0], { mac, server, warning });
+    // Old snapshots must not make the leading edge look busy now.
+    // A single busy host makes a local peak. Simultaneous activity lifts the whole field.
+    swell = 0;
+    terrain.forEach((row, i) => {
+      const jobs = clamp((row.active ?? 0) / 4);
+      const input = row.presence ?? 0;
+      const load = Math.max(row.machine ?? 0, row.mac ?? 0, row.server ?? 0);
+      row.intensity = clamp(.52 * input + .38 * load + .36 * jobs);
+      if (i < 4) swell = Math.max(swell, row.intensity * (1 - i / 4));
+    });
+    canvas.dataset.swell = String(Math.round(swell * 100));
     canvas.dataset.strips = String(terrain.filter(row => row.mac != null || row.server != null || row.machine != null).length);
   }
 
@@ -159,28 +173,33 @@ function createHermesFlow(canvas) {
     const steps = Math.max(90, Math.floor(width / 3));
     const offset = motion.matches || stale ? 0 : clamp((Date.now() - bucketStart) / stripMs);
     const peaks = [.17, .50, .83];
-    const keys = ["mac", "server", "machine"];
+    const current = motion.matches ? swell : smoothSwell;
     // Draw back to front to hide the valleys behind each crest.
     for (let j = stripCount - 1; j >= 0; j--) {
       const row = terrain[j] ?? {};
       const depth = (j + offset) / stripCount;
-      const y = 1.017 - .31 * depth;
-      const phase = 7 * depth + clock * .19;
-      const known = keys.some(key => row[key] != null);
-      const heights = peaks.map((_, i) => {
-        const value = row[keys[i]];
-        return value == null ? 0 : (.025 + value * .145) * (i === 1 ? .66 : 1);
-      });
+      const y = .977 - .275 * depth;
+      const phase = 7 * depth + wavePhase;
+      const known = row.mac != null || row.server != null || row.machine != null || row.active != null || row.presence > 0;
+      const activity = Math.max(row.intensity ?? 0, current * Math.exp(-depth * 6));
+      const heights = [
+        .084 * (row.mac ?? 0),
+        .054 * (row.server ?? 0) + .05 * clamp((row.active ?? 0) / 4),
+        .074 * (row.machine ?? 0) + .064 * (row.presence ?? 0),
+      ];
       ctx.beginPath();
       ctx.moveTo(-1, height + 12);
       for (let k = 0; k <= steps; k++) {
         const x = k / steps;
-        let h = .02 * Math.sin(11 * x + phase) + .014 * Math.cos(23 * x - phase * 1.4);
+        const wave = .54 * Math.sin(11 * x + phase) + .32 * Math.cos(23 * x - phase * 1.4)
+          + .18 * Math.cos(51 * x + phase) + .08 * Math.sin(108 * x - phase);
+        let h = .009 * wave + activity * (.055 + .063 * wave);
         for (let i = 0; i < 3; i++) {
           const d = (x - peaks[i] + .046 * Math.sin(phase + i * 3)) * 8;
-          h += (heights[i] + (i === 1 ? 0 : .05)) * Math.exp(-d * d);
+          h += heights[i] * Math.exp(-d * d);
         }
-        h += .009 * Math.cos(51 * x + phase) + .004 * Math.sin(108 * x - phase);
+        // Keep even a saturated ridge clear of the knot above it.
+        h *= 1 - .46 * depth;
         for (const born of releases) {
           const front = (clock - born) * .42;
           const distance = Math.hypot(x - .5, .52 * (1 - depth));
@@ -194,7 +213,7 @@ function createHermesFlow(canvas) {
       ctx.fill();
       ctx.lineWidth = row.warning ? 2.5 : j % 7 ? 1 : 1.5;
       ctx.strokeStyle = row.warning ? amber : j % 7 === 0 ? light : depth < .36 ? accent : mint;
-      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .83 : .32;
+      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .55 + .4 * activity : .24;
       ctx.stroke();
     }
   }
@@ -326,7 +345,7 @@ function createHermesFlow(canvas) {
   }
 
   function paused() {
-    return document.hidden || motion.matches || stale || (faded && !terrain.some(row => row.machine != null || row.server != null || row.mac != null));
+    return document.hidden || motion.matches || stale || (faded && !swell && !terrain.some(row => row.machine != null || row.server != null || row.mac != null));
   }
 
   function step(now) {
@@ -337,6 +356,8 @@ function createHermesFlow(canvas) {
     if (!previousFrame || now - previousFrame >= interval) {
       const dt = previousFrame ? Math.min(.14, (now - previousFrame) / 1000) * (night ? .5 : 1) : 0;
       clock += dt;
+      smoothSwell += (swell - smoothSwell) * (1 - Math.exp(-dt * .85));
+      wavePhase += dt * (.085 + .65 * smoothSwell);
       const target = faded ? 0 : .075 + .14 * energy + .055 * Math.min(6, reading.active ?? 0);
       speed += (target - speed) * (1 - Math.exp(-dt * 1.5));
       rotation += dt * speed;

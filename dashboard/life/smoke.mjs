@@ -89,6 +89,29 @@ try {
   assert(await page.locator("#signin").isHidden());
   const full = structuredClone(payload);
   await page.setViewportSize({ width: 1920, height: 1080 });
+  // Hold hardware load constant while changing only the last input, lock state and jobs.
+  async function measureSwell(input, runs = 0, age = 0) {
+    payload = structuredClone(full);
+    payload.generated_at = new Date(+now - age).toISOString();
+    payload.hermes.active_runs = runs;
+    payload.machine_resources.machines[0].samples = [{
+      sampled_at: +now - age, cpu_pct: 5, unlocked: true, ...input,
+    }];
+    await page.goto("https://example.test/dashboard");
+    await page.locator('canvas[data-strips="' + (age ? 0 : 1) + '"]').waitFor();
+    return Number(await page.locator("canvas").getAttribute("data-swell"));
+  }
+  const idle = await measureSwell({});
+  const idleFrame = await frame();
+  const handsOn = await measureSwell({ last_input_at: +now });
+  assert(handsOn > idle && idleFrame !== await frame(), "recent input should lift the waves at fixed CPU load");
+  const fading = await measureSwell({ last_input_at: +now - 45000 });
+  assert(idle < fading && fading < handsOn);
+  assert.equal(await measureSwell({ last_input_at: +now, unlocked: false }), idle);
+  assert.equal(await measureSwell({ last_input_at: +now - 90000 }), idle);
+  assert(await measureSwell({ gpu_pct: 90 }) > idle);
+  assert(await measureSwell({ last_input_at: +now }, 4) > handsOn);
+  assert.equal(await measureSwell({ last_input_at: +now - 960000 }, 4, 960000), 0);
   full.now.services_up = 11;
   full.now.services_total = 12;
   full.tasks.items[0].due = "2026-12-10T13:15:00-08:00";

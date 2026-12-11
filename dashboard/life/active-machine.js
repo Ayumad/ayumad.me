@@ -101,7 +101,13 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     history = machine.samples.filter(sample => now - sample.sampled_at <= HISTORY_MS)
       .map(sample => {
         const loads = [sample.cpu_pct, sample.gpu_pct].filter(Number.isFinite);
-        return { time: sample.sampled_at, level: loads.length ? Math.min(1, Math.max(0, ...loads) / 100) : null };
+        const idle = sample.sampled_at - sample.last_input_at;
+        const presence = sample.unlocked === true && Number.isFinite(sample.last_input_at) && idle >= 0
+          ? Math.max(0, 1 - idle / 90000) : 0;
+        return {
+          time: sample.sampled_at, presence,
+          level: loads.length ? Math.min(1, Math.max(0, ...loads) / 100) : null,
+        };
       });
     panel.dataset.state = stale ? "stale" : "ready";
     setText(name, machine.name);
