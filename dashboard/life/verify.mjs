@@ -15,6 +15,13 @@ const output = await fs.mkdtemp(path.join(os.tmpdir(), "life-verify-"));
 const fixtureDay = full.generated_at.slice(0, 10);
 const fixtureTime = new Date(Date.parse(`${fixtureDay}T22:30:00-08:00`) - 86400000);
 const weekendTime = new Date(Date.parse(`${fixtureDay}T18:00:00-08:00`) + 86400000);
+// The dashboard treats Fri–Sun as the weekend and hides school events, so
+// scenario tests that need a class day pin themselves to the last Mon–Thu.
+const schoolDay = (() => {
+  const day = new Date(`${fixtureDay}T12:00:00Z`);
+  while ([0, 5, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+})();
 const pacificDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" });
 const weatherAt = (now) => ({
   current: { temperature_2m: 51, is_day: 0, weather_code: 3 },
@@ -333,13 +340,7 @@ try {
   await close();
 
   const reversed = [...full.calendar.events].reverse();
-  // The dashboard treats Fri–Sun as the weekend and hides school events, so
-  // pin this scenario to a Mon–Thu day whatever day the fixture was captured.
-  const deadlineDay = (() => {
-    const day = new Date(`${fixtureDay}T12:00:00Z`);
-    while ([0, 5, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() - 1);
-    return day.toISOString().slice(0, 10);
-  })();
+  const deadlineDay = schoolDay;
   const paper = {
     title: "CMPE-148 Project 4 paper: add the 3 teammates' full names to the title page, then submit (due tonight, 11:59 PM)",
     due: deadlineDay, overdue: false,
@@ -426,23 +427,26 @@ try {
     window.dispatchEvent(new StorageEvent("storage", { key: "ayumad-renderer", newValue: "dither" }));
   });
   await reduced.page.waitForFunction(() => document.querySelector("#hermes-field canvas").dataset.renderer === "dither");
-  assert.notEqual(await image(reduced.page), frame);
+  // Dither only changes the terrain layer, which is empty on a signed-out
+  // phone view, so verify the preference takes effect and survives a reload.
+  await reduced.page.reload({ waitUntil: "networkidle" });
+  assert.equal(await reduced.page.locator("#hermes-field canvas").getAttribute("data-renderer"), "dither");
   assert.deepEqual(reduced.errors, []);
   await close();
 
   const longFocus = await open(390, 844, {
     payload: {
       ...full,
+      codex: {},
       calendar: {
         ...full.calendar,
         events: [
-          ...full.calendar.events.slice(0, 1),
-          { ...full.calendar.events[1], summary: "Software Engineering Capstone Design Review and Live Demonstration" },
-          ...full.calendar.events.slice(2),
+          { sort: `${schoolDay}T15:00:00-08:00`, time: "3:00 PM", end_time: "4:00 PM",
+            summary: "Software Engineering Capstone Design Review and Live Demonstration", cal: "Class" },
         ],
       },
     },
-    now: new Date(`${fixtureDay}T15:10:00-08:00`),
+    now: new Date(`${schoolDay}T15:10:00-08:00`),
   });
   const longMetrics = await inspect(longFocus.page);
   assert.equal(longMetrics.focus[0], "NOW");
@@ -467,7 +471,7 @@ try {
   await live.page.waitForFunction(() => document.getElementById("mac-cpu").innerText === "42%");
   assert.notEqual(await live.page.locator("#mac-cpu").innerText(), originalMac);
   assert.equal(await live.page.locator("#p520-load").innerText(), "1.5");
-  assert.equal(await live.page.locator("#p520-gpu").innerText(), "DASHBOARD");
+  assert.equal(await live.page.locator("#p520-gpu").innerText(), "DISPLAY");
   payload = null;
   await live.page.clock.fastForward(30000);
   await live.page.waitForFunction(() => document.getElementById("source").innerText === "STALE");

@@ -144,9 +144,9 @@ const kvValue = (page, id, label) => panel(page, id).locator(".kv").filter({ has
   check("fixture: Top containers panel", (await top.locator("h2").textContent()) === "Top containers");
   const topName = (await rows.first().locator(".ctr-name").textContent()).trim();
   const metrics = await rows.first().locator(".v span").allTextContents();
-  check("fixture: hottest container first with CPU, RAM and traffic", topName === "ctr-01" && metrics.join(" | ") === "202% CPU · 5,900 MB RAM | RX 500 MB · TX 12 MB");
-  check("fixture: missing container measurements render dashes", /— CPU · — RAM\s+RX — · TX —/.test(await rows.last().textContent()));
-  check("fixture: one top-container warning", (await finding(page, "ctr-01 · 5.9 GB · 202% CPU").count()) === 1);
+  check("fixture: hottest container first with CPU, RAM and traffic", topName === "ctr-01" && metrics.join(" | ") === "202% CPU · 7,000 MB RSS | RX 500 MB · TX 12 MB");
+  check("fixture: missing container measurements render dashes", /— CPU · — RSS\s+RX — · TX —/.test(await rows.last().textContent()));
+  check("fixture: one top-container warning", (await finding(page, "ctr-01 · 7 GB · 202% CPU").count()) === 1);
 
   const services = panel(page, "svc");
   const traffic = (name) => services.locator("li.srow").filter({ has: page.getByText(name, { exact: true }) }).locator(".service-traffic");
@@ -171,7 +171,7 @@ const kvValue = (page, id, label) => panel(page, id).locator(".kv").filter({ has
     && (await kvValue(full.page, "protect", "Target").textContent()) === "/sample/backup"
     && (await kvValue(full.page, "protect", "Off-machine copy").textContent()).startsWith("sample site · ")
     && (await kvValue(full.page, "mac", "LLM · month").textContent()) === "2.0k calls · 0.5M out · 90% cached");
-  check("full fixture: top container warning uses its real name", (await finding(full.page, "sample-private-container · 5.9 GB · 202% CPU").count()) === 1);
+  check("full fixture: top container warning uses its real name", (await finding(full.page, "sample-private-container · 7 GB · 202% CPU").count()) === 1);
   await full.context.close();
 
   payload = await publicProjection(JSON.stringify(fixture));
@@ -180,7 +180,7 @@ const kvValue = (page, id, label) => panel(page, id).locator(".kv").filter({ has
   check("public fixture: Proxmox, CPU, backup target and LLM rows omitted", ["Proxmox", "CPU", "Target", "LLM · month"].every((label) => !privateRows.includes(label)));
   check("public fixture: off-machine copy shows yes, age and size", (await kvValue(page, "protect", "Off-machine copy").textContent()) === "yes · 5.0h ago · 42.00 GB");
   check("public fixture: failed-unit names reach the page", (await finding(page, "2 failed systemd units").locator(".fdetail").allTextContents()).join() === "foo.service, bar.service");
-  check("public fixture: top container warning is anonymized", (await finding(page, "ctr-01 · 5.9 GB · 202% CPU").count()) === 1 && !(await page.innerText("#app")).includes("sample-private-container"));
+  check("public fixture: top container warning is anonymized", (await finding(page, "ctr-01 · 7 GB · 202% CPU").count()) === 1 && !(await page.innerText("#app")).includes("sample-private-container"));
   check("public fixture: service traffic omitted", (await page.locator(".service-traffic").count()) === 0);
   check("public fixture: Prometheus target counts without instances", (await page.getByText("Prometheus 2/4 targets", { exact: true }).count()) === 1 && !(await page.innerText("#app")).includes("192.0.2."));
   await context.close();
