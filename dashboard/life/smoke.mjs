@@ -32,7 +32,7 @@ try {
   async function load(source) {
     await page.goto("https://example.test/dashboard");
     await page.waitForFunction(value => document.querySelector("#source").textContent === value, source);
-    for (const [width, height] of [[1920,1080], [1280,720], [768,1024], [390,844], [360,740]]) {
+    for (const [width, height] of [[1920,1080], [1536,864], [1366,650], [1280,720], [768,1024], [390,844], [360,740]]) {
       await page.setViewportSize({ width, height });
       const overflow = await page.evaluate(() => {
         const footer = document.querySelector("footer").getBoundingClientRect();
@@ -57,10 +57,21 @@ try {
   await page.waitForTimeout(350);
   assert.equal(before === await frame(), false, "the field should move");
 
-  payload = { ...snapshot, public: false, calendar: { count: 1, events: [{
-    time: "12:00 PM", end_time: "1:00 PM", sort: "2026-12-10T12:00:00-08:00",
-    cal: "Work", summary: "Design review",
-  }] } };
+  // Fill both rails and wrap the focus title to catch footer collisions.
+  payload = {
+    ...snapshot, public: false,
+    calendar: { count: 4, events: [12, 14, 16, 18].map(hour => ({
+      time: `${hour % 12 || 12}:00 PM`, end_time: `${hour % 12 + 1}:00 PM`,
+      sort: `2026-12-10T${hour}:00:00-08:00`, cal: "Work",
+      summary: "Visual design workshop and architecture review",
+    })) },
+    tasks: { open: 4, items: [1, 2, 3, 4].map(i => ({ title: `Review sprint ${i} documentation`, due: "2026-12-11" })) },
+    projects: [{ name: "Portfolio", status: "active", updated: "2026-12-10", open_actions: 3, next_action: "Check layouts" }],
+    school: { upcoming: 2, next: [1, 2].map(i => ({ title: `Assignment ${i}`, course: "Design", due: "2026-12-11" })) },
+    machine_resources: { machines: [{ name: "Desktop", id: "desktop", samples: [{
+      sampled_at: +now, last_input_at: +now, unlocked: true, cpu_pct: 20, gpu_pct: 40, memory_pct: 35,
+    }] }] },
+  };
   await load("Snapshot");
   assert.equal(await page.locator("#focus-track i").evaluate(el => el.style.width), "50%");
   assert(await page.locator("#signin").isHidden());
