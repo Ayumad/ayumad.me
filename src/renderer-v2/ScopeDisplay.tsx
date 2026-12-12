@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { useReducedMotion } from "motion/react";
 import { useRenderMode } from "../renderMode";
 import { useThemePreference } from "../preferences";
 import { characters, paint, palette } from "./adapters";
 import { startClock } from "./clock";
-import { harmonic, hz, pitch, shapes, type MotionPoint, type Point, type Song } from "./score";
+import { fold } from "./geometry";
+import { coordinates, hz, pitch, sectors, type MotionPoint, type Point, type Song } from "./score";
 import TonePad, { type Preview } from "./TonePad";
-import { rate, trace, windowAt, type Trace } from "./signal";
+import { cycle, rate, windowAt, type Trace } from "./signal";
 import type { Playback } from "./useScope";
 
 interface Props {
@@ -34,10 +35,12 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
   const rotation = useRef(0);
   const stroke = useRef<Point[]>([]);
   const pen = useRef<SVGPolylineElement>(null);
+  const ink = useId();
   const [preview, setPreview] = useState<Preview | null>(null);
   const step = preview?.step ?? song.steps[playing && head >= 0 ? head : selected] ?? song.steps[0];
   const start = selected * 30 / song.bpm;
-  const tone = step.shape === "synth" ? step.tone : undefined;
+  const tone = coordinates(step);
+  const count = sectors(tone[0]);
 
   useEffect(() => {
     const host = stage.current, screen = canvas.current, grid = pre.current;
@@ -63,9 +66,9 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
       } else {
         const elapsed = !drawing && !reduced && !frozen ? dt : 0;
         time.current += elapsed;
-        rotation.current = preview ? 0 : rotation.current + elapsed;
+        rotation.current = preview || drawing ? 0 : rotation.current + elapsed;
         seconds = time.current;
-        pcm = trace(step, Math.ceil(rate / hz(step.midi)) + 1, start + rotation.current);
+        pcm = cycle(step, start + rotation.current);
       }
       frames.unshift(pcm);
       frames.length = Math.min(frames.length, reduced ? 1 : 4);
@@ -112,7 +115,7 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
     const last = stroke.current.at(-1);
     if (last && (stroke.current.length >= 512 || Math.hypot(last[0] - x, last[1] - y) < 0.009)) return;
     stroke.current.push([x, y]);
-    pen.current?.setAttribute("points", stroke.current.map(([x, y]) => x * 91 + "," + -y * 91).join(" "));
+    pen.current?.setAttribute("points", fold(stroke.current, count).map(([x, y]) => x * 91 + "," + -y * 91).join(" "));
   }
 
   return (
@@ -122,10 +125,10 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
         data-dimension={step.spatial ? "3d" : "2d"} />}
       {!drawing && <TonePad audio={audio} step={song.steps[selected]} seconds={start} bar={bar}
         preview={setPreview} write={write} />}
-      {preview && tone && <i className="xy-pointer" style={{ left: tone[0] * 100 + "%", bottom: tone[1] * 100 + "%" }} />}
+      {preview && <i className="xy-pointer" style={{ left: tone[0] * 100 + "%", bottom: tone[1] * 100 + "%" }} />}
       <div className="xy-readout" aria-hidden="true">
-        <span>{step.spatial ? "3D" : "2D"} / {step.rest ? "Rest" : tone ?
-          "H " + harmonic(tone[0]).toFixed(1) + " · " + Math.round(tone[1] * 100) + "%" : shapes[step.shape]}</span>
+        <span>{step.spatial ? "3D" : "2D"} / {step.rest ? "Rest" :
+          count + " sectors · " + (step.shape === "custom" ? "Pen" : Math.round(tone[1] * 100) + "%")}</span>
         <span>{step.rest ? "—" : pitch(step.midi) + " · " + Number(hz(step.midi).toFixed(2)) + " Hz"}</span>
       </div>
       {drawing && <svg className="xy-pad" aria-label="Draw a continuous path" viewBox="-100 -100 200 200"
@@ -144,14 +147,20 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
           pen.current?.removeAttribute("points");
         }}
         onPointerCancel={() => { stroke.current = []; pen.current?.removeAttribute("points"); }}>
-        <polyline ref={pen} stroke="currentColor" strokeWidth="1" fill="none" />
+        <defs><polyline id={ink} ref={pen} stroke="currentColor" strokeWidth="1" fill="none" /></defs>
+        {Array.from({ length: count }, (_, i) => (
+          <g key={i} transform={`rotate(${360 * i / count})`}>
+            <line x2="91" stroke="currentColor" strokeWidth="0.45" strokeDasharray="2 3" opacity="0.4" />
+            <use href={"#" + ink} />
+          </g>
+        ))}
       </svg>}
-      {drawing && <span className="xy-hint">Draw one stroke · ends connect</span>}
+      {drawing && <span className="xy-hint">Draw one stroke · mirrored around center</span>}
       {step.rest && !drawing && <span className="xy-hint">Rest</span>}
       <div className="xy-channels" aria-hidden="true"><span>X / L</span><span>Y / R</span></div>
       {!drawing && !playing && <span className="xy-prompt">
         {bar ? (preview?.held ? "Release to write bar" : "Sweep to write bar") :
-          (preview?.held ? "Release to set note" : preview ? "→ Harmonic · ↑ Depth" : "Drag to play")}
+          (preview?.held ? "Release to set note" : preview ? "→ Sectors · ↑ Contour" : "Drag to play")}
       </span>}
       <div className="xy-overlay">
         {!playing && !drawing && <button className="xy-freeze" type="button" aria-label={frozen ? "Run animation" : "Pause animation"}

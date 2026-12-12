@@ -13,7 +13,7 @@ test("edits the home instrument and renders its score in the studio", async ({ p
   await pad.press("ArrowLeft");
   await pad.press("Enter");
   await page.getByRole("link", { name: "Open studio" }).click();
-  await expect(page.getByRole("slider", { name: "Harmonic", exact: true })).toHaveValue("734");
+  await expect(page.getByRole("slider", { name: "Sectors", exact: true })).toHaveValue("8");
   await page.getByLabel("Note", { exact: true }).selectOption("45");
   await button("Hear note").click();
   await button("Duplicate").click();
@@ -45,8 +45,30 @@ test("edits the home instrument and renders its score in the studio", async ({ p
   await button("Generator").click();
   await page.reload();
   await expect(button("Previous bar")).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Step 2, A2, Harmonics" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Step 2, A2, Radial" })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("splits the drawing into matching sectors on the pad and the saved step", async ({ page }) => {
+  await page.goto("/renderer");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const display = page.locator("main .xy-display");
+  await expect(display.locator(".oscilloscope-grid")).not.toBeEmpty();
+  await page.getByRole("slider", { name: "Sectors", exact: true }).fill("6");
+  await button("Draw shape").click();
+  const pad = display.locator(".xy-pad");
+  await expect(pad.locator("use")).toHaveCount(6);
+  await pad.scrollIntoViewIfNeeded();
+  const box = (await pad.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.52, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.25, { steps: 5 });
+  await expect(pad.locator("polyline")).toHaveAttribute("points", /^0,0 .+ 0,0$/);
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await expect(display.locator(".xy-readout")).toContainText("6 sectors · Pen");
+  await page.reload();
+  await expect(display.locator(".xy-readout")).toContainText("6 sectors · Pen");
 });
 
 test("keeps the initial markup stable with reduced motion", async ({ page }) => {

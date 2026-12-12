@@ -5,7 +5,7 @@ import { renderModes } from "./renderMode";
 import { Editor, IconButton, Slider, Tempo, Thumbnail } from "./renderer-v2/Controls";
 import ScopeDisplay from "./renderer-v2/ScopeDisplay";
 import { download, useProject } from "./renderer-v2/project";
-import { barSize, maxBars, pad, pitch, shapes, shuffle, sweepBar, synth, type Song, type Step } from "./renderer-v2/score";
+import { barSize, coordinates, maxBars, pad, pitch, shapes, shuffle, sweepBar, synth, type Song, type Step } from "./renderer-v2/score";
 import { renderSong, wav } from "./renderer-v2/signal";
 import { useScope } from "./renderer-v2/useScope";
 import type { ProjectProps } from "./renderer-v2/ProjectFiles";
@@ -92,7 +92,7 @@ export default function AsciiOscilloscope({ video: Video, project: Project }: {
     <figure className={"xy " + (studio ? "xy-studio" : "hero-art oscilloscope")} aria-labelledby="oscilloscope-description">
       <figcaption id="oscilloscope-description" className="sr-only">
         An interactive real-time ASCII XY oscilloscope and music sequencer. Select a step to edit its note and shape.
-        Drag across the display to play harmonics. Press Play to listen to your score. Stereo WAV files carry X on the left and Y on the right.
+        Drag across the display to play symmetric shapes. Press Play to listen to your score. Stereo WAV files carry X on the left and Y on the right.
       </figcaption>
       {Project && <div className="xy-project">
         <Project song={song} load={load} message={setNotice} />
@@ -119,7 +119,7 @@ export default function AsciiOscilloscope({ video: Video, project: Project }: {
               setBarMode(false);
             } else patch(synth(step, points.at(-1)!.tone));
           }}
-          onDraw={path => patch({ shape: "custom", path, rest: false, spatial: true, angle: 0, copies: 1, tone: undefined, sweep: undefined })} />
+          onDraw={path => patch({ shape: "custom", path, rest: false, spatial: true, angle: 0, copies: 1, tone: coordinates(step), sweep: undefined })} />
       </div>
 
       <div className="xy-transport">

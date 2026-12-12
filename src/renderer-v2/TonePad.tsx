@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from "react";
-import { defaultTone, melody, synth, type MotionPoint, type Point, type Step } from "./score";
+import { coordinates, melody, synth, type MotionPoint, type Point, type Step } from "./score";
 import type { Playback } from "./useScope";
 
 export interface Preview { step: Step; held: boolean }
@@ -65,7 +65,7 @@ export default function TonePad({ audio, step, bar, seconds, preview, write }: P
   }
 
   return <div className="xy-tone-pad" tabIndex={0} role="group"
-    aria-label="Play harmonics. Left and right change harmonics, up and down change depth. Press Enter to save."
+    aria-label="Play geometry. Left and right change sectors, up and down change the contour. Press Enter to save."
     onPointerDown={event => {
       if (!event.isPrimary || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -90,18 +90,18 @@ export default function TonePad({ audio, step, bar, seconds, preview, write }: P
       if (event.key === "Escape") return end(false);
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        const tone = current.current ?? step.tone ?? defaultTone;
+        const tone = current.current ?? coordinates(step);
         end(false);
         write([{ tone, time: 0 }]);
         return;
       }
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
       event.preventDefault();
-      const [x, y] = current.current ?? step.tone ?? defaultTone;
+      const [x, y] = current.current ?? coordinates(step);
       const dx = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
       const dy = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
       audio.beginGesture();
-      show([clamp(x + dx / 24), clamp(y + dy / 20)], true);
+      show([clamp(x + dx / 4), clamp(y + dy / 20)], true);
     }}
     onKeyUp={() => player.current?.lift()}
   />;

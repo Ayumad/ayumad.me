@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { rate, renderSong, renderStep, stepFrames, trace, type Stereo } from "./signal";
+import { rate, renderSong, renderStep, stepFrames, cycle, type Stereo } from "./signal";
 import { hz, type Song, type Step } from "./score";
 
 interface Voice {
@@ -51,22 +51,24 @@ class Transport {
   // and crossfade briefly when a drag changes the waveform or pitch.
   hold(step: Step, time: number) {
     const ctx = this.context;
-    const cycle = trace(step, 1025, time);
+    const pcm = cycle(step, time);
+    const cycleSize = pcm.left.length - 1;
     const source = ctx.createBufferSource();
-    source.buffer = audioBuffer(ctx, { left: cycle.left.subarray(0, 1024), right: cycle.right.subarray(0, 1024) });
+    source.buffer = audioBuffer(ctx, { left: pcm.left.subarray(0, cycleSize), right: pcm.right.subarray(0, cycleSize) });
     source.loop = true;
-    source.playbackRate.value = hz(step.midi) * 1024 / rate;
+    source.playbackRate.value = hz(step.midi) * cycleSize / rate;
     const fade = ctx.createGain();
     source.connect(fade).connect(this.monitor);
     const now = ctx.currentTime;
     if (this.held) {
-      this.phase = (this.phase + (now - this.last) * this.held.source.playbackRate.value) % source.buffer.duration;
+      const previous = this.held.source;
+      this.phase = (this.phase + (now - this.last) * previous.playbackRate.value / previous.buffer!.duration) % 1;
       release(this.held, now);
     } else this.phase = 0;
     this.last = now;
     fade.gain.setValueAtTime(0, now);
     fade.gain.linearRampToValueAtTime(1, now + 0.012);
-    source.start(now, this.phase);
+    source.start(now, this.phase * source.buffer.duration);
     this.held = { source, fade };
   }
   lift() {

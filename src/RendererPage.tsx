@@ -20,13 +20,14 @@ export default function RendererPage() {
       {file ? <StereoFile /> : <AsciiOscilloscope video={VideoExport} project={ProjectFiles} />}
       <details className="xy-guide">
         <summary>How to compose and render</summary>
-        <p>Choose a step, then move over the scope to preview a tone. Press and drag to hear it. Move right to blend in
-          higher harmonics and up to increase their strength. Release to save. The arrow keys and Enter also work.</p>
+        <p>Choose a step, then move over the scope to preview a tone. Press and drag to hear it. Move right for more sectors.
+          Move up to turn straight edges into arcs, then points. For a square, set Sectors to 4 and Contour to 0%.
+          Set Contour to 40% for a circle. Release to save. The arrow keys and Enter also work.</p>
         <p>Choose Sweep bar and drag once to write eight notes. The timing of your gesture controls how the sound changes.
           Height also plays a minor pentatonic scale from the selected pitch. Undo restores your previous bar.</p>
-        <p>The synth adds harmonics to two waves a quarter cycle apart. It projects the rotating curve onto X and Y.
-          The pitch sets how many times the beam traces the curve each second. Use 3D to switch to a flat projection.</p>
-        <p>Draw shape traces your own closed stroke. Gate sets note length, level changes loudness and size, and spin turns the curve.
+        <p>Each sector runs out from the center and back. The left and right channels trace the horizontal and vertical
+          coordinates. Pitch sets the number of complete figures per second. In 3D, the inner ring moves in depth.</p>
+        <p>Draw shape mirrors your stroke around the center. Use Layers for nested outlines. At high pitches, fewer layers fit into each cycle. Gate sets note length, level changes loudness and size, and spin turns the curve.
           Copy tone to bar keeps each step’s pitch, rest, level and gate.</p>
         <p>Play starts the score. Pause keeps your place and Stop rewinds. Monitor changes listening volume only.
           Render WAV saves one pass through all bars as 48 kHz, 16-bit stereo PCM. Plot left on X and right on Y.

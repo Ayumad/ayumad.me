@@ -7,10 +7,15 @@ describe("XY music", () => {
     // A3 at 220 Hz completes 11 periods every 2,400 samples.
     const step = { ...voice("circle", 57), spatial: false, level: 100, spin: 0, gate: 100 };
     const pcm = trace(step, rate, 0, true);
-    expect(pcm.left[2400]).toBeCloseTo(1, 2);
-    expect(pcm.right[2400]).toBeCloseTo(0, 3);
-    expect(pcm.left[2455]).toBeCloseTo(0, 1);
-    expect(pcm.right[2455]).toBeCloseTo(1, 2);
+    // Each eighth begins in the center. Halfway through a sector the
+    // beam hits its rim, first at +X, then two sectors later at +Y.
+    const rim = (sector: number) => 2400 + Math.round(sector * rate / (220 * 8)) + 14;
+    expect(pcm.left[2400]).toBeCloseTo(0, 5);
+    expect(pcm.right[2400]).toBeCloseTo(0, 5);
+    expect(pcm.left[rim(0)]).toBeCloseTo(1, 2);
+    expect(pcm.right[rim(0)]).toBeCloseTo(0, 1);
+    expect(pcm.left[rim(2)]).toBeCloseTo(0, 1);
+    expect(pcm.right[rim(2)]).toBeCloseTo(1, 2);
     const data = new DataView(wav(pcm));
     expect(data.getUint32(0)).toBe(0x52494646);
     expect(data.getUint16(20, true)).toBe(1);

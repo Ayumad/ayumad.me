@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useRenderMode } from "../renderMode";
-import { defaultTone, harmonic, hz, pitch, synth, type Step } from "./score";
+import { coordinates, hz, pitch, sectors, synth, type Step } from "./score";
 import { trace } from "./signal";
 
 export function IconButton({ name, onClick, active, children, disabled }: {
@@ -29,7 +29,7 @@ export function Tempo({ bpm, change }: { bpm: number; change: (value: number) =>
 }
 
 export function Thumbnail({ step }: { step: Step }) {
-  const { left, right } = trace(step, 161, 0);
+  const { left, right } = trace(step, 241, 0);
   const points = Array.from(left, (x, i) => (x * 18).toFixed(1) + "," + (-right[i] * 18).toFixed(1));
   return <svg viewBox="-20 -20 40 40" aria-hidden="true">
     {step.rest ? <path d="M-7 0H7" /> : <polygon points={points.join(" ")} />}
@@ -64,12 +64,13 @@ interface EditorProps {
 
 export function Editor({ step, studio, patch, drawing, draw, bar, toggleBar, preview, units, setUnits }: EditorProps) {
   const mode = useRenderMode();
-  function slider(key: "level" | "spin" | "angle" | "gate" | "x" | "y" | "phase",
+  function slider(key: "level" | "spin" | "angle" | "gate",
     label: string, min: number, max: number, unit = "") {
     return <Slider label={label} min={min} max={max} unit={unit} value={step[key]}
       change={n => patch({ [key]: n, rest: false }, key)} />;
   }
-  const [x, y] = step.tone ?? defaultTone;
+  const [x, y] = coordinates(step);
+  const drawingStep = step.shape === "custom";
   return <div className="xy-editor">
     <div className="xy-voice">
       <button type="button" className="xy-write" aria-pressed={bar} onClick={toggleBar}
@@ -96,25 +97,22 @@ export function Editor({ step, studio, patch, drawing, draw, bar, toggleBar, pre
           {Array.from({ length: 52 }, (_, i) => <option key={i} value={i + 21}>{pitch(i + 21)}</option>)}
         </select>
       </div>
-      {step.shape === "synth" && <div className="xy-ratios">
-        <Slider label="Harmonic" value={Math.round(1000 * x)} min={0} max={1000}
-          formatted={harmonic(x).toFixed(2)}
-          change={n => patch(synth(step, [n / 1000, y], step.sweep), "harmonic")} />
-        <Slider label="Depth" value={Math.round(y * 100)} min={0} max={100} unit="%"
-          change={n => patch(synth(step, [x, n / 100], step.sweep), "depth")} />
-      </div>}
-      {step.shape === "lissajous" && <div className="xy-ratios">
-        {slider("x", "X ratio", 1, 12)}
-        {slider("y", "Y ratio", 1, 12)}
-        {slider("phase", "Phase", 0, 360, "°")}
-      </div>}
+      <div className="xy-ratios">
+        <Slider label="Sectors" value={sectors(x)} min={4} max={12} step={2}
+          change={n => {
+            const tone: [number, number] = [(n - 4) / 8, y];
+            patch(drawingStep ? { tone } : synth(step, tone, step.sweep), "sectors");
+          }} />
+        {!drawingStep && <Slider label="Contour" value={Math.round(y * 100)} min={0} max={100} unit="%"
+          change={n => patch(synth(step, [x, n / 100], step.sweep), "contour")} />}
+      </div>
       {slider("gate", "Gate", 10, 100, "%")}
     </>}
     {slider("level", "Level", 1, 100, "%")}
     {slider("spin", "Spin", -180, 180, "°/s")}
     {studio && <>
       {slider("angle", "Angle", -180, 180, "°")}
-      <Slider label="Copies" name="Multiplier" value={Math.log2(step.copies)} min={0} max={3}
+      <Slider label="Layers" value={Math.log2(step.copies)} min={0} max={3}
         formatted={step.copies + "×"} change={n => patch({ copies: 2 ** n, rest: false }, "copies")} />
       {(mode === "ascii" || mode === "dither") &&
         <Slider label="Grid" name="Render units" value={units} min={72} max={240} step={24}

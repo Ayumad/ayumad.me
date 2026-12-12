@@ -3,7 +3,7 @@ export const shapes = {
   circle: "Circle", figure8: "Figure 8", lissajous: "Lissajous", spiral: "Spiral",
   star: "Star", hex: "Hexagon", square: "Square", triangle: "Triangle",
   wave: "Wave", mobius: "Möbius", octahedron: "Octahedron", icosahedron: "Icosahedron",
-  custom: "Drawing", synth: "Harmonics",
+  custom: "Drawing", synth: "Radial",
 };
 
 export type Shape = keyof typeof shapes;
@@ -84,8 +84,22 @@ export function isOldExample(json: string) {
   });
 }
 
-export const harmonic = (x: number) => 2 + x * 12;
+export const sectors = (x: number) => 4 + 2 * Math.round(x * 4);
 export const defaultTone: Point = [0.5, 0.78];
+
+// Keep the original values in saved scores. Older named shapes use the
+// nearest radial outline when displayed, played or exported.
+const previous: Partial<Record<Shape, Point>> = {
+  circle: [0.5, 0.4], square: [0, 0], hex: [0.25, 0], star: [0.75, 1],
+  triangle: [0.25, 0.85], orbit: [0.25, 0.4], knot: [0.75, 0.65], wave: [0, 0.5],
+  figure8: [0, 0.76], spiral: [1, 0.4], mobius: [0.25, 0.72], icosahedron: [1, 0],
+  octahedron: [0.5, 0], rose: [0.5, 1], bloom: [1, 0.88],
+};
+
+export function coordinates(step: Step): Point {
+  if (step.shape === "lissajous") return [(step.x - 1) / 11, (step.y - 1) / 11];
+  return step.tone ?? previous[step.shape] ?? defaultTone;
+}
 
 export function synth(step: Step, tone: Point, sweep?: Point): Step {
   return { ...step, rest: false, shape: "synth", tone, sweep, path: undefined,

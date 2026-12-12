@@ -103,7 +103,7 @@ export function particles(frame: Trace, seconds: number,
     lengths[i] = total;
   }
   if (total < 0.001) return;
-  const count = Math.min(1400, Math.ceil(total * 32));
+  const count = Math.min(1400, 2 * Math.ceil(total * 16));
   const spacing = total / count;
   const anchor = lengths[origin] || 0;
   let end = 1;
@@ -114,8 +114,8 @@ export function particles(frame: Trace, seconds: number,
     const x = left[end - 1] * (1 - t) + left[end] * t;
     const y = right[end - 1] * (1 - t) + right[end] * t;
     const p = (d - anchor) / total;
-    const pulse = Math.cos(2 * Math.PI * (p * 5 - seconds * 0.8));
-    emit(x, y, 0.5 + 0.34 * pulse + 0.16 * Math.sin(2 * Math.PI * (p * 37 + seconds)));
+    const pulse = Math.cos(2 * Math.PI * (p * 6 - seconds * 0.8));
+    emit(x, y, 0.5 + 0.34 * pulse + 0.16 * Math.sin(2 * Math.PI * (p * 36 + seconds)));
   }
 }
 
@@ -149,16 +149,17 @@ function glitch(ctx: Ctx, frame: Trace, r: number, colors: Palette, seconds: num
   const unit = Math.max(0.8, r / 165);
   const tick = Math.floor(seconds * 9);
   const burst = tick % 23 >= 20;
-  const bands = burst ? 7 : 4;
-  const section = (bottom - top) / bands;
+  const bands = burst ? 4 : 2;
+  const extent = Math.max(-top, bottom);
+  const section = extent / bands;
   ctx.lineJoin = "round";
-  const slice = (y: number, height: number, shift: number) => {
+  const slice = (y: number, height: number, shift: number, sign: number) => {
     if (height <= 0) return;
     ctx.save();
     ctx.beginPath();
     ctx.rect(-r * 1.3, y, r * 2.6, height);
     ctx.clip();
-    const split = unit * (shift ? -Math.sign(shift) * 8 : 2.5);
+    const split = unit * (shift ? -Math.sign(shift) * 8 : sign * 2.5);
     ctx.translate(shift + split, 0);
     ctx.strokeStyle = colors.accent;
     ctx.lineWidth = unit * (shift ? 2.4 : 1.35);
@@ -169,17 +170,22 @@ function glitch(ctx: Ctx, frame: Trace, r: number, colors: Palette, seconds: num
     ctx.stroke(path);
     ctx.restore();
   };
-  let last = top - unit * 3;
+  // Apply the opposite displacement across the origin.
+  function pair(y: number, height: number, shift: number) {
+    slice(y, height, shift, 1);
+    slice(-y - height, height, -shift, -1);
+  }
+  let last = 0;
   for (let i = 0; i < bands; i++) {
     const seed = (tick * 71 + i * 47 + i * tick * 3) % 101;
-    const y = top + section * (i + 0.1 + 0.53 * seed / 101);
+    const y = section * (i + 0.1 + 0.53 * seed / 101);
     const height = Math.min(section * 0.35, unit * (3 + seed % 9));
     const shift = (i % 2 ? 1 : -1) * unit * (7 + seed % 11) * (burst ? 1.65 : 1);
-    slice(last, y - last, 0);
-    slice(y, height, shift);
+    pair(last, y - last, 0);
+    pair(y, height, shift);
     last = y + height + unit;
   }
-  slice(last, bottom - last + 3 * unit, 0);
+  pair(last, extent - last + 3 * unit, 0);
 }
 
 export function paint(ctx: Ctx, w: number, h: number, frames: Trace[], mode: RenderMode,
@@ -229,10 +235,11 @@ export function paint(ctx: Ctx, w: number, h: number, frames: Trace[], mode: Ren
       } else {
         const pixel = Math.max(2, Math.round(w / units * 0.65));
         walk(frame, r, (x, y) => {
-          const ix = Math.round((cx + x * r) / pixel), iy = Math.round((cy - y * r) / pixel);
-          ctx.fillRect(ix * pixel, iy * pixel, pixel, pixel);
+          const ix = Math.round(x * r / pixel), iy = Math.round(-y * r / pixel);
+          const px = cx + (ix - 0.5) * pixel, py = cy + (iy - 0.5) * pixel;
+          ctx.fillRect(px, py, pixel, pixel);
           for (const d of [-1, 1]) {
-            if ((ix + iy) % 2) ctx.fillRect((ix + d) * pixel, (iy + d) * pixel, pixel, pixel);
+            if ((ix + iy) % 2) ctx.fillRect(px + d * pixel, py + d * pixel, pixel, pixel);
           }
         });
       }
