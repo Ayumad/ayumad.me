@@ -1,304 +1,280 @@
-/**
- * signal.ts — pure signal layer for the XY scope.
- * Generator math ported verbatim from AsciiOscilloscope.tsx signalPoint()
- * (origin/main ef4d86f) so shapes match the homepage scope exactly.
- * No DOM, no React. sample() is a pure function of time + params.
- */
+import { copyLayout, scenes, type Point3D } from "./geometry";
+import { hz, type Song, type Step } from "./score";
 
-export type DimensionMode = "2d" | "3d";
+export const rate = 48_000;
+const tau = Math.PI * 2;
+const rad = Math.PI / 180;
+const size = 1024;
+const { cos, sin } = Math;
 
-export interface SignalSettings {
-  preset: string;
-  generator: string;
-  dimension: DimensionMode;
-  frequency: number;
-  xRatio: number;
-  yRatio: number;
-  /** radians */
-  phase: number;
-  form: number;
-  /** radians */
-  rotation: number;
-  scale: number;
-  motion: number;
-  copies: number;
+export interface Stereo {
+  left: Float32Array;
+  right: Float32Array;
 }
 
-export interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
+export function stereo(length: number): Stereo {
+  return { left: new Float32Array(length), right: new Float32Array(length) };
 }
 
-/** One canonical frame: point cloud with per-point intensity [0..1]. */
-export interface Frame {
-  points: Float32Array; // xyz triplets
-  intensity: Float32Array; // per-point brightness
-  count: number;
-}
-
-export const clamp = (v: number, lo: number, hi: number) =>
-  Math.min(hi, Math.max(lo, v));
-
-export const radians = (deg: number) => (deg * Math.PI) / 180;
-
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** Harmonic basis — identical to AsciiOscilloscope.harmonicSignal(). */
-function harmonicSignal(angle: number, phase: number, form: number): number {
-  const harmonic = form * 0.38;
-  return (
-    (Math.sin(angle + phase) +
-      harmonic * Math.sin(angle * 2 - phase * 0.5)) /
-    (1 + harmonic)
-  );
-}
-
-/** Star polygon point — identical to AsciiOscilloscope.starPoint(). */
-function starPoint(theta: number, points: number, form: number): Vec3 {
-  const pointCount = Math.round(clamp(points, 3, 9));
-  const vertexCount = pointCount * 2;
-  const position = (theta / (Math.PI * 2)) * vertexCount;
-  const vertex = Math.floor(position) % vertexCount;
-  const amount = position - Math.floor(position);
-
-  const getVertex = (index: number) => {
-    const angle = (index * Math.PI) / pointCount - Math.PI / 2;
-    const radius = index % 2 === 0 ? 1 : 1 - form * 0.72;
-    return {
-      x: Math.cos(angle) * radius,
-      y: Math.sin(angle) * radius,
-      z: 0,
-    };
-  };
-
-  const from = getVertex(vertex);
-  const to = getVertex((vertex + 1) % vertexCount);
-  return {
-    x: mix(from.x, to.x, amount),
-    y: mix(from.y, to.y, amount),
-    z: 0,
-  };
-}
-
-/** Regular polygon point — identical to AsciiOscilloscope.polygonPoint(). */
-function polygonPoint(theta: number, sides: number, form: number): Vec3 {
-  const sideCount = Math.round(clamp(sides, 3, 9));
-  const position = (theta / (Math.PI * 2)) * sideCount;
-  const vertex = Math.floor(position) % sideCount;
-  const amount = position - Math.floor(position);
-
-  const getVertex = (index: number) => {
-    const angle = (index * Math.PI * 2) / sideCount - Math.PI / 2;
-    return { x: Math.cos(angle), y: Math.sin(angle), z: 0 };
-  };
-
-  const from = getVertex(vertex);
-  const to = getVertex((vertex + 1) % sideCount);
-  const polygon = {
-    x: mix(from.x, to.x, amount),
-    y: mix(from.y, to.y, amount),
-  };
-  const circle = {
-    x: Math.cos(theta - Math.PI / 2),
-    y: Math.sin(theta - Math.PI / 2),
-  };
-
-  return {
-    x: mix(circle.x, polygon.x, form),
-    y: mix(circle.y, polygon.y, form),
-    z: 0,
-  };
-}
-
-/** Multi-copy layout — identical to AsciiOscilloscope.copyLayout(). */
-function copyLayout(index: number, count: number): {
-  center: Vec3;
-  scale: number;
-} {
-  if (count === 2) {
-    return {
-      center: { x: index === 0 ? -0.5 : 0.5, y: 0, z: 0 },
-      scale: 0.43,
-    };
-  }
-  if (count === 4) {
-    return {
-      center: {
-        x: index % 2 === 0 ? -0.5 : 0.5,
-        y: index < 2 ? 0.5 : -0.5,
-        z: 0,
-      },
-      scale: 0.4,
-    };
-  }
-  if (count === 8) {
-    return {
-      center: {
-        x: [-0.72, -0.24, 0.24, 0.72][index % 4],
-        y: index < 4 ? 0.5 : -0.5,
-        z: 0,
-      },
-      scale: 0.2,
-    };
-  }
-  return { center: { x: 0, y: 0, z: 0 }, scale: 1 };
-}
-
-/**
- * Sample the signal at time t.
- * t drives rotation/motion; energy [0..1] (e.g. music liveliness) gently
- * speeds motion and breathes phase. Returns a preallocated Frame.
- */
-export function sample(
-  settings: SignalSettings,
-  t: number,
-  units: number,
-  frame: Frame,
-  energy = 0,
-): Frame {
-  const count = Math.max(2, Math.floor(units));
-  ensureCapacity(frame, count);
-
-  const liveMotion = settings.motion * (1 + energy * 0.9);
-  const timeScale = t * liveMotion * 0.001;
-  const liveRotation = radians(settings.rotation) + timeScale;
-  const livePhase =
-    settings.phase + Math.sin(t * 0.0007) * 0.35 * energy;
-
-  let i = 0;
-  for (let s = 0; s < count; s += 1) {
-    const theta = (s / count) * Math.PI * 2;
-    const normalizedTheta = (((theta / (Math.PI * 2)) % 1) + 1) % 1;
-    const copyPosition = normalizedTheta * settings.copies;
-    const copyIndex = Math.min(
-      settings.copies - 1,
-      Math.floor(copyPosition),
-    );
-    const localTheta =
-      (copyPosition - Math.floor(copyPosition)) * Math.PI * 2;
-
-    let p: Vec3;
-    switch (settings.generator) {
-      case "wave": {
-        const progress = localTheta / (Math.PI * 2);
-        p = {
-          x: progress * 2 - 1,
-          y:
-            Math.sin(progress * Math.PI * 2 * settings.xRatio + livePhase) *
-            0.46,
-          z: 0,
-        };
-        break;
-      }
-      case "spiral": {
-        const progress = localTheta / (Math.PI * 2);
-        const radius = 0.08 + progress * 0.84;
-        const angle =
-          progress * Math.PI * 2 * settings.xRatio - Math.PI / 2 + livePhase;
-        p = {
-          x: Math.cos(angle) * radius,
-          y: Math.sin(angle) * radius,
-          z: 0,
-        };
-        break;
-      }
-      case "star":
-        p = starPoint(
-          (localTheta + livePhase) * Math.max(1, settings.yRatio),
-          settings.xRatio,
-          settings.form,
-        );
-        break;
-      case "polygon":
-        p = polygonPoint(
-          (localTheta + livePhase) * Math.max(1, settings.yRatio),
-          settings.xRatio,
-          settings.form,
-        );
-        break;
-      case "rose": {
-        const petals = Math.max(2, Math.round(settings.xRatio));
-        const radius = Math.cos(petals * localTheta + livePhase);
-        p = {
-          x: Math.cos(localTheta) * radius,
-          y: Math.sin(localTheta) * radius,
-          z: 0,
-        };
-        break;
-      }
-      case "orbit": {
-        const outer = Math.max(2, settings.xRatio);
-        const inner = Math.min(Math.max(1, settings.yRatio), outer - 1);
-        const difference = outer - inner;
-        const distance = 0.2 + settings.form * inner;
-        const denominator = difference + distance;
-        p = {
-          x:
-            (difference * Math.cos(inner * localTheta) +
-              distance * Math.cos(difference * localTheta + livePhase)) /
-            denominator,
-          y:
-            (difference * Math.sin(inner * localTheta) -
-              distance * Math.sin(difference * localTheta + livePhase)) /
-            denominator,
-          z: 0,
-        };
-        break;
-      }
-      // lissajous / wave-generator fallback
-      default:
-        p = {
-          x: harmonicSignal(settings.xRatio * localTheta, livePhase, settings.form),
-          y: harmonicSignal(settings.yRatio * localTheta, 0, settings.form),
-          z: 0,
-        };
-        break;
+// Trace open paths back along themselves. A jump at the end of a cycle
+// would produce a bright closing line and a click on every period.
+function curve(step: Step, t: number): Point3D {
+  const a = tau * t;
+  const u = 1 - Math.abs(2 * t - 1);
+  let x: number, y: number;
+  switch (step.shape) {
+    case "bloom":
+      x = 0.64 * cos(3 * a) + 0.36 * cos(13 * a);
+      y = 0.64 * sin(3 * a) + 0.36 * sin(13 * a);
+      break;
+    case "orbit":
+      x = 0.54 * cos(2 * a) + 0.46 * cos(3 * a);
+      y = 0.54 * sin(2 * a) - 0.46 * sin(3 * a);
+      break;
+    case "rose":
+      x = cos(4 * a) * cos(a);
+      y = cos(4 * a) * sin(a);
+      break;
+    case "knot":
+      x = (0.68 + 0.32 * cos(3 * a)) * cos(2 * a);
+      y = (0.68 + 0.32 * cos(3 * a)) * sin(2 * a);
+      break;
+    case "wave":
+      x = u * 2 - 1;
+      y = 0.55 * sin(2 * tau * u);
+      break;
+    case "spiral":
+      x = u * cos(3 * tau * u);
+      y = u * sin(3 * tau * u);
+      break;
+    case "circle":
+      x = cos(a);
+      y = sin(a);
+      break;
+    case "figure8":
+      x = sin(a);
+      y = 0.65 * sin(2 * a);
+      break;
+    case "lissajous":
+      x = sin(step.x * a + step.phase * rad);
+      y = sin(step.y * a);
+      break;
+    case "mobius":
+      x = cos(a) * (0.68 + 0.32 * cos(5 * a));
+      y = sin(2 * a);
+      break;
+    default: {
+      const star = step.shape === "star" || step.shape === "icosahedron";
+      const sides = star ? 10 : step.shape === "hex" ? 6 : step.shape === "triangle" ? 3 : 4;
+      const position = t * sides;
+      const index = Math.floor(position);
+      const rotation = step.shape === "square" ? Math.PI / 4 : Math.PI / 2;
+      const edge = (f: (n: number) => number, i: number) =>
+        f(rotation + tau * i / sides) * (star && i % 2 ? 0.38 : 1);
+      const coord = (f: (n: number) => number) =>
+        edge(f, index) * (1 - (position - index)) + edge(f, index + 1) * (position - index);
+      x = coord(cos);
+      y = coord(sin);
     }
-
-    // Rotation applied after generation, matching the original pipeline.
-    const cosine = Math.cos(liveRotation);
-    const sine = Math.sin(liveRotation);
-    const rx = p.x * cosine - p.y * sine;
-    const ry = p.x * sine + p.y * cosine;
-
-    const layout = copyLayout(copyIndex, settings.copies);
-    const rz =
-      settings.dimension === "3d"
-        ? Math.sin(theta * 2 + timeScale) * 0.35
-        : 0;
-
-    frame.points[i] = (layout.center.x + rx * layout.scale) * settings.scale;
-    frame.points[i + 1] =
-      (layout.center.y + ry * layout.scale) * settings.scale;
-    frame.points[i + 2] = rz * settings.scale;
-
-    // Beam intensity: brighter where the trace moves slower (dense curvature).
-    const speed = Math.hypot(rx, ry);
-    frame.intensity[s] = clamp(
-      0.55 + 0.45 * (1 - speed * 0.5) + energy * 0.15,
-      0,
-      1,
-    );
-    i += 3;
   }
-  frame.count = count;
-  return frame;
+  return { x, y, z: 0.36 * sin(3 * a) };
 }
 
-function ensureCapacity(frame: Frame, count: number) {
-  if (frame.points.length >= count * 3 && frame.intensity.length >= count) {
-    return;
-  }
-  const capacity = Math.max(count, Math.ceil(frame.points.length / 3) * 2);
-  frame.points = new Float32Array(capacity * 3);
-  frame.intensity = new Float32Array(capacity);
+function distance(a: Point3D, b: Point3D) {
+  return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 }
 
-export function createFrame(initialUnits = 120): Frame {
-  return {
-    points: new Float32Array(Math.max(2, initialUnits) * 3),
-    intensity: new Float32Array(Math.max(2, initialUnits)),
-    count: 0,
-  };
+// A stereo output has no beam blanking. Visit the nearest available end
+// of each wire, then resample the entire connected route by arc length.
+function pathFor(step: Step) {
+  if (step.shape === "custom" && step.path) {
+    return step.path.map(([x, y]) => ({ x, y, z: 0 }));
+  }
+  const scene = step.spatial && scenes[step.shape];
+  if (!scene) return null;
+  const remaining = scene.map(c => c.points.slice());
+  const path = remaining.shift()!;
+  while (remaining.length) {
+    const end = path.at(-1)!;
+    let best = Infinity, index = 0, reverse = false;
+    remaining.forEach((points, i) => {
+      const first = distance(end, points[0]);
+      const last = distance(end, points.at(-1)!);
+      if (Math.min(first, last) < best) {
+        best = Math.min(first, last);
+        index = i;
+        reverse = last < first;
+      }
+    });
+    const [next] = remaining.splice(index, 1);
+    path.push(...(reverse ? next.reverse() : next));
+  }
+  return path;
+}
+
+function resample(path: Point3D[], count: number) {
+  const points = [...path, path[0]];
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) {
+    lengths.push(lengths[i - 1] + distance(points[i - 1], points[i]));
+  }
+  let end = 1;
+  return Array.from({ length: count }, (_, i) => {
+    const d = lengths.at(-1)! * i / count;
+    while (end < points.length - 1 && lengths[end] < d) end++;
+    const from = points[end - 1], to = points[end];
+    const f = (d - lengths[end - 1]) / (lengths[end] - lengths[end - 1] || 1);
+    return { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f, z: from.z + (to.z - from.z) * f };
+  });
+}
+
+const tables = new WeakMap<Step, Point3D[]>();
+
+function wavetable(step: Step) {
+  const cached = tables.get(step);
+  if (cached) return cached;
+  const path = pathFor(step);
+  const count = size / step.copies;
+  const points = path ? resample(path, count) : Array.from({ length: count }, (_, i) => curve(step, i / count));
+  // Remove DC before projecting. Use one scale for all axes to keep proportions.
+  const center = { x: 0, y: 0, z: 0 };
+  for (const p of points) {
+    center.x += p.x / count;
+    center.y += p.y / count;
+    center.z += p.z / count;
+  }
+  let peak = 0.001;
+  for (const p of points) {
+    p.x -= center.x;
+    p.y -= center.y;
+    p.z = step.spatial ? p.z - center.z : 0;
+    peak = Math.max(peak, Math.hypot(p.x, p.y, p.z));
+  }
+  const raw: Point3D[] = [];
+  for (let i = 0; i < step.copies; i++) {
+    const layout = copyLayout(i, step.copies);
+    const scale = layout.scale / peak;
+    for (const p of points) {
+      raw.push({ x: layout.center.x + p.x * scale, y: layout.center.y + p.y * scale, z: p.z * scale });
+    }
+  }
+  // Circular smoothing softens corners and copy transitions at higher pitches.
+  const radius = Math.ceil(size * hz(step.midi) / rate);
+  const table = raw.map((_, i) => {
+    const p = { x: 0, y: 0, z: 0 };
+    for (let j = -radius; j <= radius; j++) {
+      const v = raw[(i + j + size) % size];
+      const weight = (radius + 1 - Math.abs(j)) / (radius + 1) ** 2;
+      p.x += v.x * weight;
+      p.y += v.y * weight;
+      p.z += v.z * weight;
+    }
+    return p;
+  });
+  const limit = Math.max(1, ...table.map(p => Math.hypot(p.x, p.y, p.z)));
+  for (const p of table) {
+    p.x /= limit;
+    p.y /= limit;
+    p.z /= limit;
+  }
+  tables.set(step, table);
+  return table;
+}
+
+// The preview, note thumbnails and audio render all use this sampler.
+// One turn of the table takes exactly 1 / hz seconds.
+export function trace(step: Step, length: number, seconds: number, envelope = false) {
+  const out = stereo(length);
+  if (step.rest) return out;
+  const table = wavetable(step);
+  const gain = step.level / 100;
+  const delta = !envelope ? size / length : size * hz(step.midi) / rate;
+  const gate = length * step.gate / 100;
+  const attack = Math.min(rate * 0.005, gate * 0.2);
+  const release = Math.min(rate * 0.034, gate * 0.45);
+  const end = !envelope ? length : Math.floor(gate);
+  for (let i = 0; i < end; i++) {
+    const position = i * delta;
+    const index = Math.floor(position);
+    const a = table[index % size], b = table[(index + 1) % size];
+    const f = position - index;
+    let x = a.x + (b.x - a.x) * f;
+    let y = a.y + (b.y - a.y) * f;
+    const time = seconds + (!envelope ? 0 : i / rate);
+    const motion = time * step.spin * rad;
+    if (step.spatial) {
+      const z = a.z + (b.z - a.z) * f;
+      const yaw = 0.66 + motion, pitch = -0.48 + 0.43 * sin(motion);
+      const depth = z * cos(yaw) - x * sin(yaw);
+      x = x * cos(yaw) + z * sin(yaw);
+      y = y * cos(pitch) - depth * sin(pitch);
+    }
+    const angle = step.angle * rad + motion * (step.spatial ? 0.25 : 1);
+    let amp = gain;
+    if (envelope) {
+      const env = Math.min(1, i / attack, (end - 1 - i) / release);
+      amp *= 0.5 - 0.5 * cos(Math.PI * env);
+    }
+    out.left[i] = (x * cos(angle) - y * sin(angle)) * amp;
+    out.right[i] = (y * cos(angle) + x * sin(angle)) * amp;
+  }
+  return out;
+}
+
+export const stepFrames = (bpm: number) => rate * 30 / bpm;
+export function renderStep(song: Song, index: number) {
+  const stride = stepFrames(song.bpm);
+  const offset = Math.round(index * stride);
+  const count = Math.round((index + 1) * stride) - offset;
+  return trace(song.steps[index], count, offset / rate, true);
+}
+
+// While editing, copy unchanged notes verbatim from the currently playing
+// buffer. This keeps a slider drag from re-synthesizing up to 48 s of audio.
+export function renderSong(song: Song, previous?: { song: Song; pcm: Stereo }) {
+  const stride = stepFrames(song.bpm);
+  const out = stereo(Math.round(stride * song.steps.length));
+  song.steps.forEach((step, index) => {
+    const offset = Math.round(index * stride);
+    if (previous && previous.song.bpm === song.bpm && previous.song.steps[index] === step) {
+      const end = Math.round((index + 1) * stride);
+      out.left.set(previous.pcm.left.subarray(offset, end), offset);
+      out.right.set(previous.pcm.right.subarray(offset, end), offset);
+      return;
+    }
+    const note = renderStep(song, index);
+    out.left.set(note.left, offset);
+    out.right.set(note.right, offset);
+  });
+  return out;
+}
+
+export function windowAt(buffer: Stereo, frame: number, midi: number): Stereo {
+  const end = Math.min(buffer.left.length, frame + 1);
+  const start = Math.max(0, end - Math.ceil(rate / hz(midi)) - 1);
+  return { left: buffer.left.subarray(start, end), right: buffer.right.subarray(start, end) };
+}
+
+export function wav({ left, right }: Stereo) {
+  const bytes = new ArrayBuffer(44 + left.length * 4);
+  const view = new DataView(bytes);
+  const label = (offset: number, text: string) =>
+    [...text].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
+  label(0, "RIFF");
+  view.setUint32(4, bytes.byteLength - 8, true);
+  label(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 2, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 4, true);
+  view.setUint16(32, 4, true);
+  view.setUint16(34, 16, true);
+  label(36, "data");
+  view.setUint32(40, left.length * 4, true);
+  for (let i = 0; i < left.length; i++) {
+    view.setInt16(44 + i * 4, Math.round(left[i] * 32767), true);
+    view.setInt16(46 + i * 4, Math.round(right[i] * 32767), true);
+  }
+  return bytes;
 }

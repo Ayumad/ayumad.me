@@ -1,126 +1,169 @@
-/**
- * useScope.ts — React binding. One hook, one clock, adapter swap on mode change.
- * Settings live in a reducer; the site preference supplies the adapter.
- */
+import { useEffect, useRef, useState } from "react";
+import { rate, renderSong, renderStep, stepFrames, type Stereo } from "./signal";
+import type { Song } from "./score";
 
-import { useEffect, useRef, useReducer, useState } from "react";
-import { startClock, type ClockHandle } from "./clock";
-import { asciiAdapter, canvasAdapter, type Adapter } from "./adapters";
-import type { RenderMode } from "../renderMode";
-import type { SignalSettings } from "./signal";
-
-export interface ScopeState {
-  settings: SignalSettings;
-  units: number;
+interface Voice {
+  source: AudioBufferSourceNode;
+  fade: GainNode;
+  song: Song;
+  pcm: Stereo;
+  start: number;
+  stride: number;
 }
 
-type Action =
-  | { type: "settings"; patch: Partial<SignalSettings> }
-  | { type: "units"; units: number };
+export function audioBuffer(context: AudioContext, pcm: Stereo) {
+  const buffer = context.createBuffer(2, pcm.left.length, rate);
+  buffer.getChannelData(0).set(pcm.left);
+  buffer.getChannelData(1).set(pcm.right);
+  return buffer;
+}
 
-function reducer(state: ScopeState, action: Action): ScopeState {
-  switch (action.type) {
-    case "settings":
-      return { ...state, settings: { ...state.settings, ...action.patch } };
-    case "units":
-      return { ...state, units: action.units };
+function release(voice: Voice, now: number) {
+  voice.source.onended = null;
+  voice.fade.gain.cancelScheduledValues(now);
+  voice.fade.gain.setValueAtTime(voice.fade.gain.value, now);
+  voice.fade.gain.linearRampToValueAtTime(0, now + 0.012);
+  voice.source.stop(now + 0.013);
+}
+
+// Playback and display use the Web Audio clock, including after an edit.
+// The monitor gain is deliberately downstream of the exported signal.
+class Transport {
+  context = new AudioContext();
+  monitor = this.context.createGain();
+  voice?: Voice;
+  solo?: AudioBufferSourceNode;
+  pausedAt = 0;
+  constructor() {
+    this.monitor.gain.value = 0;
+    this.monitor.connect(this.context.destination);
+  }
+  position() {
+    const v = this.voice;
+    if (!v) return this.pausedAt;
+    const elapsed = Math.max(0, Math.floor((this.context.currentTime - v.start) * rate));
+    return (elapsed % v.pcm.left.length) / v.stride;
+  }
+  preview(note: Stereo) {
+    this.solo?.stop();
+    const source = this.context.createBufferSource();
+    source.buffer = audioBuffer(this.context, note);
+    source.connect(this.monitor);
+    source.start();
+    this.solo = source;
+  }
+  play(song: Song, loop: boolean, end: () => void) {
+    this.solo?.stop();
+    const pcm = renderSong(song, this.voice);
+    const ctx = this.context;
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuffer(ctx, pcm);
+    source.loop = loop;
+    const fade = ctx.createGain();
+    source.connect(fade).connect(this.monitor);
+    const stride = stepFrames(song.bpm);
+    const offset = Math.floor((this.position() % song.steps.length) * stride) / rate;
+    const now = ctx.currentTime;
+    if (this.voice) release(this.voice, now);
+    fade.gain.setValueAtTime(0, now);
+    fade.gain.linearRampToValueAtTime(1, now + 0.012);
+    source.onended = () => {
+      if (this.voice?.source !== source) return;
+      this.voice = undefined;
+      this.pausedAt = 0;
+      end();
+    };
+    source.start(now, offset);
+    this.voice = { source, fade, pcm, song, start: now - offset, stride };
+  }
+  stop(pause = false) {
+    this.solo?.stop();
+    this.pausedAt = pause ? this.position() : 0;
+    if (this.voice) release(this.voice, this.context.currentTime);
+    this.voice = undefined;
   }
 }
 
-export function useScope(initial: ScopeState, mode: RenderMode, playing: boolean, energy: number) {
-  const [state, dispatch] = useReducer(reducer, initial);
-  const hostRef = useRef<HTMLDivElement>(null);
-  const preRef = useRef<HTMLPreElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const clockRef = useRef<ClockHandle | null>(null);
-  const current = useRef({ state, playing, energy });
-  useEffect(() => {
-    current.current = { state, playing, energy };
-    clockRef.current?.setPlaying(playing);
-    clockRef.current?.renderOnce();
-  }, [state, playing, energy]);
+export function useScope(song: Song) {
+  const player = useRef<Transport | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [loop, setLoop] = useState(true);
+  const [volume, setVolume] = useState(18);
+  const [error, setError] = useState("");
+  const [head, setHead] = useState(-1);
 
-  // Grid metrics for the ASCII adapter — measured from the real host element
-  // after layout settles, and re-measured on resize. (A mount-time useMemo
-  // ran before CSS applied and locked in a tiny 54x16 grid.)
-  const [grid, setGrid] = useState({ cols: 80, rows: 24 });
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    const measure = () => {
-      const target = preRef.current ?? host;
-      const preFont = getComputedStyle(target);
-      const probe = document.createElement("span");
-      probe.style.fontFamily = preFont.fontFamily;
-      probe.style.fontSize = preFont.fontSize;
-      probe.style.fontWeight = preFont.fontWeight;
-      probe.style.lineHeight = preFont.lineHeight;
-      probe.style.whiteSpace = "pre";
-      probe.style.position = "absolute";
-      probe.style.visibility = "hidden";
-      probe.textContent = "@".repeat(10);
-      document.body.appendChild(probe);
-      const rect = probe.getBoundingClientRect();
-      const cw = rect.width / 10 || 7;
-      const rh = parseFloat(preFont.lineHeight) || rect.height || cw * 1.15;
-      probe.remove();
-      const w = host.clientWidth || 800;
-      const h = host.clientHeight || 400;
-      setGrid((prev) => {
-        const next = {
-          cols: Math.max(24, Math.floor(w / cw)),
-          rows: Math.max(12, Math.floor(h / rh)),
-        };
-        return next.cols === prev.cols && next.rows === prev.rows ? prev : next;
+  function stop(pause = false) {
+    player.current?.stop(pause);
+    setPlaying(false);
+    if (!pause) setHead(-1);
+  }
+
+  function play(solo?: number) {
+    if (playing && solo === undefined) return stop(true);
+    try {
+      const transport = player.current ??= new Transport();
+      void transport.context.resume().catch(() => {
+        if (player.current !== transport) return;
+        stop();
+        setError("Audio blocked. Enable sound in your browser or render a WAV.");
       });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(host);
-    return () => ro.disconnect();
-  }, [mode]);
+      setError("");
+      if (solo !== undefined) {
+        stop();
+        transport.monitor.gain.setTargetAtTime(volume / 1000, transport.context.currentTime, 0.008);
+        transport.preview(renderStep(song, solo));
+      } else {
+        setPlaying(true);
+      }
+    } catch {
+      setError("Audio unavailable. You can still edit and render a WAV.");
+    }
+  }
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
+    const transport = player.current;
+    if (!transport) return;
+    transport.monitor.gain.setTargetAtTime(volume / 1000, transport.context.currentTime, 0.008);
+    if (transport.voice) transport.voice.source.loop = loop;
+  }, [volume, loop, playing]);
 
-    let adapter: Adapter;
-    if (mode === "ascii") {
-      const pre = preRef.current;
-      if (!pre) return;
-      adapter = asciiAdapter(pre, grid.cols, grid.rows);
-    } else {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      adapter = canvasAdapter(canvas, {
-        mode,
-        trails: mode === "particles",
+  useEffect(() => {
+    const transport = player.current;
+    if (!playing || !transport) return;
+    try {
+      transport.play(song, loop, () => {
+        setPlaying(false);
+        setHead(-1);
       });
+    } catch {
+      queueMicrotask(() => {
+        if (player.current !== transport) return;
+        stop();
+        setError("Playback failed. You can still edit and render a WAV.");
+      });
+      return;
     }
 
-    const ro = new ResizeObserver(() => {
-      adapter.resize?.();
-      clockRef.current?.renderOnce();
-    });
-    ro.observe(host);
-
-    clockRef.current = startClock({
-      canvas: host,
-      settings: () => current.current.state.settings,
-      units: () => current.current.state.units,
-      energy: () => current.current.energy,
-      draw: (frame) => adapter.draw(frame),
-    });
-
-    clockRef.current.setPlaying(current.current.playing);
-
-    return () => {
-      clockRef.current?.stop();
-      clockRef.current = null;
-      ro.disconnect();
-      adapter.destroy?.();
+    let id = 0, last = -1;
+    const tick = () => {
+      if (!transport.voice) return;
+      const next = Math.min(song.steps.length - 1, Math.floor(transport.position()));
+      if (next !== last) setHead(last = next);
+      id = requestAnimationFrame(tick);
     };
-  }, [mode, grid.cols, grid.rows]);
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [song, playing, loop]);
 
-  return { state, dispatch, hostRef, preRef, canvasRef };
+  useEffect(() => () => {
+    const transport = player.current;
+    if (!transport) return;
+    transport.stop();
+    void transport.context.close();
+    player.current = null;
+  }, []);
+
+  return { player, playing, play, stop, head, loop, setLoop, volume, setVolume, error };
 }
+
+export type Playback = ReturnType<typeof useScope>;

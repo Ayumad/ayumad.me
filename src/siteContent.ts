@@ -124,7 +124,7 @@ export const pageMeta: Record<string, { title: string; description: string }> = 
   },
   "/renderer": {
     title: "Renderer — Ayumad.me",
-    description: "A dedicated XY oscilloscope renderer: one signal, one clock, five display adapters.",
+    description: "Compose oscilloscope music with an XY step sequencer, draw waveforms, and render stereo WAV files.",
   },
   "/resume": {
     title: "Resume — Ayumad.me",

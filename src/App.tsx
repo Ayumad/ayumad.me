@@ -902,7 +902,7 @@ export function RoutedSite() {
               <Route path="/resume" element={<ResumePage />} />
               <Route path="/renderer" element={
                 <Suspense fallback={<p className="label">Loading renderer…</p>}>
-                  <SpotifyPlaybackProvider><RendererPage /></SpotifyPlaybackProvider>
+                  <RendererPage />
                 </Suspense>
               } />
               <Route path="/taste" element={<Navigate to="/about#taste" replace />} />

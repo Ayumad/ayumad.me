@@ -50,7 +50,7 @@ export function CommandPalette({
       { id: "p-journal", group: "Pages", title: "Journal", meta: "/journal", keywords: "blog writing essays daily", run: () => go("/journal") },
       { id: "p-about", group: "Pages", title: "About", meta: "/about", keywords: "bio contact taste spotify", run: () => go("/about") },
       { id: "p-resume", group: "Pages", title: "Resume / CV", meta: "/resume", keywords: "cv hiring recruiter experience education", run: () => go("/resume") },
-      { id: "p-renderer", group: "Pages", title: "Renderer", meta: "/renderer", keywords: "xy oscilloscope crt canvas", run: () => go("/renderer") },
+      { id: "p-renderer", group: "Pages", title: "Renderer", meta: "/renderer", keywords: "xy oscilloscope crt music studio sequencer wav", run: () => go("/renderer") },
       { id: "p-ai", group: "Pages", title: "AI Engineering Curriculum", meta: "/ai", keywords: "wiki notes llm agents rag", run: () => go("/ai") },
       { id: "p-status", group: "Pages", title: "System Status", meta: "/status", keywords: "homelab ops proxmox hermes", run: () => go("/status") },
       { id: "p-dashboard", group: "Pages", title: "Life Dashboard", meta: "/dashboard", keywords: "wallboard telemetry", run: () => go("/dashboard") },
