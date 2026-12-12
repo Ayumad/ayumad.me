@@ -842,10 +842,14 @@
     const { macCpu, p520Load, up, total } = values;
     const serverDown = data.homelab?.reachable === false;
     const degraded = total > 0 && Number.isFinite(up) && up < total;
+    // Linux load is a count of runnable or blocked tasks, not a percentage.
+    const threads = data.homelab?.host?.cores;
+    const server = !data.errors?.homelab && !serverDown && p520Load >= 0 && Number.isFinite(threads) && threads > 0
+      ? clamp(p520Load / threads) : null;
     const signal = confluence.update(data, {
       active: values.activeRuns,
       mac: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100),
-      server: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
+      server,
       warning: serverDown || (!data.errors?.homelab && degraded),
       workstation: data.public ? [] : machines.history(),
       failing: values.failing,

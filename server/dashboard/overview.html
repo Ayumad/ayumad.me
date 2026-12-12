@@ -1378,7 +1378,7 @@ function createHermesFlow(canvas, wall) {
       reading = {};
       lastResult = null;
       samples.clear();
-      swell = 0;
+      pace = swell = 0;
       surface.fill(0);
       velocity.fill(0);
       drive.fill(0);
@@ -1420,6 +1420,7 @@ function createHermesFlow(canvas, wall) {
   let speed = 0;
   let energy = 0;
   let swell = 0;
+  let pace = 0;
   // Fixed-step 2D damped wave equation. Displacement and velocity live on
   // the contour grid, independent of the screen resolution and frame rate.
   const columns = 145;
@@ -1449,7 +1450,7 @@ function createHermesFlow(canvas, wall) {
       elapsed += 1 / 60;
       for (let i = 0; i < drive.length; i++) {
         // A light background swell keeps idle water moving. Telemetry adds energy.
-        const force = .005 + .013 * drive[i] + .007 * swell;
+        const force = .0013 + .014 * drive[i] + .012 * swell;
         disturb(i, force * Math.sin(elapsed * (3.6 + i * .9) + i * 2));
       }
       // Zero normal slope reflects waves at the walls. Courant number
@@ -1495,22 +1496,30 @@ function createHermesFlow(canvas, wall) {
       if (sample.level !== null) row.machine = Math.max(row.machine ?? 0, sample.level);
       row.presence = Math.max(row.presence ?? 0, sample.presence ?? 0);
     }
-    // A single busy host makes a local peak. Simultaneous activity lifts the whole field.
+    // Ignore background utilization below 8%. A saturated device should
+    // dominate even if nobody is typing and the other hosts are idle.
+    const pressure = value => clamp(((value ?? 0) - .08) / .92);
     swell = 0;
     drive.fill(0);
     terrain.forEach((row, i) => {
       const jobs = clamp((row.active ?? 0) / 4);
-      const input = row.presence ?? 0;
-      const load = Math.max(row.machine ?? 0, row.mac ?? 0, row.server ?? 0);
-      row.intensity = clamp(.52 * input + .38 * load + .36 * jobs);
+      const macLoad = pressure(row.mac);
+      const serverLoad = pressure(row.server);
+      const workstationLoad = pressure(row.machine);
+      const peak = Math.max(macLoad, serverLoad, workstationLoad);
+      const other = macLoad + serverLoad + workstationLoad - peak;
+      const input = .06 * (row.presence ?? 0);
+      row.intensity = clamp(.84 * peak + .12 * other + .48 * jobs + input);
+      row.sources = [macLoad, clamp(serverLoad + .6 * jobs), clamp(workstationLoad + input)];
       if (i >= 4) return;
       const weight = 1 - i / 4;
       swell = Math.max(swell, row.intensity * weight);
-      drive[0] = Math.max(drive[0], weight * (row.mac ?? 0));
-      drive[1] = Math.max(drive[1], weight * clamp(.65 * (row.server ?? 0) + jobs));
-      drive[2] = Math.max(drive[2], weight * clamp(.65 * (row.machine ?? 0) + .75 * input));
+      for (let j = 0; j < drive.length; j++) drive[j] = Math.max(drive[j], weight * row.sources[j]);
     });
-    if (!elapsed && !stale && Number.isFinite(time)) advanceWater(3);
+    if (!elapsed && !stale && Number.isFinite(time)) {
+      pace = swell;
+      advanceWater(3);
+    }
     canvas.dataset.swell = String(Math.round(swell * 100));
     canvas.dataset.strips = String(terrain.filter(row => row.mac != null || row.server != null || row.machine != null).length);
   }
@@ -1526,11 +1535,7 @@ function createHermesFlow(canvas, wall) {
       const y = .943 - .245 * depth;
       const known = row.mac != null || row.server != null || row.machine != null || row.active != null || row.presence > 0;
       const activity = Math.max(row.intensity ?? 0, swell * Math.exp(-depth * 6));
-      const heights = [
-        .084 * (row.mac ?? 0),
-        .054 * (row.server ?? 0) + .05 * clamp((row.active ?? 0) / 4),
-        .074 * (row.machine ?? 0) + .064 * (row.presence ?? 0),
-      ];
+      const heights = row.sources ?? [0, 0, 0];
       ctx.beginPath();
       ctx.moveTo(-1, height + 12);
       for (let k = 0; k <= steps; k++) {
@@ -1539,7 +1544,7 @@ function createHermesFlow(canvas, wall) {
         let h = .092 * Math.tanh(displacement) + .035 * activity;
         for (let i = 0; i < 3; i++) {
           const d = (x - peaks[i]) * 8;
-          h += heights[i] * Math.exp(-d * d);
+          h += .085 * heights[i] * Math.exp(-d * d);
         }
         h *= 1 - .52 * depth;
         ctx.lineTo(x * width, (y - h) * height);
@@ -1692,7 +1697,10 @@ function createHermesFlow(canvas, wall) {
     if (!previousFrame || now - previousFrame >= interval) {
       const dt = previousFrame ? Math.min(.14, (now - previousFrame) / 1000) * (night ? .5 : 1) : 0;
       clock += dt;
-      advanceWater(dt);
+      // Change simulated time independently of the knot and render cadence.
+      // Ease into a load spike, then let the existing waves settle as it ends.
+      pace += (swell - pace) * (1 - Math.exp(-dt * 1.4));
+      advanceWater(dt * (.4 + 1.05 * pace));
       const target = faded ? 0 : .075 + .14 * energy + .055 * Math.min(6, reading.active ?? 0);
       speed += (target - speed) * (1 - Math.exp(-dt * 1.5));
       rotation += dt * speed;
@@ -2729,10 +2737,14 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const { macCpu, p520Load, up, total } = values;
     const serverDown = data.homelab?.reachable === false;
     const degraded = total > 0 && Number.isFinite(up) && up < total;
+    // Linux load is a count of runnable or blocked tasks, not a percentage.
+    const threads = data.homelab?.host?.cores;
+    const server = !data.errors?.homelab && !serverDown && p520Load >= 0 && Number.isFinite(threads) && threads > 0
+      ? clamp(p520Load / threads) : null;
     const signal = confluence.update(data, {
       active: values.activeRuns,
       mac: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100),
-      server: data.errors?.homelab || serverDown || !(p520Load >= 0) ? null : p520Load / (1 + p520Load),
+      server,
       warning: serverDown || (!data.errors?.homelab && degraded),
       workstation: data.public ? [] : machines.history(),
       failing: values.failing,

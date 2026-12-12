@@ -90,10 +90,11 @@ try {
   const full = structuredClone(payload);
   await page.setViewportSize({ width: 1920, height: 1080 });
   // Hold hardware load constant while changing only the last input, lock state and jobs.
-  async function measureSwell(input, runs = 0, age = 0) {
+  async function measureSwell(input, runs = 0, age = 0, host = null) {
     payload = structuredClone(full);
     payload.generated_at = new Date(+now - age).toISOString();
     payload.hermes.active_runs = runs;
+    if (host) payload.homelab = { host };
     payload.machine_resources.machines[0].samples = [{
       sampled_at: +now - age, cpu_pct: 5, unlocked: true, ...input,
     }];
@@ -109,7 +110,13 @@ try {
   assert(idle < fading && fading < handsOn);
   assert.equal(await measureSwell({ last_input_at: +now, unlocked: false }), idle);
   assert.equal(await measureSwell({ last_input_at: +now - 90000 }), idle);
-  assert(await measureSwell({ gpu_pct: 90 }) > idle);
+  const medium = await measureSwell({ cpu_pct: 50 });
+  const heavy = await measureSwell({ gpu_pct: 95 });
+  assert(handsOn <= 10 && medium > 30 && medium < 55 && heavy > 75,
+    "hardware pressure must outweigh recent input even on an unattended machine");
+  const lightServer = await measureSwell({}, 0, 0, { load: [3], cores: 12 });
+  const saturatedServer = await measureSwell({}, 0, 0, { load: [12], cores: 12 });
+  assert(lightServer < 20 && saturatedServer > 80, "host load must scale with available threads");
   assert(await measureSwell({ last_input_at: +now }, 4) > handsOn);
   const recorded = await measureSwell({ last_input_at: +now }, 4);
   assert.equal(await measureSwell({ last_input_at: +now - 1200000 }, 4, 1200000), recorded,
