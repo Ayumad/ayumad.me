@@ -142,7 +142,7 @@
     if (data.public || data.errors?.tasks) return { tasks: [], overdue: reported, tonight: 0 };
     const snapshot = new Date(data.generated_at ?? NaN);
     const snapshotDay = Number.isFinite(+snapshot) ? clockDate(snapshot) : "";
-    const tasks = list(data.tasks?.items).map((item) => ({ item, ...deadlineOf(item, today, minute, snapshotDay) }));
+    const tasks = list(data.tasks?.items).filter(item => !Number.isFinite(Date.parse(item.completed_at))).map((item) => ({ item, ...deadlineOf(item, today, minute, snapshotDay) }));
     // Replace only the flags for tasks included in this snapshot's item list.
     const flagged = tasks.filter(({ item }) => item.overdue === true).length;
     const verified = tasks.filter(({ overdue }) => overdue).length;
@@ -291,32 +291,16 @@
       });
     }
 
-    const codex = data.codex ?? {};
-    const cloudTasks = list(codex.tasks).filter((task) =>
-      /running|in.?progress|queued|pending/i.test(String(task?.status ?? "")));
-    const latestWork = [
-      { items: cloudTasks, source: "Codex Cloud", cloud: true },
-      { items: list(codex.recent), source: "Codex session" },
-      { items: list(codex.remote), source: "Codex account" },
-    ].flatMap(({ items, source, cloud = false }) => items.map((item) => {
-      const title = clean(item?.label) || clean(item?.title);
-      const reportedAge = count(item?.age_min);
-      const age = ageInSeconds(Date.parse(item?.updated_at), now)
-        ?? (reportedAge === undefined || snapshotAge === null ? null : reportedAge * 60 + snapshotAge);
-      const t3 = item?.source === "t3";
-      const running = t3 && item.status === "running" && age !== null && age <= 3600;
-      const score = running ? 106 : cloud ? 105 : age <= 3600 ? 94 : age <= 3 * 3600 ? 88 : 78;
-      return { item, title, source: t3 ? "T3 Code" : source, cloud, running, age, score };
-    })).filter(({ title, age, cloud }) => title && (cloud || (age !== null && age <= 12 * 3600)))
-      .sort((a, b) => b.score - a.score || (a.age ?? Infinity) - (b.age ?? Infinity))[0];
+    const latestWork = codingSessions(data)
+      .filter(work => work.age <= (work.running ? 3600 : 1800))
+      .sort((a, b) => Number(b.running) - Number(a.running) || a.age - b.age)[0];
     if (latestWork) {
-      const { item, title, source, cloud, running, age, score } = latestWork;
+      const { item, title, source, running, age } = latestWork;
       candidates.push({
         hub: "projects", item, kicker: item.source === "t3" ? "T3 Code" : "Codex",
         title: shorten(title, 44),
-        detail: [source, age === null ? "active" : ageText(age), cloud || running ? item.status : null].filter(Boolean).join(" · "),
-        tone: "cyan",
-        score,
+        detail: [source, ageText(age), running ? item.status : null].filter(Boolean).join(" · "),
+        tone: "cyan", score: running ? 106 : 94,
       });
     }
 
@@ -620,20 +604,80 @@
     }
   }
 
+  function activityTime(item, data) {
+    const stamp = Date.parse(item.updated_at);
+    if (Number.isFinite(stamp)) return stamp;
+    const age = count(item.age_min);
+    return age === undefined ? NaN : Date.parse(data.generated_at) - age * 60000;
+  }
+
+  function codingSessions(data) {
+    if (data.public || data.errors?.codex) return [];
+    const now = Date.now();
+    const codex = data.codex ?? {};
+    return [
+      [list(codex.tasks), "Codex Cloud"],
+      [list(codex.recent), "Codex session"],
+      [list(codex.remote), "Codex account"],
+    ].flatMap(([items, origin]) => items.flatMap(item => {
+      const title = clean(item.label) || clean(item.title);
+      const running = /^(running|in[ _-]?progress|active)$/i.test(item.status);
+      if (!title || /^(queued|pending)$/i.test(item.status)) return [];
+      const recorded = activityTime(item, data);
+      let stamp = recorded;
+      if (!Number.isFinite(stamp) && running) stamp = Date.parse(data.generated_at);
+      if (!Number.isFinite(stamp) || stamp > now) return [];
+      const source = item.source === "t3" ? "T3 Code" : origin;
+      return [{ item, title, source, running, recorded, age: ageInSeconds(stamp, now) }];
+    }));
+  }
+
   function projectPulse(data) {
     if (data.public) return null;
-    const candidates = list(data.projects).filter((project) => {
-      if (!project?.name || !["active", "in-progress"].includes(project.status)) return false;
-      return !/^\d\d\s|^workshop\s|^intro to\s/i.test(project.name);
+    const now = Date.now();
+    const key = value => clean(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const candidates = list(data.projects).filter(project =>
+      project.name && ["active", "in-progress"].includes(project.status)
+      && !/^\d\d\s|^workshop\s|^intro to\s/i.test(project.name)
+    ).map(project => {
+      const stamp = Date.parse(project.updated);
+      const names = [project.name, project.repo, ...list(project.aliases)].map(key).filter(Boolean);
+      if (names.includes("personal website") || names.includes("ayumad me")) names.push("ayumad me", "ayumad ayumad me");
+      return { project, names, stamp: stamp <= now ? stamp : -Infinity };
     });
-    const updated = (project) => Date.parse(project.updated) || -Infinity;
-    return candidates.sort((a, b) => updated(b) - updated(a)
-      || a.name.localeCompare(b.name))[0] ?? null;
+
+    function record(item, title, source, stamp) {
+      if (!Number.isFinite(stamp) || stamp > now) return;
+      const explicit = key(item.project ?? item.project_name ?? item.repo);
+      const label = key(title);
+      const matches = candidates.filter(({ names }) => names.some(name => explicit
+        ? explicit === name
+        : label === name || (name.length >= 5 && (" " + label + " ").includes(" " + name + " "))));
+      if (matches.length !== 1 || stamp <= matches[0].stamp) return;
+      Object.assign(matches[0], { stamp, source, title: clean(title) });
+    }
+
+    for (const item of list(data.website_activity)) {
+      record(item, item.title, item.source, Date.parse(item.updated_at));
+    }
+    for (const work of codingSessions(data)) {
+      record(work.item, work.title, work.source, work.recorded);
+    }
+    for (const note of list(data.errors?.recent ? null : data.recent)) {
+      if (/project/i.test(note.folder) || note.project) record(note, note.label, "Note", activityTime(note, data));
+    }
+    if (!data.errors?.tasks) {
+      for (const task of [...list(data.tasks?.items), ...list(data.tasks?.completed)]) {
+        record(task, task.title, "Completed", Date.parse(task.completed_at));
+      }
+    }
+    return candidates.sort((a, b) => b.stamp - a.stamp || a.project.name.localeCompare(b.project.name))[0];
   }
 
   function renderProjectPulse(data, values, today) {
     const panel = $("project-pulse");
-    const project = projectPulse(data);
+    const pulse = projectPulse(data);
+    const project = pulse?.project;
     const status = panelState("projects", data.public ? values.projects : project ? 1 : undefined);
     panel.dataset.state = status;
     setText($("projectlabel"), data.public ? "Projects" : "Project pulse");
@@ -643,13 +687,20 @@
     const message = $("project-message");
     message.hidden = Boolean(data.public || project);
     setText(message, status === "error" ? "Unavailable" : state.data ? "No active project details" : DASH);
-    if (!project) return;
-    const age = relativeDays(project.updated, today);
-    const ageDays = Number.isFinite(age) ? Math.max(0, -age) : null;
-    setText($("projectstatus"), String(project.status ?? "active").toUpperCase());
-    setText($("projectage"), ageDays === null ? DASH : ageDays === 0 ? "TOUCHED TODAY" : `TOUCHED ${ageDays}D AGO`);
+    if (!project) {
+      for (const id of ["projectname", "projectstatus", "projectage", "projectnext", "projectactions"]) setText($(id), "");
+      $("projectnext").removeAttribute("title");
+      return;
+    }
+    const { stamp, source, title } = pulse;
+    const seconds = ageInSeconds(stamp, Date.now());
+    const dateOnly = !source && /^\d{4}-\d{2}-\d{2}$/.test(project.updated);
+    const days = seconds === null ? null : -relativeDays(dateOnly ? project.updated : clockDate(new Date(stamp)), today);
+    const age = days === null ? DASH : days > 0 ? days + "d ago" : dateOnly ? "Today" : ageText(seconds);
+    setText($("projectstatus"), source || "Project record");
+    setText($("projectage"), age);
     setText($("projectname"), shorten(project.name, 42));
-    const next = clean(project.next_action) || clean(project.summary) || "No open action";
+    const next = (title && title !== project.name ? title : "") || clean(project.next_action) || clean(project.summary) || "No open action";
     setText($("projectnext"), shorten(next, 92));
     $("projectnext").title = next;
     setText($("projectactions"), metric(count(project.open_actions), "open"));

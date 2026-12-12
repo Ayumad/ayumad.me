@@ -63,6 +63,39 @@ try {
   await page.waitForTimeout(350);
   assert.equal(before === await frame(), false, "the field should move");
 
+  const ago = minutes => new Date(+now - minutes * 60000).toISOString();
+  const work = {
+    ...snapshot, public: false,
+    projects: [
+      { name: "RetroPie CRT Setup", status: "active", updated: "2026-12-04" },
+      { name: "Personal Website", status: "active", updated: "2026-12-01", open_actions: 2 },
+    ],
+    codex: { recent: [{ title: "Older thread", source: "t3", age_min: 180 }] },
+    website_activity: [{ title: "Tune the waves", repo: "Ayumad/ayumad.me", source: "Commit", updated_at: ago(8) }],
+  };
+  async function checkProject(changes, name, source) {
+    payload = { ...work, ...changes };
+    await page.goto("https://example.test/dashboard");
+    await page.waitForFunction(() => document.querySelector("#source").textContent === "Snapshot");
+    assert.equal(await page.locator("#projectname").textContent(), name);
+    assert.equal(await page.locator("#projectstatus").textContent(), source);
+  }
+  await checkProject({}, "Personal Website", "Commit");
+  assert.equal(await page.locator("#projectage").textContent(), "8m ago");
+  assert.equal(await page.locator("#projectnext").textContent(), "Tune the waves");
+  assert.notEqual(await page.locator("#focustitle").textContent(), "Older thread");
+  await checkProject({ recent: [{ label: "RetroPie CRT Setup", folder: "Projects", age_min: 3 }] },
+    "RetroPie CRT Setup", "Note");
+  await checkProject({ tasks: { completed: [{ project: "RetroPie CRT Setup", title: "Calibrate CRT", completed_at: ago(2) }] } },
+    "RetroPie CRT Setup", "Completed");
+  await checkProject({ codex: { tasks: [{ title: "Fix RetroPie CRT Setup", status: "running", updated_at: ago(1) }],
+    recent: [{ title: "Personal Website", source: "t3", status: "running", age_min: 4 }] } },
+    "RetroPie CRT Setup", "Codex Cloud");
+  assert.equal(await page.locator("#focustitle").textContent(), "Fix RetroPie CRT Setup");
+  await checkProject({ codex: { recent: [{ title: "RetroPie CRT Setup and Personal Website", age_min: 1 }] } },
+    "Personal Website", "Commit");
+  await checkProject({ website_activity: [] }, "RetroPie CRT Setup", "Project record");
+
   // Fill both rails and wrap the focus title to catch footer collisions.
   payload = {
     ...snapshot, public: false,

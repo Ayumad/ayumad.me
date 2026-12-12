@@ -6,7 +6,7 @@ import { readSnapshot } from "./snapshot.js";
 const n = (v: any) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
-  const raw = await readSnapshot(env);
+  const raw = await readSnapshot(env, false);
   if (!raw) return null;
 
   let v1: any;

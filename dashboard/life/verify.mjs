@@ -197,7 +197,7 @@ try {
     const weekend = name.startsWith("weekend");
     assert.equal(result.source, isPublic ? "PUBLIC" : options.wall ? "LIVE" : "SNAPSHOT");
     assert(result.focus.slice(0, isPublic ? 2 : 3).every(Boolean));
-    assert(["WORKING ON", "DUE SOON", "CODEX", "LIKELY", "NOW", "NEXT"].includes(result.focus[0]));
+    assert(["WORKING ON", "DUE SOON", "CODEX", "T3 CODE", "LIKELY", "NOW", "NEXT"].includes(result.focus[0]));
     assert.equal(result.todayLabel, "NEXT UP");
     assert.equal(result.trackHidden, true);
     assert.equal(result.schoolLabel, weekend ? "PROJECTS" : "SCHOOL DEADLINES");

@@ -96,11 +96,13 @@ vi.mock("./snapshot", () => {
 });
 
 import { readPublicSnapshot } from "./public";
+import { readSnapshot } from "./snapshot";
 
 describe("public dashboard projection", () => {
   it("keeps counts and health, strips names, addresses, tasks and school detail", async () => {
     const text = await readPublicSnapshot({});
     expect(text).toBeTruthy();
+    expect(readSnapshot).toHaveBeenCalledWith({}, false);
     const out = JSON.parse(text!);
     expect(out.public).toBe(true);
     expect(out.hermes.cron_total).toBe(41);
