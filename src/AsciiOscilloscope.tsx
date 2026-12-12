@@ -1,25 +1,28 @@
-import { useRef, useState, type ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { Link } from "react-router-dom";
 import { useRendererPreference } from "./preferences";
 import { renderModes } from "./renderMode";
 import { Editor, IconButton, Slider, Tempo, Thumbnail } from "./renderer-v2/Controls";
 import ScopeDisplay from "./renderer-v2/ScopeDisplay";
 import { download, useProject } from "./renderer-v2/project";
-import { barSize, example, examples, maxBars, pad, parseSong, pitch, shapes, shuffle, type Song, type Step } from "./renderer-v2/score";
+import { barSize, maxBars, pad, pitch, shapes, shuffle, sweepBar, synth, type Song, type Step } from "./renderer-v2/score";
 import { renderSong, wav } from "./renderer-v2/signal";
 import { useScope } from "./renderer-v2/useScope";
+import type { ProjectProps } from "./renderer-v2/ProjectFiles";
 import type { VideoProps } from "./renderer-v2/VideoExport";
 import "./renderer-v2/scope.css";
 
-export default function AsciiOscilloscope({ video: Video }: { video?: ComponentType<VideoProps> }) {
+export default function AsciiOscilloscope({ video: Video, project: Project }: {
+  video?: ComponentType<VideoProps>; project?: ComponentType<ProjectProps>;
+}) {
   const studio = !!Video;
   const { renderMode, setRenderMode } = useRendererPreference();
   const { song, selected, past, future, warning, dispatch } = useProject();
   const [drawing, setDrawing] = useState(false);
+  const [barMode, setBarMode] = useState(false);
   const [units, setUnits] = useState(studio ? 192 : 144);
   const [notice, setNotice] = useState("");
   const audio = useScope(song);
-  const upload = useRef<HTMLInputElement>(null);
   const step = song.steps[selected];
   const bars = song.steps.length / barSize;
   const bar = Math.floor(selected / barSize);
@@ -52,23 +55,13 @@ export default function AsciiOscilloscope({ video: Video }: { video?: ComponentT
   }
 
   function append(empty: boolean) {
-    const next = empty ? notes.map(s => ({ ...s, rest: true })) : notes;
+    const next = empty ? notes.map(s => ({ ...s, rest: true, spatial: true })) : notes;
     edit({ ...song, steps: [...song.steps, ...next] }, song.steps.length);
   }
 
   function load(next: Song) {
     audio.stop();
     edit(next, 0);
-  }
-
-  async function open(file: File) {
-    try {
-      if (file.size > 2_000_000) throw new Error();
-      load(parseSong(await file.text()));
-      setNotice("Project opened.");
-    } catch {
-      setNotice("Could not open this project. Choose an XY Vector JSON file under 2 MB.");
-    }
   }
 
   function exportWav() {
@@ -99,26 +92,10 @@ export default function AsciiOscilloscope({ video: Video }: { video?: ComponentT
     <figure className={"xy " + (studio ? "xy-studio" : "hero-art oscilloscope")} aria-labelledby="oscilloscope-description">
       <figcaption id="oscilloscope-description" className="sr-only">
         An interactive real-time ASCII XY oscilloscope and music sequencer. Select a step to edit its note and shape.
-        Press Play to listen. Stereo WAV files carry X on the left and Y on the right.
+        Drag across the display to play harmonics. Press Play to listen to your score. Stereo WAV files carry X on the left and Y on the right.
       </figcaption>
-      {studio && <div className="xy-project">
-        <label>Load example
-          <select aria-label="Load example" value="" onChange={event => load(example(event.target.value as typeof examples[number]))}>
-            <option disabled value="">Choose…</option>
-            {examples.map(name => <option key={name}>{name}</option>)}
-          </select>
-        </label>
-        <button type="button" onClick={() => load({ ...song, steps: example().steps.map(s => ({ ...s, rest: true })) })}>New</button>
-        <button type="button" onClick={() => upload.current?.click()}>Open</button>
-        <input ref={upload} type="file" hidden aria-label="Open project" accept=".json,application/json" onChange={event => {
-          const file = event.target.files?.[0];
-          if (file) void open(file);
-          event.target.value = "";
-        }} />
-        <button type="button" onClick={() => {
-          download(new Blob([JSON.stringify(song)], { type: "application/json" }), "json");
-          setNotice("Project saved as JSON.");
-        }}>Save project</button>
+      {Project && <div className="xy-project">
+        <Project song={song} load={load} message={setNotice} />
         {undo}
         <span className="xy-saved">{warning ? "Session only" : "Autosaved locally"}</span>
       </div>}
@@ -135,7 +112,14 @@ export default function AsciiOscilloscope({ video: Video }: { video?: ComponentT
           </>}
         </div>
         <ScopeDisplay audio={audio} song={song} selected={selected} units={units} drawing={drawing}
-          onDraw={path => patch({ shape: "custom", path, rest: false, spatial: false, angle: 0, spin: 0, copies: 1 })} />
+          bar={barMode}
+          write={points => {
+            if (barMode) {
+              replaceBar(sweepBar(notes, points, step.midi));
+              setBarMode(false);
+            } else patch(synth(step, points.at(-1)!.tone));
+          }}
+          onDraw={path => patch({ shape: "custom", path, rest: false, spatial: true, angle: 0, copies: 1, tone: undefined, sweep: undefined })} />
       </div>
 
       <div className="xy-transport">
@@ -198,11 +182,16 @@ export default function AsciiOscilloscope({ video: Video }: { video?: ComponentT
             const steps = song.steps.map((s, i) => i < start || i >= start + barSize ? s :
               { ...step, midi: s.midi, gate: s.gate, level: s.level, rest: s.rest });
             edit({ ...song, steps });
-          }}>Apply shape to bar</button>}
+          }}>Copy tone to bar</button>}
         </div>
         <Editor step={step} studio={studio} patch={patch} drawing={drawing} units={units} setUnits={setUnits}
+          bar={barMode} toggleBar={() => {
+            audio.stop();
+            setDrawing(false);
+            setBarMode(!barMode);
+          }}
           preview={() => { setDrawing(false); audio.play(selected); }}
-          draw={() => { audio.stop(); setDrawing(!drawing); }} />
+          draw={() => { audio.stop(); setBarMode(false); setDrawing(!drawing); }} />
       </div>
       <div className="xy-status" role="status">
         {audio.error || notice || warning || (silent ? "Set a pitch or switch off Rest to add sound." : "")}

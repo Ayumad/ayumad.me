@@ -3,7 +3,7 @@ export const shapes = {
   circle: "Circle", figure8: "Figure 8", lissajous: "Lissajous", spiral: "Spiral",
   star: "Star", hex: "Hexagon", square: "Square", triangle: "Triangle",
   wave: "Wave", mobius: "Möbius", octahedron: "Octahedron", icosahedron: "Icosahedron",
-  custom: "Drawing",
+  custom: "Drawing", synth: "Harmonics",
 };
 
 export type Shape = keyof typeof shapes;
@@ -22,6 +22,8 @@ export interface Step {
   y: number;
   phase: number;
   path?: Point[];
+  tone?: Point;
+  sweep?: Point;
 }
 
 export interface Song {
@@ -40,11 +42,12 @@ export const pad = (n: number) => String(n).padStart(2, "0");
 
 export function voice(shape: Shape, midi: number): Step {
   return {
-    shape, midi, rest: false, spatial: ["mobius", "octahedron", "icosahedron"].includes(shape),
+    shape, midi, rest: false, spatial: true, tone: shape === "synth" ? defaultTone : undefined,
     level: 94, gate: 94, spin: 24, angle: 0, copies: 1, x: 3, y: 2, phase: 45,
   };
 }
 
+// Previous versions saved their examples even if the visitor made no edits.
 const phrases = {
   "Night bloom": {
     bpm: 96, notes: [33, 40, 45, 48, 43, 40, 38, 40],
@@ -59,9 +62,9 @@ const phrases = {
     shapes: ["circle", "figure8", "lissajous", "circle", "knot", "circle", "figure8", "spiral"],
   },
 } as const;
-export const examples = Object.keys(phrases) as Array<keyof typeof phrases>;
+const examples = Object.keys(phrases) as Array<keyof typeof phrases>;
 
-export function example(name: keyof typeof phrases = "Night bloom"): Song {
+function legacyExample(name: keyof typeof phrases): Song {
   const phrase = phrases[name];
   return {
     version: 1, bpm: phrase.bpm,
@@ -73,14 +76,65 @@ export function example(name: keyof typeof phrases = "Night bloom"): Song {
   };
 }
 
+export function isOldExample(json: string) {
+  return examples.some(name => {
+    const song = legacyExample(name);
+    song.steps.forEach(s => { s.spatial = false; });
+    return json === JSON.stringify(song);
+  });
+}
+
+export const harmonic = (x: number) => 2 + x * 12;
+export const defaultTone: Point = [0.5, 0.78];
+
+export function synth(step: Step, tone: Point, sweep?: Point): Step {
+  return { ...step, rest: false, shape: "synth", tone, sweep, path: undefined,
+    spatial: step.shape === "synth" ? step.spatial : true };
+}
+
+// Height also plays a two-octave minor pentatonic scale in bar mode.
+export function melody(y: number, root: number) {
+  const degrees = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
+  return Math.min(root, 48) + degrees[Math.round(y * (degrees.length - 1))];
+}
+
+export type MotionPoint = { tone: Point; time: number };
+export function sweepBar(bar: Step[], points: MotionPoint[], root: number) {
+  const duration = points.at(-1)!.time - points[0].time;
+  let i = 0;
+  function at(t: number): Point {
+    const time = t * duration + points[0].time;
+    while (i + 1 < points.length && points[i + 1].time <= time) i++;
+    const a = points[i], b = points[i + 1];
+    if (!b) return a.tone;
+    const u = (time - a.time) / (b.time - a.time);
+    return [a.tone[0] * (1 - u) + b.tone[0] * u, a.tone[1] * (1 - u) + b.tone[1] * u];
+  }
+  return bar.map((s, index) => {
+    const tone = at(index / barSize);
+    const end = at((index + 1) / barSize);
+    return { ...synth(s, tone, end), midi: melody(tone[1], root) };
+  });
+}
+
+export function example(): Song {
+  const steps = [33, 40, 45, 48, 43, 40, 38, 40].map((midi, i) => {
+    const t = Math.PI * i / 4;
+    const tone: Point = [0.5 + 0.39 * Math.sin(t), 0.6 + 0.4 * Math.cos(t * 3)];
+    return { ...synth(voice("synth", midi), tone), gate: i % 2 ? 80 : 98, level: i % 2 ? 80 : 96 };
+  });
+  return { version: 1, bpm: 96, steps };
+}
+
 export function shuffle(bar: Step[]) {
-  const palette: Shape[] = ["bloom", "circle", "orbit", "knot", "triangle", "rose", "star", "figure8", "spiral", "lissajous"];
-  const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
-  const root = pick([31, 33, 36, 38, 40]);
-  return bar.map((_, i) => ({
-    ...voice(pick(palette), root + (i === 0 ? 0 : pick([3, 5, 7, 10, 12, 15]))),
-    gate: pick([62, 85, 94, 99]), spin: pick([-42, 16, 32, 60]), level: pick([78, 88, 95]),
+  const motion = Array.from({ length: 5 }, (_, time): MotionPoint => ({
+    time, tone: [Math.random(), Math.random() * 0.9 + 0.05],
   }));
+  return sweepBar(bar.map(step => voice("synth", step.midi)), motion, 28 + Math.floor(Math.random() * 12));
+}
+
+function validTone(p: unknown) {
+  return Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 1);
 }
 
 function inRange(n: unknown, min: number, max: number): n is number {
@@ -90,6 +144,8 @@ function inRange(n: unknown, min: number, max: number): n is number {
 // Limit both the audio allocation and the cost of resampling an imported path.
 function validStep(s: Step) {
   return s && typeof s.shape === "string" && Object.hasOwn(shapes, s.shape)
+    && (s.tone === undefined ? s.shape !== "synth" : validTone(s.tone))
+    && (s.sweep === undefined || validTone(s.sweep))
     && typeof s.rest === "boolean" && typeof s.spatial === "boolean"
     && inRange(s.midi, 21, 72) && inRange(s.level, 1, 100) && inRange(s.gate, 10, 100)
     && inRange(s.spin, -180, 180) && inRange(s.angle, -180, 180) && [1, 2, 4, 8].includes(s.copies)

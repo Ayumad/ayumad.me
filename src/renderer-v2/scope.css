@@ -332,3 +332,77 @@
 @media (prefers-reduced-motion: reduce) {
   .xy-overlay .xy-freeze { display: none; }
 }
+
+.xy-tone-pad {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.xy-tone-pad:focus-visible { outline-offset: -2px; }
+.xy-pointer {
+  position: absolute;
+  pointer-events: none;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, 50%);
+  border: 1px solid var(--cyan);
+}
+.xy-pointer::before, .xy-pointer::after {
+  content: "";
+  background: var(--cyan);
+  position: absolute;
+  top: 6px;
+  left: -6px;
+  width: 25px;
+  height: 1px;
+}
+.xy-pointer::after { transform: rotate(90deg); }
+.xy-prompt {
+  position: absolute;
+  pointer-events: none;
+  bottom: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface);
+  font-size: 0.7rem;
+}
+.xy-voice .xy-write { flex: auto; }
+.xy-project > strong { margin-right: 14px; }
+.xy-studio .xy-slider span { min-width: 8ch; }
+@container xy (max-width: 525px) {
+  .xy-project > strong { display: none; }
+  .xy-prompt { font-size: 0.6rem; }
+}
+
+.xy-source { display: flex; border: 1px solid var(--line); margin-left: auto; margin-right: 16px; }
+.xy-source button {
+  cursor: pointer;
+  border: 0;
+  background: var(--bg);
+  color: var(--soft);
+  padding: 0 16px;
+  min-height: 40px;
+  font: 600 0.75rem var(--mono);
+}
+.xy-source button[aria-pressed=true] { background: var(--surface-2); color: var(--cyan); }
+.xy-source button:hover { color: var(--text); }
+.xy-file { border: 1px solid var(--line); grid-template-rows: auto clamp(310px, 60vh, 810px) auto auto auto; }
+.xy-file .xy-empty { display: grid; height: 100%; place-items: center; letter-spacing: 0.1em; }
+.xy-file .xy-project > span { overflow-wrap: anywhere; }
+.xy-file .xy-project > button:first-child { color: var(--cyan); }
+.xy-file .xy-slider { flex: 1; padding: 0 10px; }
+.xy-file .xy-slider span { flex: none; white-space: nowrap; }
+.xy-file .xy-slider output { white-space: nowrap; min-width: auto; }
+.xy-file .xy-transport { flex-wrap: wrap; }
+@media (max-width: 750px) {
+  .xy-heading { flex-wrap: wrap; }
+  .xy-source { order: 1; width: 100%; margin: 0; }
+  .xy-source button { flex: 1; }
+  .xy-file { grid-template-rows: auto clamp(288px, 92vw, 440px) auto auto auto; }
+  .xy-file .xy-slider { order: 1; flex: 0 0 100%; padding: 0; }
+  .xy-file .xy-modes { width: 100%; justify-content: space-between; }
+}

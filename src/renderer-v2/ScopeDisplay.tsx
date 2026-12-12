@@ -4,8 +4,9 @@ import { useRenderMode } from "../renderMode";
 import { useThemePreference } from "../preferences";
 import { characters, paint, palette } from "./adapters";
 import { startClock } from "./clock";
-import { hz, pitch, shapes, type Point, type Song } from "./score";
-import { rate, trace, windowAt, type Stereo } from "./signal";
+import { harmonic, hz, pitch, shapes, type MotionPoint, type Point, type Song } from "./score";
+import TonePad, { type Preview } from "./TonePad";
+import { rate, trace, windowAt, type Trace } from "./signal";
 import type { Playback } from "./useScope";
 
 interface Props {
@@ -14,10 +15,12 @@ interface Props {
   audio: Playback;
   units: number;
   drawing: boolean;
+  bar: boolean;
+  write: (points: MotionPoint[]) => void;
   onDraw: (path: Point[]) => void;
 }
 
-export default function ScopeDisplay({ song, selected, audio, units, drawing, onDraw }: Props) {
+export default function ScopeDisplay({ song, selected, audio, units, drawing, onDraw, bar, write }: Props) {
   const { player, head, playing } = audio;
   const mode = useRenderMode();
   const { theme } = useThemePreference();
@@ -28,9 +31,13 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
   const canvas = useRef<HTMLCanvasElement>(null);
   const pre = useRef<HTMLPreElement>(null);
   const time = useRef(0);
+  const rotation = useRef(0);
   const stroke = useRef<Point[]>([]);
   const pen = useRef<SVGPolylineElement>(null);
-  const step = song.steps[playing && head >= 0 ? head : selected] ?? song.steps[0];
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const step = preview?.step ?? song.steps[playing && head >= 0 ? head : selected] ?? song.steps[0];
+  const start = selected * 30 / song.bpm;
+  const tone = step.shape === "synth" ? step.tone : undefined;
 
   useEffect(() => {
     const host = stage.current, screen = canvas.current, grid = pre.current;
@@ -38,47 +45,57 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
     const ctx = typeof CanvasRenderingContext2D === "undefined" ? null : screen.getContext("2d");
     const colors = palette(host);
     let w = 0, h = 0;
-    let frames: Stereo[] = [];
+    let frames: Trace[] = [];
     let lastIndex = -1;
     const draw = (dt: number) => {
       const transport = player.current;
       const voice = transport?.voice;
-      let pcm: Stereo;
-      if (playing && voice && !drawing) {
+      let pcm: Trace;
+      let seconds: number;
+      if (playing && voice && !drawing && !preview) {
         const position = transport.position();
         const idx = Math.min(song.steps.length - 1, Math.floor(position));
         const frame = Math.floor(position * voice.stride);
         if (idx !== lastIndex) frames = [];
         lastIndex = idx;
-        pcm = windowAt(voice.pcm, frame, song.steps[idx].midi);
+        pcm = windowAt(voice.pcm, frame, song.steps[idx].midi, Math.round(idx * voice.stride));
+        seconds = frame / rate;
       } else {
-        if (!drawing && !reduced && !frozen) time.current += dt;
-        pcm = trace(song.steps[selected], Math.ceil(rate / hz(song.steps[selected].midi)), time.current);
+        const elapsed = !drawing && !reduced && !frozen ? dt : 0;
+        time.current += elapsed;
+        rotation.current = preview ? 0 : rotation.current + elapsed;
+        seconds = time.current;
+        pcm = trace(step, Math.ceil(rate / hz(step.midi)) + 1, start + rotation.current);
       }
       frames.unshift(pcm);
       frames.length = Math.min(frames.length, reduced ? 1 : 4);
-      if (ctx) paint(ctx, w, h, frames, mode, colors, units, grid);
+      if (ctx) paint(ctx, w, h, frames, mode, colors, units, reduced ? 0 : seconds, grid);
       else if (grid) grid.textContent = characters(frames, w, h, units).lines.join("\n");
     };
     const measure = () => {
       w = host.clientWidth || 600;
       h = host.clientHeight || 360;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
-      screen.width = Math.round(w * ratio);
-      screen.height = Math.round(h * ratio);
+      const width = Math.round(w * ratio), height = Math.round(h * ratio);
+      if (screen.width !== width) screen.width = width;
+      if (screen.height !== height) screen.height = height;
       ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
-      draw(0);
     };
     measure();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (w === host.clientWidth && h === host.clientHeight) return;
+      measure();
+      draw(0);
+    });
     observer?.observe(host);
-    const moving = !reduced && !frozen && step.spin !== 0 && !step.rest;
+    const animated = mode === "glitch" || mode === "particles";
+    const moving = !reduced && !frozen && !step.rest && (animated || step.spin !== 0);
     const stop = startClock(host, !drawing && (playing || moving), draw);
     return () => {
       stop();
       observer?.disconnect();
     };
-  }, [song, selected, mode, theme, units, drawing, reduced, frozen, player, playing, step]);
+  }, [song, selected, mode, theme, units, drawing, reduced, frozen, player, playing, step, preview, start]);
 
   useEffect(() => {
     const changed = () => setFull(document.fullscreenElement === stage.current);
@@ -99,12 +116,16 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
   }
 
   return (
-    <div ref={stage} className="xy-display" data-mode={mode}>
+    <div ref={stage} className="xy-display" data-mode={mode} data-dimension={step.spatial ? "3d" : "2d"}>
       <canvas ref={canvas} aria-hidden="true" />
       {mode === "ascii" && <pre ref={pre} className="oscilloscope-grid" aria-hidden="true"
         data-dimension={step.spatial ? "3d" : "2d"} />}
+      {!drawing && <TonePad audio={audio} step={song.steps[selected]} seconds={start} bar={bar}
+        preview={setPreview} write={write} />}
+      {preview && tone && <i className="xy-pointer" style={{ left: tone[0] * 100 + "%", bottom: tone[1] * 100 + "%" }} />}
       <div className="xy-readout" aria-hidden="true">
-        <span>{step.rest ? "Rest" : shapes[step.shape]} / {step.spatial ? "3D" : "2D"}</span>
+        <span>{step.spatial ? "3D" : "2D"} / {step.rest ? "Rest" : tone ?
+          "H " + harmonic(tone[0]).toFixed(1) + " · " + Math.round(tone[1] * 100) + "%" : shapes[step.shape]}</span>
         <span>{step.rest ? "—" : pitch(step.midi) + " · " + Number(hz(step.midi).toFixed(2)) + " Hz"}</span>
       </div>
       {drawing && <svg className="xy-pad" aria-label="Draw a continuous path" viewBox="-100 -100 200 200"
@@ -128,6 +149,10 @@ export default function ScopeDisplay({ song, selected, audio, units, drawing, on
       {drawing && <span className="xy-hint">Draw one stroke · ends connect</span>}
       {step.rest && !drawing && <span className="xy-hint">Rest</span>}
       <div className="xy-channels" aria-hidden="true"><span>X / L</span><span>Y / R</span></div>
+      {!drawing && !playing && <span className="xy-prompt">
+        {bar ? (preview?.held ? "Release to write bar" : "Sweep to write bar") :
+          (preview?.held ? "Release to set note" : preview ? "→ Harmonic · ↑ Depth" : "Drag to play")}
+      </span>}
       <div className="xy-overlay">
         {!playing && !drawing && <button className="xy-freeze" type="button" aria-label={frozen ? "Run animation" : "Pause animation"}
           title={frozen ? "Run animation" : "Pause animation"} onClick={() => setFrozen(!frozen)}>

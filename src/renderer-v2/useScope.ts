@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { rate, renderSong, renderStep, stepFrames, type Stereo } from "./signal";
-import type { Song } from "./score";
+import { rate, renderSong, renderStep, stepFrames, trace, type Stereo } from "./signal";
+import { hz, type Song, type Step } from "./score";
 
 interface Voice {
   source: AudioBufferSourceNode;
@@ -18,7 +18,7 @@ export function audioBuffer(context: AudioContext, pcm: Stereo) {
   return buffer;
 }
 
-function release(voice: Voice, now: number) {
+function release(voice: Pick<Voice, "fade" | "source">, now: number) {
   voice.source.onended = null;
   voice.fade.gain.cancelScheduledValues(now);
   voice.fade.gain.setValueAtTime(voice.fade.gain.value, now);
@@ -33,6 +33,9 @@ class Transport {
   monitor = this.context.createGain();
   voice?: Voice;
   solo?: AudioBufferSourceNode;
+  held?: Pick<Voice, "fade" | "source">;
+  phase = 0;
+  last = 0;
   pausedAt = 0;
   constructor() {
     this.monitor.gain.value = 0;
@@ -44,6 +47,32 @@ class Transport {
     const elapsed = Math.max(0, Math.floor((this.context.currentTime - v.start) * rate));
     return (elapsed % v.pcm.left.length) / v.stride;
   }
+  // Loop one projected waveform at the note frequency. Keep phase continuous
+  // and crossfade briefly when a drag changes the waveform or pitch.
+  hold(step: Step, time: number) {
+    const ctx = this.context;
+    const cycle = trace(step, 1025, time);
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuffer(ctx, { left: cycle.left.subarray(0, 1024), right: cycle.right.subarray(0, 1024) });
+    source.loop = true;
+    source.playbackRate.value = hz(step.midi) * 1024 / rate;
+    const fade = ctx.createGain();
+    source.connect(fade).connect(this.monitor);
+    const now = ctx.currentTime;
+    if (this.held) {
+      this.phase = (this.phase + (now - this.last) * this.held.source.playbackRate.value) % source.buffer.duration;
+      release(this.held, now);
+    } else this.phase = 0;
+    this.last = now;
+    fade.gain.setValueAtTime(0, now);
+    fade.gain.linearRampToValueAtTime(1, now + 0.012);
+    source.start(now, this.phase);
+    this.held = { source, fade };
+  }
+  lift() {
+    if (this.held) release(this.held, this.context.currentTime);
+    this.held = undefined;
+  }
   preview(note: Stereo) {
     this.solo?.stop();
     const source = this.context.createBufferSource();
@@ -53,6 +82,7 @@ class Transport {
     this.solo = source;
   }
   play(song: Song, loop: boolean, end: () => void) {
+    this.lift();
     this.solo?.stop();
     const pcm = renderSong(song, this.voice);
     const ctx = this.context;
@@ -77,6 +107,7 @@ class Transport {
     this.voice = { source, fade, pcm, song, start: now - offset, stride };
   }
   stop(pause = false) {
+    this.lift();
     this.solo?.stop();
     this.pausedAt = pause ? this.position() : 0;
     if (this.voice) release(this.voice, this.context.currentTime);
@@ -98,8 +129,7 @@ export function useScope(song: Song) {
     if (!pause) setHead(-1);
   }
 
-  function play(solo?: number) {
-    if (playing && solo === undefined) return stop(true);
+  function enable() {
     try {
       const transport = player.current ??= new Transport();
       void transport.context.resume().catch(() => {
@@ -108,16 +138,26 @@ export function useScope(song: Song) {
         setError("Audio blocked. Enable sound in your browser or render a WAV.");
       });
       setError("");
-      if (solo !== undefined) {
-        stop();
-        transport.monitor.gain.setTargetAtTime(volume / 1000, transport.context.currentTime, 0.008);
-        transport.preview(renderStep(song, solo));
-      } else {
-        setPlaying(true);
-      }
+      transport.monitor.gain.setTargetAtTime(volume / 1000, transport.context.currentTime, 0.008);
+      return transport;
     } catch {
       setError("Audio unavailable. You can still edit and render a WAV.");
     }
+  }
+
+  function play(solo?: number) {
+    if (playing && solo === undefined) return stop(true);
+    const transport = enable();
+    if (!transport) return;
+    if (solo !== undefined) {
+      stop();
+      transport.preview(renderStep(song, solo));
+    } else setPlaying(true);
+  }
+
+  function beginGesture() {
+    stop();
+    enable();
   }
 
   useEffect(() => {
@@ -163,7 +203,7 @@ export function useScope(song: Song) {
     player.current = null;
   }, []);
 
-  return { player, playing, play, stop, head, loop, setLoop, volume, setVolume, error };
+  return { player, playing, play, stop, beginGesture, head, loop, setLoop, volume, setVolume, error };
 }
 
 export type Playback = ReturnType<typeof useScope>;

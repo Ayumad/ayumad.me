@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useRenderMode } from "../renderMode";
-import { hz, pitch, shapes, voice, type Shape, type Step } from "./score";
+import { defaultTone, harmonic, hz, pitch, synth, type Step } from "./score";
 import { trace } from "./signal";
 
 export function IconButton({ name, onClick, active, children, disabled }: {
@@ -55,29 +55,25 @@ interface EditorProps {
   patch: (patch: Partial<Step>, group?: string) => void;
   drawing: boolean;
   draw: () => void;
+  bar: boolean;
+  toggleBar: () => void;
   preview: () => void;
   units: number;
   setUnits: (value: number) => void;
 }
 
-export function Editor({ step, studio, patch, drawing, draw, preview, units, setUnits }: EditorProps) {
+export function Editor({ step, studio, patch, drawing, draw, bar, toggleBar, preview, units, setUnits }: EditorProps) {
   const mode = useRenderMode();
   function slider(key: "level" | "spin" | "angle" | "gate" | "x" | "y" | "phase",
     label: string, min: number, max: number, unit = "") {
     return <Slider label={label} min={min} max={max} unit={unit} value={step[key]}
       change={n => patch({ [key]: n, rest: false }, key)} />;
   }
+  const [x, y] = step.tone ?? defaultTone;
   return <div className="xy-editor">
     <div className="xy-voice">
-      <label><span>Shape</span>
-        <select value={step.shape} aria-label="Shape" onChange={event => {
-          const shape = event.target.value as Shape;
-          patch({ shape, rest: false, spatial: step.spatial || voice(shape, step.midi).spatial });
-        }}>
-          {Object.entries(shapes).map(([id, name]) =>
-            id !== "custom" || step.path ? <option key={id} value={id}>{name}</option> : null)}
-        </select>
-      </label>
+      <button type="button" className="xy-write" aria-pressed={bar} onClick={toggleBar}
+        title="Drag on the scope to write eight notes">{bar ? "Cancel sweep" : "Sweep bar"}</button>
       <IconButton name={step.spatial ? "Show 2D geometry" : "Show 3D geometry"} active={step.spatial}
         onClick={() => patch({ spatial: !step.spatial, rest: false })}>3D</IconButton>
       <IconButton name="Rest" active={step.rest} onClick={() => patch({ rest: !step.rest })}>Rest</IconButton>
@@ -100,6 +96,13 @@ export function Editor({ step, studio, patch, drawing, draw, preview, units, set
           {Array.from({ length: 52 }, (_, i) => <option key={i} value={i + 21}>{pitch(i + 21)}</option>)}
         </select>
       </div>
+      {step.shape === "synth" && <div className="xy-ratios">
+        <Slider label="Harmonic" value={Math.round(1000 * x)} min={0} max={1000}
+          formatted={harmonic(x).toFixed(2)}
+          change={n => patch(synth(step, [n / 1000, y], step.sweep), "harmonic")} />
+        <Slider label="Depth" value={Math.round(y * 100)} min={0} max={100} unit="%"
+          change={n => patch(synth(step, [x, n / 100], step.sweep), "depth")} />
+      </div>}
       {step.shape === "lissajous" && <div className="xy-ratios">
         {slider("x", "X ratio", 1, 12)}
         {slider("y", "Y ratio", 1, 12)}

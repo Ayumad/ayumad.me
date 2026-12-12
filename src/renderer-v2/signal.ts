@@ -1,5 +1,5 @@
 import { copyLayout, scenes, type Point3D } from "./geometry";
-import { hz, type Song, type Step } from "./score";
+import { defaultTone, harmonic, hz, type Point, type Song, type Step } from "./score";
 
 export const rate = 48_000;
 const tau = Math.PI * 2;
@@ -23,6 +23,24 @@ function curve(step: Step, t: number): Point3D {
   const u = 1 - Math.abs(2 * t - 1);
   let x: number, y: number;
   switch (step.shape) {
+    case "synth": {
+      // Phase-locked quadrature oscillators. Crossfade adjacent integer
+      // partials so every mouse position closes exactly at the cycle seam.
+      const [horizontal, amount] = step.tone ?? defaultTone;
+      const ratio = harmonic(horizontal);
+      const n = Math.floor(ratio), blend = ratio - n;
+      const phase = tau * (horizontal + amount * 0.5);
+      const third = 0.84 * amount * amount;
+      const fundamental = 1 - third;
+      const partial = (k: number) => (k * a + phase);
+      const sum = (fn: (angle: number) => number) =>
+        (1 - blend) * fn(partial(n)) + blend * fn(partial(n + 1));
+      return {
+        x: fundamental * cos(a) + 0.62 * amount * sum(cos) + third * cos(3 * a),
+        y: fundamental * sin(a) - 0.62 * amount * sum(sin) + third * sin(3 * a),
+        z: 0.59 * amount * ((1 - blend) * sin((n + 3) * a + phase) + blend * sin((n + 4) * a + phase)),
+      };
+    }
     case "bloom":
       x = 0.64 * cos(3 * a) + 0.36 * cos(13 * a);
       y = 0.64 * sin(3 * a) + 0.36 * sin(13 * a);
@@ -77,7 +95,13 @@ function curve(step: Step, t: number): Point3D {
       y = coord(sin);
     }
   }
-  return { x, y, z: 0.36 * sin(3 * a) };
+  // Lift the analytic shapes into closed spatial curves. Use a different
+  // harmonic from the planar axes so the figure eight crosses at two depths.
+  const z = step.shape === "figure8" ? 0.42 * cos(a)
+    : step.shape === "rose" ? 0.38 * sin(4 * a)
+    : step.shape === "bloom" ? 0.4 * sin(10 * a)
+    : 0.4 * sin((Math.max(step.x, step.y) + 1) * a);
+  return { x, y, z };
 }
 
 function distance(a: Point3D, b: Point3D) {
@@ -130,12 +154,19 @@ function resample(path: Point3D[], count: number) {
 
 const tables = new WeakMap<Step, Point3D[]>();
 
-function wavetable(step: Step) {
+function wavetable(step: Step, tone?: Point) {
+  if (tone) return wavetable({ ...step, tone, sweep: undefined });
   const cached = tables.get(step);
   if (cached) return cached;
   const path = pathFor(step);
   const count = size / step.copies;
   const points = path ? resample(path, count) : Array.from({ length: count }, (_, i) => curve(step, i / count));
+  if (step.spatial && step.shape === "custom") {
+    // Give the closed stroke depth proportional to its own size, independent
+    // of pointer speed, while retaining the original path for the 2D switch.
+    const extent = Math.max(...points.map(p => distance(p, points[0])));
+    points.forEach((p, i) => { p.z = 0.16 * extent * sin(2 * tau * i / count); });
+  }
   // Remove DC before projecting. Use one scale for all axes to keep proportions.
   const center = { x: 0, y: 0, z: 0 };
   for (const p of points) {
@@ -187,8 +218,9 @@ export function trace(step: Step, length: number, seconds: number, envelope = fa
   const out = stereo(length);
   if (step.rest) return out;
   const table = wavetable(step);
+  const target = envelope && step.shape === "synth" && step.sweep ? wavetable(step, step.sweep) : null;
   const gain = step.level / 100;
-  const delta = !envelope ? size / length : size * hz(step.midi) / rate;
+  const delta = !envelope ? size / Math.max(1, length - 1) : size * hz(step.midi) / rate;
   const gate = length * step.gate / 100;
   const attack = Math.min(rate * 0.005, gate * 0.2);
   const release = Math.min(rate * 0.034, gate * 0.45);
@@ -200,11 +232,20 @@ export function trace(step: Step, length: number, seconds: number, envelope = fa
     const f = position - index;
     let x = a.x + (b.x - a.x) * f;
     let y = a.y + (b.y - a.y) * f;
+    let z = a.z + (b.z - a.z) * f;
+    if (target) {
+      const c = target[index % size], d = target[(index + 1) % size];
+      const u = i / length;
+      x += (c.x + (d.x - c.x) * f - x) * u;
+      y += (c.y + (d.y - c.y) * f - y) * u;
+      z += (c.z + (d.z - c.z) * f - z) * u;
+    }
     const time = seconds + (!envelope ? 0 : i / rate);
     const motion = time * step.spin * rad;
     if (step.spatial) {
-      const z = a.z + (b.z - a.z) * f;
-      const yaw = 0.66 + motion, pitch = -0.48 + 0.43 * sin(motion);
+      const isSynth = step.shape === "synth";
+      const yaw = (isSynth ? 0.35 : 0.66) + motion;
+      const pitch = (isSynth ? -0.3 : -0.48) + 0.43 * sin(motion);
       const depth = z * cos(yaw) - x * sin(yaw);
       x = x * cos(yaw) + z * sin(yaw);
       y = y * cos(pitch) - depth * sin(pitch);
@@ -249,10 +290,16 @@ export function renderSong(song: Song, previous?: { song: Song; pcm: Stereo }) {
   return out;
 }
 
-export function windowAt(buffer: Stereo, frame: number, midi: number): Stereo {
+export type Trace = Stereo & { origin?: number };
+
+export function windowAt(buffer: Stereo, frame: number, midi: number, offset: number): Trace {
+  const period = rate / hz(midi);
   const end = Math.min(buffer.left.length, frame + 1);
-  const start = Math.max(0, end - Math.ceil(rate / hz(midi)) - 1);
-  return { left: buffer.left.subarray(start, end), right: buffer.right.subarray(start, end) };
+  const start = Math.max(offset, end - Math.ceil(period) - 1);
+  // Anchor moving highlights to phase zero even though the audio window
+  // starts at a different point on each frame. Never pull in a prior note.
+  const origin = Math.round(offset + Math.floor((frame - offset) / period) * period) - start;
+  return { left: buffer.left.subarray(start, end), right: buffer.right.subarray(start, end), origin };
 }
 
 export function wav({ left, right }: Stereo) {

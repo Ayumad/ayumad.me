@@ -64,6 +64,10 @@ describe("Ayumad.me", () => {
     expect(frequency).toHaveValue("45");
     expect(frequency).toHaveAttribute("aria-valuetext", "A2, 110 hertz");
 
+    expect(screen.getByRole("button", { name: "Show 2D geometry" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector(".oscilloscope-grid")).toHaveAttribute("data-dimension", "3d");
+    fireEvent.click(screen.getByRole("button", { name: "Show 2D geometry" }));
+    expect(document.querySelector(".oscilloscope-grid")).toHaveAttribute("data-dimension", "2d");
     fireEvent.click(screen.getByRole("button", { name: "Show 3D geometry" }));
     expect(screen.getByRole("button", { name: "Show 2D geometry" })).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelector(".oscilloscope-grid")).toHaveAttribute("data-dimension", "3d");

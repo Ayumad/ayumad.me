@@ -5,7 +5,7 @@ import { rate, renderSong, stepFrames, trace, wav } from "./signal";
 describe("XY music", () => {
   it("maps a 220 Hz reference tone to X on the left and Y on the right", () => {
     // A3 at 220 Hz completes 11 periods every 2,400 samples.
-    const step = { ...voice("circle", 57), level: 100, spin: 0, gate: 100 };
+    const step = { ...voice("circle", 57), spatial: false, level: 100, spin: 0, gate: 100 };
     const pcm = trace(step, rate, 0, true);
     expect(pcm.left[2400]).toBeCloseTo(1, 2);
     expect(pcm.right[2400]).toBeCloseTo(0, 3);

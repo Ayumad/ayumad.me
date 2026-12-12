@@ -1,5 +1,5 @@
 import type { RenderMode } from "../renderMode";
-import type { Stereo } from "./signal";
+import type { Stereo, Trace } from "./signal";
 
 export interface Palette {
   beam: string;
@@ -91,11 +91,106 @@ function channel(ctx: Ctx, values: Float32Array, x: number, y: number, width: nu
   ctx.stroke();
 }
 
-export function paint(ctx: Ctx, w: number, h: number, frames: Stereo[], mode: RenderMode,
-  colors: Palette, units: number, pre?: HTMLPreElement | null, clean = false) {
+// Equal arc-length spacing decouples point density from the number of
+// samples in a period. Anchor the pattern to the note's phase, not the window.
+export function particles(frame: Trace, seconds: number,
+  emit: (x: number, y: number, intensity: number) => void) {
+  const { left, right, origin = 0 } = frame;
+  const lengths = new Float32Array(left.length);
+  let total = 0;
+  for (let i = 1; i < left.length; i++) {
+    total += Math.hypot(left[i] - left[i - 1], right[i] - right[i - 1]);
+    lengths[i] = total;
+  }
+  if (total < 0.001) return;
+  const count = Math.min(1400, Math.ceil(total * 32));
+  const spacing = total / count;
+  const anchor = lengths[origin] || 0;
+  let end = 1;
+  for (let i = 0; i < count; i++) {
+    const d = ((anchor + seconds * 0.38) % spacing) + i * spacing;
+    while (end < lengths.length - 1 && lengths[end] < d) end++;
+    const t = (d - lengths[end - 1]) / (lengths[end] - lengths[end - 1] || 1);
+    const x = left[end - 1] * (1 - t) + left[end] * t;
+    const y = right[end - 1] * (1 - t) + right[end] * t;
+    const p = (d - anchor) / total;
+    const pulse = Math.cos(2 * Math.PI * (p * 5 - seconds * 0.8));
+    emit(x, y, 0.5 + 0.34 * pulse + 0.16 * Math.sin(2 * Math.PI * (p * 37 + seconds)));
+  }
+}
+
+function pointTrace(ctx: Ctx, frame: Trace, r: number, colors: Palette, seconds: number, age: number) {
+  const dots = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+  particles(frame, seconds - age / 30, (x, y, intensity) => {
+    const group = Math.min(3, Math.max(0, Math.floor(intensity * 4)));
+    const size = Math.max(0.8, r / 165) * (0.8 + group * 0.38) * (age ? 0.8 : 1);
+    dots[group].moveTo(x * r + size, -y * r);
+    dots[group].arc(x * r, -y * r, size, 0, Math.PI * 2);
+  });
+  dots.forEach((path, i) => {
+    ctx.fillStyle = i ? colors.beam : colors.accent;
+    ctx.globalAlpha = [1, 0.32, 0.15, 0.07][age] * (0.58 + 0.14 * i);
+    ctx.fill(path);
+  });
+}
+
+// Clip separate horizontal slices of the actual trace. Shifting individual
+// vertices would draw diagonal lines across the gaps in the signal.
+function glitch(ctx: Ctx, frame: Trace, r: number, colors: Palette, seconds: number) {
+  const path = new Path2D();
+  let top = r, bottom = -r;
+  for (let i = 0; i < frame.left.length; i++) {
+    const y = -frame.right[i] * r;
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+    path.lineTo(frame.left[i] * r, y);
+  }
+  if (bottom <= top) return;
+  const unit = Math.max(0.8, r / 165);
+  const tick = Math.floor(seconds * 9);
+  const burst = tick % 23 >= 20;
+  const bands = burst ? 7 : 4;
+  const section = (bottom - top) / bands;
+  ctx.lineJoin = "round";
+  const slice = (y: number, height: number, shift: number) => {
+    if (height <= 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-r * 1.3, y, r * 2.6, height);
+    ctx.clip();
+    const split = unit * (shift ? -Math.sign(shift) * 8 : 2.5);
+    ctx.translate(shift + split, 0);
+    ctx.strokeStyle = colors.accent;
+    ctx.lineWidth = unit * (shift ? 2.4 : 1.35);
+    ctx.stroke(path);
+    ctx.translate(-split, 0);
+    ctx.strokeStyle = colors.beam;
+    ctx.lineWidth = unit * (shift ? 2.6 : 1.7);
+    ctx.stroke(path);
+    ctx.restore();
+  };
+  let last = top - unit * 3;
+  for (let i = 0; i < bands; i++) {
+    const seed = (tick * 71 + i * 47 + i * tick * 3) % 101;
+    const y = top + section * (i + 0.1 + 0.53 * seed / 101);
+    const height = Math.min(section * 0.35, unit * (3 + seed % 9));
+    const shift = (i % 2 ? 1 : -1) * unit * (7 + seed % 11) * (burst ? 1.65 : 1);
+    slice(last, y - last, 0);
+    slice(y, height, shift);
+    last = y + height + unit;
+  }
+  slice(last, bottom - last + 3 * unit, 0);
+}
+
+export function paint(ctx: Ctx, w: number, h: number, frames: Trace[], mode: RenderMode,
+  colors: Palette, units: number, seconds: number, pre?: HTMLPreElement | null, clean = false) {
   ctx.fillStyle = colors.surface;
   ctx.fillRect(0, 0, w, h);
-  if (!clean) graticule(ctx, w, h, colors);
+  if (!clean) {
+    ctx.globalAlpha = mode === "particles" ? 0.55 : 1;
+    graticule(ctx, w, h, colors);
+    ctx.globalAlpha = 1;
+  }
   const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) * 0.91;
   if (mode === "ascii") {
     const { font, lines } = characters(frames, w, h, units);
@@ -109,31 +204,28 @@ export function paint(ctx: Ctx, w: number, h: number, frames: Stereo[], mode: Re
       ctx.textAlign = "center";
       lines.forEach((line, i) => ctx.fillText(line, cx, cy + (i - (lines.length - 1) / 2) * font * 0.96));
     }
+  } else if (mode === "glitch" || mode === "particles") {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (mode === "glitch") glitch(ctx, frames[0], r, colors, seconds);
+    else for (let age = frames.length - 1; age >= 0; age--) {
+      pointTrace(ctx, frames[age], r, colors, seconds, age);
+    }
+    ctx.restore();
   } else {
     for (let age = frames.length - 1; age >= 0; age--) {
       const frame = frames[age];
       ctx.globalAlpha = [1, 0.38, 0.2, 0.1][age];
       ctx.fillStyle = colors.beam;
-      if (mode === "crt" || mode === "glitch") {
-        for (const offset of mode === "glitch" ? [4, 0] : [0]) {
-          ctx.beginPath();
-          ctx.strokeStyle = offset ? colors.accent : colors.beam;
-          ctx.lineWidth = Math.max(1.2, r / 140) * (age ? 0.75 : 1.45);
-          ctx.lineJoin = "round";
-          for (let i = 0; i < frame.left.length; i++) {
-            const y = cy - frame.right[i] * r;
-            const shift = offset && Math.floor(y / 8) % 7 === 0 ? 12 : offset;
-            ctx.lineTo(cx + frame.left[i] * r + shift, y);
-          }
-          ctx.stroke();
+      if (mode === "crt") {
+        ctx.beginPath();
+        ctx.strokeStyle = colors.beam;
+        ctx.lineWidth = Math.max(1.2, r / 140) * (age ? 0.75 : 1.45);
+        ctx.lineJoin = "round";
+        for (let i = 0; i < frame.left.length; i++) {
+          ctx.lineTo(cx + frame.left[i] * r, cy - frame.right[i] * r);
         }
-      } else if (mode === "particles") {
-        for (let i = 0; i < frame.left.length; i += 2) {
-          const size = (0.7 + (i * 13 % 17) / 11) * Math.max(1, r / 180);
-          ctx.beginPath();
-          ctx.arc(cx + frame.left[i] * r, cy - frame.right[i] * r, size, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.stroke();
       } else {
         const pixel = Math.max(2, Math.round(w / units * 0.65));
         walk(frame, r, (x, y) => {

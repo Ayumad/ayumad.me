@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import { example, parseSong, storageKey, type Song } from "./score";
+import { example, isOldExample, parseSong, storageKey, type Song } from "./score";
 
 interface Draft {
   song: Song;
@@ -52,7 +52,10 @@ export function useProject() {
       if (memory) return dispatch({ type: "load", draft: memory });
       const json = localStorage.getItem(storageKey);
       if (!json) return dispatch({ type: "load" });
-      const song = parseSong(json);
+      let song = parseSong(json);
+      // The previous build autosaved its untouched 2D examples on first visit.
+      // Upgrade those once without changing custom scores or file imports.
+      if (!localStorage.getItem(storageKey + "-synth") && isOldExample(json)) song = example();
       const index = Number(localStorage.getItem(storageKey + "-step"));
       const selected = Number.isInteger(index) && index >= 0 && index < song.steps.length ? index : 0;
       dispatch({ type: "load", draft: { song, selected } });
@@ -66,6 +69,7 @@ export function useProject() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(song));
       localStorage.setItem(storageKey + "-step", String(selected));
+      localStorage.setItem(storageKey + "-synth", "1");
       memory = undefined;
     } catch {
       memory = { song, selected };

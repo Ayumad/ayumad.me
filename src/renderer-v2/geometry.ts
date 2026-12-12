@@ -267,11 +267,11 @@ export const scenes: Partial<Record<Shape, Curve3D[]>> = {
   square: prismScene(4, 0.68, 0.48),
   star: prismScene(5, 0.7, 0.25, 0.31),
   hex: prismScene(6, 0.7, 0.3),
-  figure8: knotScene(),
+
   spiral: helixScene(),
   knot: knotScene(),
   orbit: orbitScene(),
-  rose: prismScene(5, 0.7, 0.2, 0.34),
+
   octahedron: octahedronScene(),
   icosahedron: icosahedronScene(),
   mobius: mobiusScene(),
