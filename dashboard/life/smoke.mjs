@@ -98,7 +98,7 @@ try {
       sampled_at: +now - age, cpu_pct: 5, unlocked: true, ...input,
     }];
     await page.goto("https://example.test/dashboard");
-    await page.locator('canvas[data-strips="' + (age ? 0 : 1) + '"]').waitFor();
+    await page.locator('canvas[data-strips="1"]').waitFor();
     return Number(await page.locator("canvas").getAttribute("data-swell"));
   }
   const idle = await measureSwell({});
@@ -111,7 +111,20 @@ try {
   assert.equal(await measureSwell({ last_input_at: +now - 90000 }), idle);
   assert(await measureSwell({ gpu_pct: 90 }) > idle);
   assert(await measureSwell({ last_input_at: +now }, 4) > handsOn);
-  assert.equal(await measureSwell({ last_input_at: +now - 960000 }, 4, 960000), 0);
+  const recorded = await measureSwell({ last_input_at: +now }, 4);
+  assert.equal(await measureSwell({ last_input_at: +now - 1200000 }, 4, 1200000), recorded,
+    "a 20-minute-old snapshot retains its recorded workstation window");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const waves = () => page.locator("canvas").evaluate(canvas => {
+    const band = document.createElement("canvas");
+    band.width = canvas.width;
+    band.height = Math.floor(canvas.height * .28);
+    band.getContext("2d").drawImage(canvas, 0, band.height - canvas.height);
+    return band.toDataURL();
+  });
+  const firstWave = await waves();
+  await page.waitForTimeout(500);
+  assert(firstWave !== await waves(), "the water must propagate between snapshots");
   full.now.services_up = 11;
   full.now.services_total = 12;
   full.tasks.items[0].due = "2026-12-10T13:15:00-08:00";

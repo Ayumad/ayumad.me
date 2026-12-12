@@ -753,7 +753,7 @@
     if (status === "stale") setText($("activity-meta"), "Stale");
   }
 
-  const confluence = createHermesFlow($("hermes-field").querySelector("canvas"));
+  const confluence = createHermesFlow($("hermes-field").querySelector("canvas"), IS_WALL);
 
   const samples = [];
 

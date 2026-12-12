@@ -98,7 +98,8 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     const stale = age > FRESH_MS;
     const inUse = latest.unlocked === true && Number.isFinite(latest.last_input_at)
       && now - latest.last_input_at <= RECENT_INPUT_MS;
-    history = machine.samples.filter(sample => now - sample.sampled_at <= HISTORY_MS)
+    const end = wall ? now : latest.sampled_at;
+    history = machine.samples.filter(sample => end - sample.sampled_at <= HISTORY_MS)
       .map(sample => {
         const loads = [sample.cpu_pct, sample.gpu_pct].filter(Number.isFinite);
         const idle = sample.sampled_at - sample.last_input_at;

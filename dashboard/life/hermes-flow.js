@@ -1,4 +1,4 @@
-function createHermesFlow(canvas) {
+function createHermesFlow(canvas, wall) {
   const ctx = canvas.getContext("2d");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const preferenceKey = "ayumad-renderer";
@@ -41,7 +41,7 @@ function createHermesFlow(canvas) {
   let lastResult = null;
   let stale = false;
   let faded = true;
-  let releases = [];
+
 
   function usePreference() {
     let saved;
@@ -64,6 +64,7 @@ function createHermesFlow(canvas) {
     reading = { active, failing, flagged: jobName(flagged), runningJob: jobName(running[0]?.job) };
 
     if (!Number.isFinite(receivedAt) || receivedAt <= sourceTime) return;
+    let completions = 0;
     for (const receipt of Array.isArray(flow?.receipts) ? flow.receipts : []) {
       if (typeof receipt?.run_id !== "string" || !Object.hasOwn(outcomes, receipt.outcome)) continue;
       const when = Date.parse(receipt.at);
@@ -76,10 +77,11 @@ function createHermesFlow(canvas) {
         lastResult = { when, text: name + " " + outcomes[receipt.outcome] };
       }
       if (receipt.outcome !== "failed" && sourceTime !== -Infinity && when > sourceTime && !stale && !motion.matches && !document.hidden) {
-        releases.push(clock);
+        completions++;
       }
     }
-    releases = releases.slice(-3);
+
+    if (completions) disturb(1, .14 + .04 * Math.min(3, completions));
     sourceTime = receivedAt;
   }
 
@@ -90,11 +92,14 @@ function createHermesFlow(canvas) {
       reading = {};
       lastResult = null;
       samples.clear();
-      smoothSwell = swell = wavePhase = 0;
+      swell = 0;
+      surface.fill(0);
+      velocity.fill(0);
+      drive.fill(0);
+      elapsed = remainder = 0;
       speed = 0;
       rotation = 0;
       seen.clear();
-      releases = [];
     }
     stale = delayed;
     recordTerrain(Date.parse(data.generated_at), mac, server, warning, workstation, unavailable ? undefined : active);
@@ -117,8 +122,8 @@ function createHermesFlow(canvas) {
     return { state, headline: headlines[state], counts: counts.join(" · "), detail, lastResult, sampledAt };
   }
 
-  // Each strip represents 20 seconds. A missing reading leaves a dim base
-  // contour rather than extending a previous workload through a gap.
+  // Each strip represents 20 seconds. Missing readings leave a dim contour
+  // with only the simulated water motion.
   const stripMs = 20000;
   const stripCount = 45;
   const samples = new Map();
@@ -129,8 +134,52 @@ function createHermesFlow(canvas) {
   let speed = 0;
   let energy = 0;
   let swell = 0;
-  let smoothSwell = 0;
-  let wavePhase = 0;
+  // Fixed-step 2D damped wave equation. Displacement and velocity live on
+  // the contour grid, independent of the screen resolution and frame rate.
+  const columns = 145;
+  const surface = new Float32Array(columns * stripCount);
+  const velocity = new Float32Array(surface.length);
+  const drive = [0, 0, 0];
+  let elapsed = 0;
+  let remainder = 0;
+
+  // Three localized sources launch circular fronts at different depths.
+  const sources = [[24, 28], [72, 16], [120, 23]].map(([cx, cy]) => {
+    const patch = [];
+    for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) {
+      patch.push([(cy + y) * columns + cx + x, Math.exp(-(x * x + y * y) / 16)]);
+    }
+    return patch;
+  });
+
+  function disturb(source, strength) {
+    for (const [index, weight] of sources[source]) velocity[index] += weight * strength;
+  }
+
+  function advanceWater(dt) {
+    remainder += dt * 60;
+    while (remainder >= 1) {
+      remainder--;
+      elapsed += 1 / 60;
+      for (let i = 0; i < drive.length; i++) {
+        // A light background swell keeps idle water moving. Telemetry adds energy.
+        const force = .005 + .013 * drive[i] + .007 * swell;
+        disturb(i, force * Math.sin(elapsed * (3.6 + i * .9) + i * 2));
+      }
+      // Zero normal slope reflects waves at the walls. Courant number
+      // sqrt(.22) stays below the two-dimensional stability limit 1/sqrt(2).
+      for (let y = 0; y < stripCount; y++) {
+        const up = y ? -columns : 0;
+        const down = y < stripCount - 1 ? columns : 0;
+        for (let x = 0, i = y * columns; x < columns; x++, i++) {
+          const laplacian = surface[x ? i - 1 : i] + surface[x < columns - 1 ? i + 1 : i]
+            + surface[i + up] + surface[i + down] - 4 * surface[i];
+          velocity[i] = .988 * velocity[i] + .22 * laplacian - .0006 * surface[i];
+        }
+      }
+      for (let i = 0; i < surface.length; i++) surface[i] += velocity[i];
+    }
+  }
   const clamp = value => Math.max(0, Math.min(1, value));
 
   function setPlayback(value) {
@@ -140,7 +189,12 @@ function createHermesFlow(canvas) {
 
   function recordTerrain(time, mac, server, warning, workstation, active) {
     const now = Date.now();
-    const bucket = Math.floor(now / stripMs);
+    // Website snapshots arrive less often than the history window. Match
+    // the graphs' recorded end times. Only the local wall advances in real time.
+    const end = wall || !Number.isFinite(time) ? now : Math.min(time, now);
+    const bucket = Math.floor(end / stripMs);
+    const machineBucket = wall || !workstation.length ? bucket
+      : Math.floor(workstation.at(-1).time / stripMs);
     bucketStart = bucket * stripMs;
     const index = Math.floor(Math.min(now, time) / stripMs);
     if (Number.isFinite(index) && index > bucket - stripCount && !stale) {
@@ -150,38 +204,42 @@ function createHermesFlow(canvas) {
     for (const id of samples.keys()) if (id <= bucket - stripCount) samples.delete(id);
     terrain = Array.from({ length: stripCount }, (_, i) => ({ ...samples.get(bucket - i) }));
     for (const sample of workstation) {
-      const row = terrain[bucket - Math.floor(sample.time / stripMs)];
+      const row = terrain[machineBucket - Math.floor(sample.time / stripMs)];
       if (!row) continue;
       if (sample.level !== null) row.machine = Math.max(row.machine ?? 0, sample.level);
       row.presence = Math.max(row.presence ?? 0, sample.presence ?? 0);
     }
-    // Old snapshots must not make the leading edge look busy now.
     // A single busy host makes a local peak. Simultaneous activity lifts the whole field.
     swell = 0;
+    drive.fill(0);
     terrain.forEach((row, i) => {
       const jobs = clamp((row.active ?? 0) / 4);
       const input = row.presence ?? 0;
       const load = Math.max(row.machine ?? 0, row.mac ?? 0, row.server ?? 0);
       row.intensity = clamp(.52 * input + .38 * load + .36 * jobs);
-      if (i < 4) swell = Math.max(swell, row.intensity * (1 - i / 4));
+      if (i >= 4) return;
+      const weight = 1 - i / 4;
+      swell = Math.max(swell, row.intensity * weight);
+      drive[0] = Math.max(drive[0], weight * (row.mac ?? 0));
+      drive[1] = Math.max(drive[1], weight * clamp(.65 * (row.server ?? 0) + jobs));
+      drive[2] = Math.max(drive[2], weight * clamp(.65 * (row.machine ?? 0) + .75 * input));
     });
+    if (!elapsed && !stale && Number.isFinite(time)) advanceWater(3);
     canvas.dataset.swell = String(Math.round(swell * 100));
     canvas.dataset.strips = String(terrain.filter(row => row.mac != null || row.server != null || row.machine != null).length);
   }
 
   function landscape() {
-    const steps = Math.max(90, Math.floor(width / 3));
-    const offset = motion.matches || stale ? 0 : clamp((Date.now() - bucketStart) / stripMs);
+    const steps = columns - 1;
+    const offset = !wall || motion.matches || stale ? 0 : clamp((Date.now() - bucketStart) / stripMs);
     const peaks = [.17, .50, .83];
-    const current = motion.matches ? swell : smoothSwell;
     // Draw back to front to hide the valleys behind each crest.
     for (let j = stripCount - 1; j >= 0; j--) {
       const row = terrain[j] ?? {};
       const depth = (j + offset) / stripCount;
-      const y = .977 - .275 * depth;
-      const phase = 7 * depth + wavePhase;
+      const y = .943 - .245 * depth;
       const known = row.mac != null || row.server != null || row.machine != null || row.active != null || row.presence > 0;
-      const activity = Math.max(row.intensity ?? 0, current * Math.exp(-depth * 6));
+      const activity = Math.max(row.intensity ?? 0, swell * Math.exp(-depth * 6));
       const heights = [
         .084 * (row.mac ?? 0),
         .054 * (row.server ?? 0) + .05 * clamp((row.active ?? 0) / 4),
@@ -191,20 +249,13 @@ function createHermesFlow(canvas) {
       ctx.moveTo(-1, height + 12);
       for (let k = 0; k <= steps; k++) {
         const x = k / steps;
-        const wave = .54 * Math.sin(11 * x + phase) + .32 * Math.cos(23 * x - phase * 1.4)
-          + .18 * Math.cos(51 * x + phase) + .08 * Math.sin(108 * x - phase);
-        let h = .009 * wave + activity * (.055 + .063 * wave);
+        const displacement = surface[j * columns + k];
+        let h = .092 * Math.tanh(displacement) + .035 * activity;
         for (let i = 0; i < 3; i++) {
-          const d = (x - peaks[i] + .046 * Math.sin(phase + i * 3)) * 8;
+          const d = (x - peaks[i]) * 8;
           h += heights[i] * Math.exp(-d * d);
         }
-        // Keep even a saturated ridge clear of the knot above it.
-        h *= 1 - .46 * depth;
-        for (const born of releases) {
-          const front = (clock - born) * .42;
-          const distance = Math.hypot(x - .5, .52 * (1 - depth));
-          h += .04 * Math.exp(-(((distance - front) * 20) ** 2));
-        }
+        h *= 1 - .52 * depth;
         ctx.lineTo(x * width, (y - h) * height);
       }
       ctx.lineTo(width + 1, height + 12);
@@ -213,7 +264,7 @@ function createHermesFlow(canvas) {
       ctx.fill();
       ctx.lineWidth = row.warning ? 2.5 : j % 7 ? 1 : 1.5;
       ctx.strokeStyle = row.warning ? amber : j % 7 === 0 ? light : depth < .36 ? accent : mint;
-      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .55 + .4 * activity : .24;
+      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .62 + .36 * activity : .42;
       ctx.stroke();
     }
   }
@@ -327,7 +378,6 @@ function createHermesFlow(canvas) {
       }
     }
     sculpture(cx, cy, radius);
-    releases = releases.filter(born => clock - born < 2);
     landscape();
     ctx.restore();
   }
@@ -352,12 +402,11 @@ function createHermesFlow(canvas) {
     frame = 0;
     if (paused()) return;
     const night = document.body.dataset.light === "night";
-    const interval = night ? 82 : reading.active || releases.length ? 40 : 64;
+    const interval = night ? 82 : 40;
     if (!previousFrame || now - previousFrame >= interval) {
       const dt = previousFrame ? Math.min(.14, (now - previousFrame) / 1000) * (night ? .5 : 1) : 0;
       clock += dt;
-      smoothSwell += (swell - smoothSwell) * (1 - Math.exp(-dt * .85));
-      wavePhase += dt * (.085 + .65 * smoothSwell);
+      advanceWater(dt);
       const target = faded ? 0 : .075 + .14 * energy + .055 * Math.min(6, reading.active ?? 0);
       speed += (target - speed) * (1 - Math.exp(-dt * 1.5));
       rotation += dt * speed;
@@ -373,7 +422,6 @@ function createHermesFlow(canvas) {
       cancelAnimationFrame(frame);
       frame = 0;
       previousFrame = 0;
-      releases = [];
       paint();
     } else if (!frame) {
       frame = requestAnimationFrame(step);
