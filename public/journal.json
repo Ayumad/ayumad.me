@@ -1,12 +1,29 @@
 [
  {
+  "date": "2026-12-11",
+  "summary": "Session journal for 2026-12-11: dashboard refresh shipped to the wall kiosk, Weekly Vault Compile smoke test, Claude Code update, FPGA eval.",
+  "highlights": [
+   "**Dashboard refresh is live on the wall** — `8b59755`, both verify suites green, `npm run validate` clean; the life view finally reacts to machine and cron activity.",
+   "**The vault's compile gap is now a scheduled job**, not a philosophy — first smoke run was a clean no-op waiting on captures.",
+   "**Software-first won the FPGA question**: ~72% of the learning path needs no silicon, so the free DE2 stayed unbought.",
+   "**Chore runs still cost the most time**: the Creekwood app update looped for 25 minutes against the wrong shell and accomplished nothing."
+  ]
+ },
+ {
   "date": "2026-12-10",
   "summary": "Session journal for 2026-12-10: Vercel deploy-storage leak root-caused and pruned (243 deploys), Mac mini disk 11→39 GB free with app sweep, photon article sweep → Ayumad.me Protocol + new dreaming skill.",
   "highlights": [
    "The Vercel warning was the visible symptom of a publish gate with no stable inputs: `age_min` changed every 5 minutes, so a \"publish only when changed\" wrapper published constantly. Stripping volatile fields fixed ~2.4 GB/day of waste at the source, and the prune bought back the rest.",
    "Disk went 11 → 39 GB free (95% → 81%) almost entirely from regenerable material — retired venv, stale installer environments, uv/brew caches, Sparkle and Codex runtime staging, unused STT models.",
    "The app sweep was a genuine overreach: deleting coding harnesses from a headless box assumed \"no GUI = unused\". His correction (he *does* use them headlessly) is now in the ops skill.",
-   "Two threads deliberately left open: root-owned App Store uninstalls that need an admin click, and the `dreaming` → `session_wrap_up` integration."
+   "Two threads deliberately left open: root-owned App Store uninstalls that need an admin click, and the `dreaming` → `session_wrap_up` integration.",
+   "Disk blocker retired: `df` shows 37 GiB free / 82% used on the data volume, so the \"approve prune\" line was asking for work the 04:29 sweep already did. Its Google task was completed (Apple mirror followed) and the Blockers entry dropped.",
+   "`dreaming` wired into `session-wrap-up` — the skill claimed an automatic trigger that had no call site; step 8 is now the close-out pass.",
+   "Reminders ↔ Google Tasks clean: dry-run `0 action(s) planned`; no drift found between the vault and the surfaces.",
+   "Telegram reinstall (Mac mini) — the sweep removed it and the download CDN is proxy-blocked from the box; Google `Tech` + Apple twin confirmed in the sync log.",
+   "Root-owned App Store bundles (Xcode 3.7 GB among them) still need an admin auth click. With 37 GiB free it is housekeeping, not a blocker.",
+   "GSQ-RCO on the 3060 stays disk-blocked pending approval for a destructive 16–20 GB delete (parked decision, documented in `90 Operations/Homelab/Qwen4 Research Links`).",
+   "The Dec 9 full-board walkthrough still has no dispositions (38 live tasks, 16 project cards)."
   ]
  },
  {
