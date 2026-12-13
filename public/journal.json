@@ -1,12 +1,27 @@
 [
  {
+  "date": "2026-12-12",
+  "summary": "Session journal for 2026-12-12: quiet Saturday — vault-dirty explanation and two X-post reads in the photon thread, job application pipeline work, Model Watch caught four new OpenAI entries.",
+  "highlights": [
+   "**A genuinely quiet Saturday** — no build session; the only interactive thread was the photon/iMessage chat (guard explanation plus two X posts read against Harness/Dreaming).",
+   "Job application pipeline work — details stay in the vault.",
+   "**Model Watch earned its keep**: four new OpenAI frontier entries landed in a single catalog refresh, with the role-alias applier already re-deriving behind them.",
+   "**ayumad.me keeps shipping from the P520** while the mini's checkout drifts 55 commits behind — harmless for the nightly journal deploy (it rebases), but the local tree is no longer a view of production."
+  ]
+ },
+ {
   "date": "2026-12-11",
   "summary": "Session journal for 2026-12-11: dashboard refresh shipped to the wall kiosk, Weekly Vault Compile smoke test, Claude Code update, FPGA eval.",
   "highlights": [
    "**Dashboard refresh is live on the wall** — `8b59755`, both verify suites green, `npm run validate` clean; the life view finally reacts to machine and cron activity.",
    "**The vault's compile gap is now a scheduled job**, not a philosophy — first smoke run was a clean no-op waiting on captures.",
    "**Software-first won the FPGA question**: ~72% of the learning path needs no silicon, so the free DE2 stayed unbought.",
-   "**Chore runs still cost the most time**: the Creekwood app update looped for 25 minutes against the wrong shell and accomplished nothing."
+   "**Chore runs still cost the most time**: the Creekwood app update looped for 25 minutes against the wrong shell and accomplished nothing.",
+   "**Day in brief:** the wall dashboard refresh shipped and was verified on the kiosk (`8b59755`), the Weekly Vault Compile job went live and smoke-tested to a clean no-op, the free Altera DE2 was declined on a ~72% software / 28% hardware learning split, and the photon/iMessage app-update thread closed Claude Code on the mini while failing on Creekwood.",
+   "**Closed this pass:** the `~/.hermes/hermes-agent/venv` symlink was dangling on the retired env hash `7cc9434d…` (journal line 43's \"installs/ is empty\" reading was wrong — one install exists, the hash moved), so every documented `…/hermes-agent/venv/bin/python3` command in skills and cron prompts was dead again; re-pointed to `c4859a95…` from `facts.json` and verified `python3` → 3.14.9. Retitled the `Tech` Vaultwarden task from the stale `http://[redacted][redacted]` link to the runbook's `https://[redacted]` (sync logged `updated->Apple`).",
+   "**Filed:** `Tech` — Creekwood ChatGPT still needs a GUI launch (its OpenSSH only accepts a password, so no cron path); mirrored to Apple and added to TODO Master Quick.",
+   "**Reconciled, nothing to change:** Reminders ↔ Google at `0 action(s) planned`; no completed-task drift against the vault; Blockers section stays empty; disk 35 GiB free (83%); validator 685 notes clean.",
+   "**Still open, agent-side:** the Ayumad.me Protocol is still only chat text (queued at ^task-ayumad-me-protocol), and `Intake/Note 2026-11-30 14.41.inkd` is binary so the Sunday compile will skip it until it is exported by hand."
   ]
  },
  {
