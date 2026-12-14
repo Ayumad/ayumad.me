@@ -1,5 +1,15 @@
 [
  {
+  "date": "2026-12-13",
+  "summary": "Session journal for 2026-12-13: quiet Sunday with no interactive sessions — Dec 7–13 Weekly Review written real Weekly Vault Compile found no captures, Hermes v0.23.6 update digest, 1,271 cron runs / 0 failed.",
+  "highlights": [
+   "**A quiet, fully automated Sunday:** no interactive session all day, and the fleet ran 1,271 jobs in 24 hours without a single failure — the week's story was written by the machines.",
+   "**The week is captured where it will be re-read:** the Dec 7–13 Weekly Review landed in `07 Reflections/Weekly/`, with the vault validator green at 687 notes, and the first real Weekly Vault Compile confirmed there was nothing un-compiled to fold in.",
+   "**The update digest's real signal is hygiene, not features:** a missing launcher and a 1.1 GB `state.db` are the two items worth an offline `hermes doctor --fix` + `hermes sessions optimize-storage`, and the desktop bundle needs a rebuild before the Cron Inbox or the photon fix shows up in the app.",
+   "**Tomorrow is the pinch point:** the 1:00 PM in-person case study in Sunnyvale and the vibe-coded Loadout site due the same day both land before Wednesday's Phoenix flight — while the W-9S (Tue Dec 15) is the only dated item that cannot slip."
+  ]
+ },
+ {
   "date": "2026-12-12",
   "summary": "Session journal for 2026-12-12: quiet Saturday — vault-dirty explanation and two X-post reads in the photon thread, job application pipeline work, Model Watch caught four new OpenAI entries.",
   "highlights": [

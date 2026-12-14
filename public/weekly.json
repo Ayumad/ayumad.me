@@ -1,5 +1,76 @@
 [
  {
+  "date": "2026-12-13",
+  "weekStart": "2026-12-06",
+  "summary": "Weekly review for Dec 7–13, 2026: finals closed, dashboard and XY scope shipped, local-model fleet rationalized, disk and Vercel waste cut, vault compile live.",
+  "sections": [
+   {
+    "heading": "This Week's Highlights",
+    "items": [
+     "Coursework — details stay in the vault.",
+     "**The wall dashboard shipped, then the oscilloscope learned music.** PR #31 replaced the life view's constellation with activity-driven **Fault Lines and ASCII knots**; `/status` now ranks containers by RSS with a 6 GiB warning threshold and measures snapshot age at build time. Both verify suites went green (54/54 plus the wall/signed-in/weekend/stale matrix) on `8b59755`, and the kiosk picked it up. Two more site commits turned the XY scope into a stereo sequencer and then rebuilt it around radial sectors — deployed bundle is now `Ds6yNAK2` (`0b54732`).",
+     "**Local models got measured instead of assumed.** The Qwen4 sweep settled every lane on real turns: Strata's abliterated pack serves 262K ctx on the 3060 at 53.6 tok/s decode / 1,084 prefill, Creekwood routes first for short prompts, and Gemma 4 12B runs at 20.3 tok/s on the mini. ai-vm's root grew 200 → 400 G (394 G total, 209 G free) after hitting 90% full.",
+     "**Two waste leaks were fixed at the source, not patched downstream.** Vercel's deployment storage was pruned 243 of 245 deploys (~7.6 → ~1.1 GB) and the publish gate stopped hashing `age_min`, which had been minting a new snapshot every tick. On the mini, regenerable-only cleanup took free space 11 → 39 GB (95 → 81%); the box sits at 32.1 GiB free / 84% today.",
+     "**The vault stopped being only a store.** Weekly Vault Compile (`d245fb04cca3`) is live for Sundays 8 PM — 8-item batches, kimi-k3 pinned, completion state outside the vault, 24/24 fixture tests, first smoke run a clean \"No new captures.\" The `dreaming` skill was also wired into session wrap-up, so session history now has a path into reusable lessons."
+    ]
+   },
+   {
+    "heading": "Project Progress",
+    "items": [
+     "**[[02 Projects/Personal Website]]** — 17 non-snapshot commits, two merged feature threads: the dashboard redesign (`90058f2`, fixes in `c527655` / `8b59755`) and the oscilloscope work (`7b8f80d`, `690c593`, `0b54732`). Deploy hash advanced three times and the site is live on the current bundle. The mini's checkout is still 53–55 commits behind `origin/main`, so local is no longer a view of production.",
+     "**[[02 Projects/Homelab]]** — ai-vm is back in the GPU rotation with the 3060 and 32 GB RAM; the 262K Strata lane is `systemctl --user strata-qwen4` with a 20 s restart and `--vram-reserve-mib 2048` for MTP. Sentinel's `kanban.db` alarm and the Qwen4 watchdog were both fixed as observer bugs (WAL rotation, restart gap) rather than as faults in what they watch.",
+     "**[[02 Projects/Vault]]** — 343 commits reached origin this week, nearly all auto-sync. Validator run today: **687 notes, 0 invalid, 0 duplicate, 0 unresolved**, with 2 review dates due. The sync guard learned to debounce: a dirty path must survive 25 minutes before it pages, which closed the recurring false alarm on [[90 Operations/Hermes/Hermes Operations Queue]].",
+     "**[[02 Projects/Obsidian RAG Assistant]]** — quiet week, no changes; still 0.958 held-out recall@5 at last measurement.",
+     "**[[02 Projects/RetroPie CRT Setup]]** — GBA saves now reach the Nova. Root cause was the NAS Syncthing hub binding its GUI to a Tailscale address before `tailscaled` came up; a systemd ordering override fixed it and 44 files converged. Pokémon Soulgold went v1.0.6 → v1.2.1 with both hacks renamed in ROM, save and EmulationStation title.",
+     "**[[02 Projects/Turnstone]]** — stable at 1.9.4, private network-only. Open: the console's model list renders empty while routing works.",
+     "**[[03 Areas/Education/School]]** — term complete. What is left is the W-9S paperwork and transcripts.",
+     "**[[02 Projects/EchoSphere]]** — still unrecorded. The build closed Nov 29 and the wrap outcome has now been missing for two weeks.",
+     "**Loadout / hardware** — Creekwood's keyless model picker now declares all 24 models across three profiles, `-64k` abliterated tags are baked, and the [[03 Areas/Technology/Loadout/Products/Apple Mac mini (M4, 2024)]] and [[03 Areas/Technology/Loadout/Products/Creekwood]] notes carry the measured lanes. The Panasonic Let's Note CF-SV1 was added to `dotfiles` with its dolphin fetch. PS Vita, New 3DS XL and the Alienware m16 all slipped past their Dec 12 date.",
+     "**Hermes / automation** — v0.23.6, up to date, 46 active jobs with none failing, 0 alerts / 2 warnings. The mined-out `venv` symlink was repointed so the documented interpreter path works again, and `web_extract` was moved off the missing Playwright backend back to firecrawl."
+    ]
+   },
+   {
+    "heading": "Blockers & Issues",
+    "items": [
+     "Job application pipeline work — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault.",
+     "**Snapshot churn is not actually dead.** ayumad.me took 584 commits this week, 567 of them `dashboard: refresh protected snapshot` (~81/day). The Dec 10 gate fix covers the mini's homelab publisher; the P520's protected-snapshot pipeline publishes on its own faster cadence and still fills the history.",
+     "**The Dec 9 full-board walkthrough was never dispositioned** — 38 live tasks and 16 project cards are waiting on keep / do / defer / park. The Kanban still shows 23 open items.",
+     "**Two parked decisions need a yes or no:** GSQ-RCO on the 3060 wants a destructive 16–20 GB delete, and app-store bundles (Xcode, 3.7 GB among them) need an admin click that a cron can't supply.",
+     "**Mnemosyne hygiene and profile isolation are both still open** from the Dec 8 audit — 67 of 402 sampled records are noise, one row resembles a credential, and one profile can recall another's sessions.",
+     "**Photon still stores every inbound iMessage 3–5 times** (902 messages for roughly 20 real exchanges), which inflates counts and risks double-acting on one instruction.",
+     "**The weekly compile will skip one capture** until `Intake/Note 2026-11-30 14.41.inkd` is exported by hand — it is binary.",
+     "Job application pipeline work — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault."
+    ]
+   },
+   {
+    "heading": "Next Week's Focus",
+    "items": [
+     "1. **Mon Dec 14, 1:00 PM — in-person case study in Sunnyvale** ($75 Amazon card), and the vibe-coded Loadout browser site is due the same day. Both want to be done before travel prep starts.",
+     "Paid-study admin — details stay in the vault.",
+     "3. **Wed Dec 16, 2:25 PM — flight to Phoenix (WN 2533), back Mon Dec 21 9:45 PM (WN 4104).** Before the flight: switch the iPhone/iPad off Obsidian Sync onto iCloud, because Sync goes dark Dec 16 and the iCloud copy is already canonical.",
+     "Job application pipeline work — details stay in the vault.",
+     "5. **Decide the parked items rather than re-reading them:** the GSQ-RCO delete, the board walkthrough dispositions, and whether the hardware trio (PS Vita, New 3DS XL, Alienware) happens before or after the trip.",
+     "6. **Watch the first real compile batch tonight at 8 PM** — it is the first Sunday the job has had to actually do work, and the deferred-item logic has only run on fixtures."
+    ]
+   },
+   {
+    "heading": "Miscellaneous",
+    "items": [
+     "**Git:** 584 commits on `Ayumad/ayumad.me` (567 automated snapshots), 343 on `Ayumad/ayumad.vault`, 2 on `dotfiles`. Two PRs: the dashboard redesign (#31) merged, `omarchy-clear-bar` #1 still open. No issues opened or closed.",
+     "**Sessions:** 72 across six profiles — 46 default, 7 homelab, 7 vaultkeeper, 7 abliterated, 4 qwen4, 1 hermes-ops. 27 were interactive; the heavy days were Dec 7 (nine sessions, submission package + alert fixes) and Dec 9 (the 148-message Qwen4 sweep).",
+     "**Cron:** 1,150–1,270 runs a day; the only failures all week were the Encrypted NAS Recovery Backup twice on Dec 7 (disk pressure, re-run and verified). The retained window is 1,000 runs, 1,000 completed. Daily Brief produced a real 7 KB brief every morning.",
+     "**Memory stack:** `MEMORY.md` compressed 2,164 → 1,211 chars with 12 durable records moved into Mnemosyne, and `Memory and Skills` now documents what the vault actually runs plus the two env-var traps that make `config.yaml` a lie.",
+     "**Media:** Spotify ↔ TIDAL mirrored 207 of 209 playlists, +2 playlists / +71 tracks / +217 liked, 33 unmatched kept.",
+     "**Models:** Model Watch caught four new OpenAI frontier entries in a single catalog refresh (GPT-6 Luna / 6.1 Terra / 6.3 Astra, both plain and Healthcare).",
+     "Job application pipeline work — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault."
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-12-06",
   "weekStart": "2026-11-29",
   "summary": "Weekly review for Nov 30–Dec 6, 2026: vault moved into iCloud with Syncthing, two articles shipped, Vaultwarden and Turnstone live, term projects closed.",
