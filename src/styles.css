@@ -2824,7 +2824,8 @@ main {
   }
 
   .section-title h2 {
-    font-size: clamp(3.8rem, 21vw, 7rem);
+    /* 18vw keeps an eight-letter title ("Featured") inside a 320px screen. */
+    font-size: clamp(3rem, 18vw, 7rem);
   }
 
   .index-row {
@@ -6291,5 +6292,23 @@ a.taste-album-row:hover .taste-album-arrow {
   .resume-sheet * {
     color: #111 !important;
     border-color: #ccc !important;
+  }
+}
+
+/* Small phones (iPhone SE, 320px Android): the wordmark plus four header
+   controls overflow the bar and push the menu toggle off-screen. Tighten the
+   controls while keeping every tap target at least 44px wide. */
+@media (max-width: 360px) {
+  .plain-button {
+    min-width: 46px;
+    padding-inline: 6px;
+  }
+
+  .render-control {
+    min-width: 64px;
+  }
+
+  .icon-control {
+    min-width: 44px;
   }
 }
