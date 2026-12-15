@@ -244,6 +244,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
           updatedAt: v1.spotify.updatedAt ?? null,
         }
       : null,
+    claude: null,
     codex: null,
     school: { upcoming: n(school.upcoming), courses: [], next: [] },
     calendar: {

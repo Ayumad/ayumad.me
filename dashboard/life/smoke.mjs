@@ -94,6 +94,11 @@ try {
   assert.equal(await page.locator("#focustitle").textContent(), "Fix RetroPie CRT Setup");
   await checkProject({ codex: { recent: [{ title: "RetroPie CRT Setup and Personal Website", age_min: 1 }] } },
     "Personal Website", "Commit");
+  await checkProject({ claude: { recent: [{ title: "RetroPie CRT Setup", source: "claude",
+    surface: "Claude Desktop", updated_at: ago(1), age_min: 1 }] } },
+    "RetroPie CRT Setup", "Claude Desktop");
+  assert.equal(await page.locator("#focuskicker").textContent(), "Claude");
+  assert.equal(await page.locator("#focustitle").textContent(), "RetroPie CRT Setup");
   await checkProject({ website_activity: [] }, "RetroPie CRT Setup", "Project record");
 
   // Fill both rails and wrap the focus title to catch footer collisions.

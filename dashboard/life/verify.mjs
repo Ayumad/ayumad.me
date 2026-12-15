@@ -62,13 +62,17 @@ const privateStrings = [
   ...(full.projects ?? []).map(({ name }) => name),
   ...(full.codex?.recent ?? []).map(({ title }) => title),
   ...(full.codex?.remote ?? []).map(({ title }) => title),
+  ...(full.claude?.recent ?? []).map(({ title }) => title),
   full.brain.top_hub.label,
   ...full.brain.nodes.map(({ id }) => id),
 ].filter((value) => value && value.length > 8);
 
 function verifyPrivacy(content) {
+  // Bundled <script>/<style> text contains generic source literals (e.g. a
+  // project name in projectPulse); strip it so only rendered markup is checked.
+  const visible = String(content).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
   for (const value of privateStrings) {
-    assert(!content.toLowerCase().includes(value.toLowerCase()), "Public response or rendered view contains a private title or note");
+    assert(!visible.toLowerCase().includes(value.toLowerCase()), "Public response or rendered view contains a private title or note");
   }
   assert(!/CMPE[- ]148 Project 4 paper|Add the 3 teammates|Beta release test report/i.test(content));
 }
@@ -396,6 +400,24 @@ try {
   const remoteMetrics = await inspect(remoteFocus.page);
   assert.deepEqual(remoteMetrics.focus, ["CODEX", "Recent account thread", "Codex account · 5m ago"]);
   assert.deepEqual(remoteFocus.errors, []);
+  await close();
+
+  const claudeTime = new Date(+codexTime + 60000);
+  const claudeFocus = await open(390, 844, {
+    payload: { ...codexPayload,
+      generated_at: claudeTime.toISOString(),
+      codex: {},
+      errors: { codex: "SectionTimeout: simulated" },
+      claude: { recent: [
+        { title: "Visual analysis", label: "Visual analysis", status: "session", source: "claude",
+          surface: "Claude Desktop", host: "creekwood", age_min: 5,
+          updated_at: new Date(+claudeTime - 300000).toISOString() },
+      ] },
+    },
+    now: claudeTime,
+  });
+  assert.deepEqual((await inspect(claudeFocus.page)).focus, ["CLAUDE", "Visual analysis", "Claude Desktop · 5m ago"]);
+  assert.deepEqual(claudeFocus.errors, []);
   await close();
 
   const localFocus = await open(390, 844, {

@@ -2237,9 +2237,9 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       .filter(work => work.age <= (work.running ? 3600 : 1800))
       .sort((a, b) => Number(b.running) - Number(a.running) || a.age - b.age)[0];
     if (latestWork) {
-      const { item, title, source, running, age } = latestWork;
+      const { item, title, source, kicker, running, age } = latestWork;
       candidates.push({
-        hub: "projects", item, kicker: item.source === "t3" ? "T3 Code" : "Codex",
+        hub: "projects", item, kicker,
         title: shorten(title, 44),
         detail: [source, ageText(age), running ? item.status : null].filter(Boolean).join(" · "),
         tone: "cyan", score: running ? 106 : 94,
@@ -2554,14 +2554,16 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   }
 
   function codingSessions(data) {
-    if (data.public || data.errors?.codex) return [];
+    if (data.public) return [];
     const now = Date.now();
-    const codex = data.codex ?? {};
+    const codex = data.errors?.codex ? {} : (data.codex ?? {});
+    const claude = data.errors?.claude ? {} : (data.claude ?? {});
     return [
-      [list(codex.tasks), "Codex Cloud"],
-      [list(codex.recent), "Codex session"],
-      [list(codex.remote), "Codex account"],
-    ].flatMap(([items, origin]) => items.flatMap(item => {
+      [list(codex.tasks), "Codex Cloud", "Codex"],
+      [list(codex.recent), "Codex session", "Codex"],
+      [list(codex.remote), "Codex account", "Codex"],
+      [list(claude.recent), "Claude", "Claude"],
+    ].flatMap(([items, origin, kickerName]) => items.flatMap(item => {
       const title = clean(item.label) || clean(item.title);
       const running = /^(running|in[ _-]?progress|active)$/i.test(item.status);
       if (!title || /^(queued|pending)$/i.test(item.status)) return [];
@@ -2569,8 +2571,10 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
       let stamp = recorded;
       if (!Number.isFinite(stamp) && running) stamp = Date.parse(data.generated_at);
       if (!Number.isFinite(stamp) || stamp > now) return [];
-      const source = item.source === "t3" ? "T3 Code" : origin;
-      return [{ item, title, source, running, recorded, age: ageInSeconds(stamp, now) }];
+      const t3 = item.source === "t3";
+      const source = t3 ? "T3 Code" : origin === "Claude" ? (clean(item.surface) || "Claude") : origin;
+      const kicker = t3 ? "T3 Code" : kickerName;
+      return [{ item, title, source, kicker, running, recorded, age: ageInSeconds(stamp, now) }];
     }));
   }
 
