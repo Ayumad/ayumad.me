@@ -1,6 +1,6 @@
 # Life Dashboard Spec — `/dashboard`
 
-> **Status:** shipped 2026-11-18. The workspace centers on the Hermes particle visualizer.
+> **Status:** shipped 2026-11-18. The workspace centers on the Hermes phosphor trace (2026-12-14).
 > Source of truth for design iterations.
 > Ops spec moved to `BRIEF.md` and `/status`. Do not reintroduce dense ops tables here.
 
@@ -27,18 +27,18 @@ The compact layout uses these zones:
 | Hero center | `CURRENT FOCUS`: kicker (`NOW` / `DUE TONIGHT` / `OVERDUE` / etc.), two-line maximum focus title, deadline/detail |
 | Hero right | Fremont weather, current conditions, and the next three days |
 | Workspace left | `TODAY`/`NEXT UP` schedule (up to 3 dated events; no separate week list), `PROJECT PULSE`, private `ACTIVE MACHINE` |
-| Workspace center | Text-free particle field showing activity across the ecosystem |
+| Workspace center | Phosphor trace of the last 15 minutes of ecosystem activity, with the Hermes status readout in its top-left corner |
 | Workspace right | up to 3 near-term tasks, school deadlines on weekdays or `PROJECTS` on Fri–Sun, `NOW LISTENING` |
 | Footer | Mac mini/Hermes and P520 resource status, VM activity, and freshness |
 
 Public desktop panels pair aggregate counts with wireframe glyphs. The masthead holds the single sign-in link. Timed focus windows display a progress line, and the Spotify equalizer runs only during playback.
 
-The hero is a three-column band above the schedule, particle field, and actions. The footer takes one row. On phones, focus and the particle field go full-width, the schedule and actions use two columns, and the footer compresses to host stats. The page fits 1920×1080 and 390×844 without scrolling.
+The hero is a three-column band above the schedule, phosphor trace, and actions. The footer takes one row. On phones, focus and the phosphor trace go full-width, the schedule and actions use two columns, and the footer compresses to host stats. The page fits 1920×1080 and 390×844 without scrolling.
 
 ## Visual hierarchy
 
 - The clock is the largest element; `CURRENT FOCUS` is the largest *meaningful* element after it.
-- The central canvas fills its panel with particles.
+- The central canvas fills its panel with the phosphor trace.
 - Rails are capped: 3 agenda rows, 3 near-term task rows, 2 school rows, 3 forecast days. `+N more` carries the rest; tasks due more than 7 days out are not rendered.
 - Long titles are reduced to course/project + action; no two-line paragraphs in the action rails.
 - Use one accent per state: cyan live/info, violet secondary, amber warning/due-soon, red overdue/bad. Color is never the only encoding.
@@ -51,16 +51,19 @@ The dashboard uses the homepage wordmark, IBM Plex Sans and IBM Plex Mono. The b
 - Focus title: `clamp(27px, 3.2vw, 62px)`; hero kicker/detail `clamp(14px…22px)`.
 - Rail titles: `clamp(15px, 1.1vw, 21px)` at 1920; metadata 11–15px.
 - Labels: mono uppercase, cyan; secondary text uses `--soft` and sufficient contrast for wall distance.
-- Page chrome uses hairlines and a 2px maximum radius. The particle field uses native Canvas rendering.
+- Page chrome uses hairlines and a 2px maximum radius. The phosphor trace uses native Canvas rendering.
 
-## Ecosystem landscape
+## Ecosystem trace
 
-- An ASCII knot floats over contour lines. A five-lobed knot, seven-fold wreath and rounded trefoil morph on a 72-second cycle at daytime speed. Symmetry is decorative. Hermes concurrency and compute load increase rotation speed, and load brightens and thickens the surface. Flagged jobs tint part of the knot amber. Successful receipts send a wave through the terrain. Playback brightens the surrounding particles.
-- Fault Lines uses Mac mini CPU on the left, P520 load and concurrent Hermes runs in the center, and workstation CPU/GPU and recent input on the right. Hardware or service issues mark the corresponding contour amber.
-- Wave height, speed and brightness track workload. P520 load is divided by its reported thread count. Missing capacity leaves that source blank. The first 8% of each hardware reading is treated as background. The busiest device contributes up to 84 points, the others up to 12 each. Each running job adds 12 points up to four jobs. Recent input adds at most 6 points and fades over 90 seconds. The total caps at 100. The four newest strips drive the simulation with decreasing weight.
-- The foreground is newest. Each of 45 contours covers 20 seconds. Workstation samples come from the selected machine. Mac mini and P520 readings accumulate in memory by snapshot timestamp. Missing intervals retain a base contour. The website anchors each 15-minute history to its last recorded sample, matching the Active Machine graphs. The wall advances with the local clock. The snapshot label and sample ages distinguish recorded conditions from live readings.
-- A damped wave equation runs on a 145 × 45 grid with fixed 1/60-second steps. Three local oscillators sustain gentle motion between polls. Recorded activity increases their force. Successful receipts impart a short impulse at the center. Waves propagate across contours, interfere and reflect at the boundaries. Motion is simulated and does not imply new measurements. Switching between private and public views clears the buffer.
-- Stale data freezes motion. Reduced motion repaints on data changes. The default uses ASCII with particles. Dither mode and small canvases use ordered stippling. Job status, counts, sample age and receipts remain available to assistive technology.
+The center panel uses the phosphor style of the homepage journal card: an 8×8 ordered-dither stipple on a 40px hairline grid.
+
+- Time runs left to right across 15 minutes, newest at the right edge, with ticks at −10m and −5m and a dotted cursor at the latest sample. The axis labels read `−15m`, `−10m`, `−5m`, `Latest`.
+- The trace rises and thickens with recorded load, and a light stipple fills the area under it. Load per 20-second strip keeps the existing weighting: the first 8% of each hardware reading is background, the busiest device contributes up to 84 points and the others up to 12 each, each running job adds 12 points up to four jobs, and recent input adds at most 6 points that fade over 90 seconds. The total caps at 100. Strips are smoothed across their neighbours so the trace reads as one line.
+- An echo band under the trace brightens with running jobs and with playback. Ridge drift speeds up with compute load and concurrency.
+- The damped wave simulation (145 × 45 grid, fixed 1/60-second steps, three sources under the Mac mini, P520 and workstation positions) ripples the trace. Successful receipts send an impulse through it. Motion is simulated and does not imply new measurements.
+- Strips with a hardware or service warning render amber. Flagged jobs tint the newest part of the trace amber. Missing intervals keep a dim baseline.
+- The readout over the top-left corner shows the Hermes label, the status (`Working` cyan, `Needs attention` amber with `!`, `Idle`, or muted for stale, unavailable and empty), counts, sample age, the running or flagged job, and the last result. Dots behind the readout and the axis labels are thinned instead of masked. Phones keep the status and counts only.
+- Stale data freezes motion and dims the trace. Reduced motion repaints only on data changes. Renderer preference: `ascii` draws the stipple as glyphs, `glitch` slips rows, `crt` adds scanlines, and the rest use square dots.
 
 ## Active layer
 
@@ -122,7 +125,7 @@ For VM activity, `p520_vm_activity.py` reports CPU and RAM for running QEMU gues
 - **Public projection:** `calendar.events` keeps `time` and `all_day`; `tasks.items` and `school.next` are empty; `week_count` is a number. The page shows aggregate schedule, task, school, and project counts with one sign-in link in the header.
 - **Full snapshot (signed in):** all titles present.
 - Confluence uses the Hermes active-run and failing-job counts and the dashboard's snapshot freshness rules.
-- Signed-in snapshots can give active runs stable identifiers to keep them on consistent currents. A new explicit success or delivery receipt releases particles.
+- Signed-in snapshots can give active runs stable identifiers to keep them on consistent currents. A new explicit success or delivery receipt sends a ripple through the trace.
 - **Wall:** `http://10.0.0.54:8795/dashboard.json` is the live v1 payload, served beside `dashboard.html`; the page detects `.html` and fetches `./dashboard.json` first. It shows the full view.
 - Calendar labels: map `Canvas` → `CANVAS`, raw emails → `PERSONAL` / `SCHOOL`, `Class` → `CLASS`.
 - Weather: Open-Meteo, Fremont (`37.5483, -121.9886`), °F, `America/Los_Angeles`, client-side. No key.

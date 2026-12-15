@@ -2,14 +2,21 @@ function createHermesFlow(canvas, wall) {
   const ctx = canvas.getContext("2d");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const preferenceKey = "ayumad-renderer";
-  const styles = getComputedStyle(canvas);
-  const mint = styles.getPropertyValue("--cyan").trim();
-  const accent = styles.getPropertyValue("--violet").trim();
-  const light = styles.getPropertyValue("--text").trim();
-  const amber = styles.getPropertyValue("--warn").trim();
-  const mono = styles.getPropertyValue("--mono").trim();
   const turn = Math.PI * 2;
-  const ink = styles.getPropertyValue("--ink").trim();
+  // Theme colors are re-read when the page switches between dark and light.
+  let mint, accent, light, amber, ink, fine, mono;
+  function readPalette() {
+    const styles = getComputedStyle(canvas);
+    const token = name => styles.getPropertyValue(name).trim();
+    mint = token("--cyan");
+    accent = token("--violet");
+    light = token("--text");
+    amber = token("--warn");
+    ink = token("--surface");
+    fine = token("--fine");
+    mono = token("--mono");
+  }
+  readPalette();
   const seen = new Set();
   const modes = new Set(["ascii", "dither", "glitch", "particles", "crt"]);
   const outcomes = { succeeded: "completed", delivered: "delivered", failed: "failed" };
@@ -22,13 +29,6 @@ function createHermesFlow(canvas, wall) {
     empty: "Awaiting telemetry",
   };
   const jobName = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 90) : "";
-  const threshold = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  let seed = 61779;
-  function random() {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  const dust = Array.from({ length: 390 }, () => ({ x: random(), y: random(), bright: random() }));
   let width = 0;
   let height = 0;
   let renderer = "particles";
@@ -238,152 +238,151 @@ function createHermesFlow(canvas, wall) {
     canvas.dataset.strips = String(terrain.filter(row => row.mac != null || row.server != null || row.machine != null).length);
   }
 
-  function landscape() {
-    const steps = columns - 1;
+  // Phosphor trace: the last 15 minutes run left to right, newest at the
+  // right edge. Height and thickness follow recorded load, the echo band
+  // follows running jobs, and the wave simulation ripples the surface.
+  const bayer = [
+    0, 48, 12, 60, 3, 51, 15, 63,
+    32, 16, 44, 28, 35, 19, 47, 31,
+    8, 56, 4, 52, 11, 59, 7, 55,
+    40, 24, 36, 20, 43, 27, 39, 23,
+    2, 50, 14, 62, 1, 49, 13, 61,
+    34, 18, 46, 30, 33, 17, 45, 29,
+    10, 58, 6, 54, 9, 57, 5, 53,
+    42, 26, 38, 22, 41, 25, 37, 21,
+  ];
+  const ramp = " .:-=+*#%@";
+  const tiers = [[.44, .85, .57], [.2, .49, .4], [0, .21, .4]];
+  const known = row => row.mac != null || row.server != null || row.machine != null || row.active != null || row.presence > 0;
+  let shade = null;
+  let profile = [];
+
+  // Readout text sits over the field. Thin the dots behind it so the text
+  // stays legible without a background block.
+  function measureShade() {
+    const copy = canvas.parentElement?.querySelector(".hermes-context");
+    const field = canvas.getBoundingClientRect();
+    const box = copy?.getBoundingClientRect();
+    shade = box && box.width > 2 && getComputedStyle(copy).visibility !== "hidden"
+      ? { x: box.right - field.left + 12, y: box.bottom - field.top + 10 } : null;
+  }
+
+  function columnProfile(count, cell) {
     const offset = !wall || motion.matches || stale ? 0 : clamp((Date.now() - bucketStart) / stripMs);
-    const peaks = [.17, .50, .83];
-    // Draw back to front to hide the valleys behind each crest.
-    for (let j = stripCount - 1; j >= 0; j--) {
-      const row = terrain[j] ?? {};
-      const depth = (j + offset) / stripCount;
-      const y = .943 - .245 * depth;
-      const known = row.mac != null || row.server != null || row.machine != null || row.active != null || row.presence > 0;
-      const activity = Math.max(row.intensity ?? 0, swell * Math.exp(-depth * 6));
-      const heights = row.sources ?? [0, 0, 0];
-      ctx.beginPath();
-      ctx.moveTo(-1, height + 12);
-      for (let k = 0; k <= steps; k++) {
-        const x = k / steps;
-        const displacement = surface[j * columns + k];
-        let h = .092 * Math.tanh(displacement) + .035 * activity;
-        for (let i = 0; i < 3; i++) {
-          const d = (x - peaks[i]) * 8;
-          h += .085 * heights[i] * Math.exp(-d * d);
+    // Smooth across neighbouring 20-second strips so the trace reads as one
+    // continuous line instead of steps.
+    const kernel = [1, 3, 4, 3, 1];
+    const smooth = terrain.map((_, j) => {
+      let sum = 0, weight = 0;
+      kernel.forEach((k, i) => {
+        const row = terrain[j + i - 2];
+        if (!row) return;
+        sum += k * (row.intensity ?? 0);
+        weight += k;
+      });
+      return weight ? sum / weight : 0;
+    });
+    const columns = [];
+    for (let c = 0; c < count; c++) {
+      const x = (c + .5) * cell / width;
+      const t = Math.min(stripCount - 1, Math.max(0, (1 - x) * (stripCount - 1) + offset));
+      const j = Math.floor(t), f = t - j, g = f * f * (3 - 2 * f);
+      const next = Math.min(stripCount - 1, j + 1);
+      const a = terrain[j] ?? {}, b = terrain[next] ?? {};
+      columns.push({
+        x,
+        level: (1 - g) * (smooth[j] ?? 0) + g * (smooth[next] ?? 0),
+        seen: known(a) || known(b),
+        warn: Boolean(a.warning || b.warning),
+        jobs: clamp(((1 - g) * (a.active ?? 0) + g * (b.active ?? 0)) / 4),
+      });
+    }
+    return columns;
+  }
+
+  function field() {
+    const cell = width < 450 ? 3.6 : renderer === "ascii" ? 7 : 4.5;
+    const cols = Math.ceil(width / cell);
+    const rows = Math.ceil(height / cell);
+    profile = columnProfile(cols, cell);
+    const drift = rotation * 3.2;
+    const failing = !faded && reading.failing > 0;
+    const glyphs = renderer === "ascii";
+    if (glyphs) {
+      ctx.font = "600 " + Math.round(cell * 1.45) + "px " + mono;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+    }
+    for (let c = 0; c < cols; c++) {
+      const { x, level, seen, warn, jobs } = profile[c];
+      const sx = Math.min(columns - 1, Math.floor(x * columns));
+      const base = .9 - .52 * level + .035 * Math.sin(x * 6.6 - clock * .31);
+      const spread = 7.8 - 3 * level;
+      const envelope = (seen ? .78 + .3 * level : .46) * (.62 + .38 * x);
+      const echoGain = .1 + .2 * jobs + (playing ? .07 : 0);
+      for (let r = 0; r < rows; r++) {
+        const y = (r + .5) * cell / height;
+        const sy = Math.min(stripCount - 1, Math.floor(y * stripCount));
+        const ripple = Math.tanh(surface[sy * columns + sx] * 1.3);
+        const spine = base + .045 * ripple;
+        const distance = (y - spine) * spread;
+        const band = Math.exp(-distance * distance * .36);
+        const ridges = .42 + .58 * (.5 + .5 * Math.sin(x * 26 + y * 27 - drift)) ** 2;
+        const echo = Math.exp(-((distance - 1.6) ** 2) * 1.25) * echoGain * (.6 + .4 * Math.sin(x * 11 + clock * .22) ** 2);
+        const floor = y > spine ? .2 * level * (1 - (y - spine) / Math.max(.05, 1 - spine)) : 0;
+        let signal = band * envelope * (ridges + .3 * Math.abs(ripple)) + .3 * band ** 4 + echo + floor
+          - (bayer[(r % 8) * 8 + (c % 8)] + .5) / 64;
+        if (shade && c * cell < shade.x && r * cell < shade.y) signal -= .32;
+        if (r * cell > height - 20) signal -= .3;
+        if (signal <= 0) continue;
+        const [, alpha, size] = tiers.find(([floorValue]) => signal > floorValue);
+        ctx.globalAlpha = faded ? alpha * .38 : alpha;
+        ctx.fillStyle = warn || (failing && x > .8 && band > .3) ? amber
+          : signal > .44 && x > .94 ? light : signal <= .2 && x < .35 ? accent : mint;
+        const slip = renderer === "glitch" && (r + Math.floor(clock * 5)) % 23 === 0 ? cell * 2 : 0;
+        if (glyphs) {
+          ctx.fillText(ramp[Math.min(ramp.length - 1, 1 + Math.floor(signal * 1.6 * (ramp.length - 1)))], c * cell + cell / 2 + slip, r * cell + cell / 2);
+        } else {
+          const side = cell * size;
+          ctx.fillRect(c * cell + slip, r * cell, side, side);
         }
-        h *= 1 - .52 * depth;
-        ctx.lineTo(x * width, (y - h) * height);
       }
-      ctx.lineTo(width + 1, height + 12);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = ink;
-      ctx.fill();
-      ctx.lineWidth = row.warning ? 2.5 : j % 7 ? 1 : 1.5;
-      ctx.strokeStyle = row.warning ? amber : j % 7 === 0 ? light : depth < .36 ? accent : mint;
-      ctx.globalAlpha = stale ? .21 : row.warning ? 1 : known ? .62 + .36 * activity : .42;
-      ctx.stroke();
     }
   }
 
-  // Sample a closed tubular knot on a character grid. A depth buffer selects
-  // the visible tube at each crossing. Surface normals select the glyph.
-  const ramp = " .,:;+*#@";
-  const depthBuffer = new Float32Array(42 * 64);
-  const brightness = new Float32Array(depthBuffer.length);
-  function sculpture(cx, cy, radius) {
-    const pitch = radius / 29;
-    const rows = 42, cols = 64;
-    const aspect = 1.52;
-    const load = faded ? 0 : Math.min(1, (reading.active ?? 0) / 5);
-    const phase = clock / 24;
-    // Half-integer frequencies join the two passes into a single closed knot.
-    const forms = [
-      { frequency: 2.5, bend: -.18, amplitude: 8.4, width: 2.65 },
-      { frequency: 3.5, bend: .12, amplitude: 6.2, width: 2.3 },
-      { frequency: 1.5, bend: .28, amplitude: 9.2, width: 3.7 },
-    ];
-    const index = Math.floor(phase) % forms.length;
-    const mix = .5 - .5 * Math.cos(Math.PI * clamp((phase % 1 - .72) / .28));
-    const a = forms[index], b = forms[(index + 1) % forms.length];
-    const lerp = (from, to) => from + (to - from) * mix;
-    const tube = lerp(a.width, b.width) + energy * .4 + .14 * Math.sin(clock * 1.3);
-    const amplitude = lerp(a.amplitude, b.amplitude) + .64 * Math.sin(clock * .48);
-    const bend = lerp(a.bend, b.bend);
-    const twist = .46 * Math.sin(clock * .44);
-    depthBuffer.fill(-Infinity);
-    for (let strand = 0; strand < 2; strand++) {
-      for (let i = 0; i < 560; i++) {
-        const t = turn * i / 560;
-        const p = t * a.frequency + strand * Math.PI + twist;
-        const q = t * b.frequency + strand * Math.PI + twist;
-        const wave = (1 - mix) * Math.cos(p) + mix * Math.cos(q);
-        const z = (1 - mix) * Math.sin(p) + mix * Math.sin(q);
-        const r = 24 - amplitude + amplitude * wave;
-        const angle = t + rotation + (bend + .08 * load) * z;
-        const u = 32 + r * Math.cos(angle);
-        const v = 21 + r * Math.sin(angle) / aspect;
-        const depth = z * 7 + Math.cos(angle) * 1.4;
-        for (let y = Math.ceil(v - tube / aspect); y <= v + tube / aspect; y++) {
-          const ny = (y - v) * aspect / tube;
-          for (let x = Math.ceil(u - tube); x <= u + tube; x++) {
-            const nx = (x - u) / tube;
-            const nz2 = 1 - nx * nx - ny * ny;
-            if (nz2 < 0) continue;
-            const nz = Math.sqrt(nz2);
-            const at = y * cols + x;
-            const front = depth + tube * nz;
-            if (front <= depthBuffer[at]) continue;
-            depthBuffer[at] = front;
-            brightness[at] = clamp(.28 + .49 * Math.max(0, -.45 * nx - .7 * ny + .56 * nz)
-              + .017 * front + .17 * (1 - nz) + .09 * energy);
-          }
-        }
-      }
-    }
-    ctx.font = "bold " + (pitch * 1.63) + "px " + mono;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const at = y * cols + x;
-      if (depthBuffer[at] === -Infinity) continue;
-      const value = brightness[at];
-      const px = cx + (x - 32) * pitch;
-      const py = cy + (y - 21) * pitch * aspect;
-      ctx.globalAlpha = faded ? .24 : .95;
-      ctx.fillStyle = !faded && reading.failing && x > 33 && y < 21 ? amber
-        : value > .8 ? light : value > .42 ? mint : accent;
-      if (renderer === "dither" || pitch < 2.2) {
-        const unit = pitch / 3;
-        for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) {
-          if (value * 16 > threshold[j * 4 + k]) ctx.fillRect(px + k * unit, py + j * unit, unit, unit);
-        }
-      } else {
-        const slip = renderer === "glitch" && (y + Math.floor(clock * 5)) % 17 === 0 ? pitch * 1.5 : 0;
-        ctx.fillText(ramp[Math.min(ramp.length - 1, 1 + Math.floor(value * (ramp.length - 1)))], px + slip, py);
-      }
+  function chrome() {
+    // 40px hairline grid, matching the journal card.
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = fine;
+    for (let x = 0; x < width; x += 40) ctx.fillRect(Math.floor(x), 0, 1, height);
+    for (let y = 0; y < height; y += 40) ctx.fillRect(0, Math.floor(y), width, 1);
+  }
+
+  function axis() {
+    // Five-minute ticks along the floor and a dotted cursor at the newest sample.
+    ctx.fillStyle = mint;
+    ctx.globalAlpha = .55;
+    for (const at of [1 / 3, 2 / 3]) ctx.fillRect(Math.floor(at * width), height - 7, 1, 7);
+    ctx.globalAlpha = faded ? .2 : .45;
+    for (let y = height - 3; y > 0; y -= 6) ctx.fillRect(width - 2, y, 1, 2);
+    const head = profile.at(-1);
+    if (head && !faded) {
+      const y = (.9 - .52 * head.level) * height;
+      ctx.globalAlpha = .9;
+      ctx.fillStyle = reading.failing > 0 ? amber : light;
+      ctx.fillRect(width - 6, y - 2, 4, 4);
     }
   }
 
   function paint() {
     if (!ctx || !width || !height || document.hidden) return;
     ctx.save();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = ink;
     ctx.fillRect(0, 0, width, height);
-    const radius = Math.min(width * .25, height * .295);
-    const cx = width / 2, cy = height * .326;
-    // Dotted axes echo the homepage XY scope without placing labels over the knot.
-    ctx.fillStyle = mint;
-    ctx.globalAlpha = .24;
-    for (let x = cx % 7; x < width; x += 7) ctx.fillRect(Math.floor(x), Math.floor(cy), 1, 2);
-    for (let y = cy % 7; y < 2 * cy; y += 7) ctx.fillRect(Math.floor(cx), Math.floor(y), 2, 1);
-    for (const star of dust) {
-      ctx.globalAlpha = .13 + .48 * star.bright;
-      ctx.fillStyle = star.bright > .9 ? light : mint;
-      const size = star.bright > .95 ? 2 : 1;
-      ctx.fillRect(star.x * width, star.y * height, size, size);
-    }
-    if (!faded) {
-      for (let i = 0; i < dust.length; i++) {
-        const star = dust[i];
-        const a = star.x * turn + rotation * (1 + star.y);
-        const r = (1.02 + .5 * star.y) * radius;
-        ctx.globalAlpha = star.bright * (.35 + .45 * energy);
-        ctx.fillStyle = i % 3 ? mint : accent;
-        const s = 1 + star.bright * (playing ? 1.6 : .8);
-        ctx.fillRect(cx + r * Math.cos(a) * 1.34, cy + r * Math.sin(a) * .53, s, s);
-      }
-    }
-    sculpture(cx, cy, radius);
-    landscape();
+    chrome();
+    field();
+    axis();
     ctx.restore();
   }
 
@@ -396,8 +395,10 @@ function createHermesFlow(canvas, wall) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    measureShade();
     paint();
   }
+
 
   function paused() {
     return document.hidden || motion.matches || stale || (faded && !swell && !terrain.some(row => row.machine != null || row.server != null || row.mac != null));
@@ -443,6 +444,10 @@ function createHermesFlow(canvas, wall) {
   motion.addEventListener("change", syncMotion);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
+  const readout = canvas.parentElement?.querySelector(".hermes-context");
+  if (readout) new ResizeObserver(() => { measureShade(); paint(); }).observe(readout);
+  new MutationObserver(() => { readPalette(); paint(); })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   usePreference();
   resize();
   syncMotion();

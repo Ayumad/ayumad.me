@@ -187,7 +187,13 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await page.locator('canvas[data-state="' + state + '"]').waitFor({ timeout: 3000 });
   }
-  assert.equal(await page.locator(".hermes-context").evaluate(el => el.offsetWidth), 1);
+  // The readout is visible over the trace and stays inside the field.
+  const readout = await page.locator(".hermes-context").evaluate(el => {
+    const box = el.getBoundingClientRect(), field = el.parentElement.getBoundingClientRect();
+    return { width: box.width, inside: box.right <= field.right + 1 && box.bottom <= field.bottom + 1 };
+  });
+  assert(readout.width > 100 && readout.inside, "the Hermes readout should be visible inside the field");
+  assert(await page.locator("#hermes-status").isVisible());
   assert.equal(await page.locator(".orbit-key").count(), 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const degraded = await frame();
