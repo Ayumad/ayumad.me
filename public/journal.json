@@ -1,12 +1,37 @@
 [
  {
+  "date": "2026-12-15",
+  "summary": "Session journal for 2026-12-15: gateway outage from Dec 14 8:47 PM to 7:58 PM, no interactive sessions, catch-up cron burst, 690-note vault validation clean.",
+  "highlights": [
+   "**A ~23-hour Hermes blackout:** the gateway died at Dec 14 8:47 PM and launchd did not bring it back until 7:58 PM today; all of today's scheduled work is the 7:59 PM catch-up burst.",
+   "**Nothing interactive happened today** — the first activity after the gap is the catch-up plus this journal.",
+   "**W-9S is now overdue** (due today, 8 PM, unanswered) — the top dated item for tomorrow, alongside the Dec 16 iPhone/iPad vault switch."
+  ]
+ },
+ {
+  "date": "2026-12-14",
+  "summary": "Session journal for 2026-12-14: job application pipeline work, CRT-lab Vector Synth live, Gemini Notebook MCP, kiosk GPU boot fix, Claude Remote Control, todos moved to Jan 4; 1,480 cron runs.",
+  "highlights": [
+   "Job application pipeline work — details stay in the vault.",
+   "**Gemini Notebook (NotebookLM) is now in Hermes** with its own OAuth client and token-refreshing proxy — 9 ingest-only tools, verified against three real notebooks.",
+   "**The dark kiosk wall was a boot-order bug, now documented:** ai-vm must not take the GPU outside its nightly window; `ai-window.sh stop` is the manual hand-back.",
+   "**The holidays are clear by design:** 37 low-urgency todos now sit on Jan 4, 2027; only four genuine pre-holiday deadlines remain. Open: the `dreaming` skill is still the skeleton."
+  ]
+ },
+ {
   "date": "2026-12-13",
   "summary": "Session journal for 2026-12-13: quiet Sunday with no interactive sessions — Dec 7–13 Weekly Review written real Weekly Vault Compile found no captures, Hermes v0.23.6 update digest, 1,271 cron runs / 0 failed.",
   "highlights": [
    "**A quiet, fully automated Sunday:** no interactive session all day, and the fleet ran 1,271 jobs in 24 hours without a single failure — the week's story was written by the machines.",
    "**The week is captured where it will be re-read:** the Dec 7–13 Weekly Review landed in `07 Reflections/Weekly/`, with the vault validator green at 687 notes, and the first real Weekly Vault Compile confirmed there was nothing un-compiled to fold in.",
    "**The update digest's real signal is hygiene, not features:** a missing launcher and a 1.1 GB `state.db` are the two items worth an offline `hermes doctor --fix` + `hermes sessions optimize-storage`, and the desktop bundle needs a rebuild before the Cron Inbox or the photon fix shows up in the app.",
-   "**Tomorrow is the pinch point:** the 1:00 PM in-person case study in Sunnyvale and the vibe-coded Loadout site due the same day both land before Wednesday's Phoenix flight — while the W-9S (Tue Dec 15) is the only dated item that cannot slip."
+   "**Tomorrow is the pinch point:** the 1:00 PM in-person case study in Sunnyvale and the vibe-coded Loadout site due the same day both land before Wednesday's Phoenix flight — while the W-9S (Tue Dec 15) is the only dated item that cannot slip.",
+   "**What today actually produced:** a fully automated Sunday — the Weekly Review (16:00) wrote the Dec 7–13 note and refreshed the validation report, the first real Weekly Vault Compile (20:00) found `PENDING: 0`, the update digest flagged the launcher and `state.db`, and Ayumad.me Monitor recorded deployment `Ds6yNAK2` (`0b54732`). Fleet total: 1,270 runs in 24 h, zero failures.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Stale status cleared:** two Operations Queue rows still asserted v0.23.2/v0.23.3 \"unapplied, awaiting a go\" while v0.23.6 has been installed since Dec 8 — both ticked, with the launcher note attached.",
+   "**Could not fix:** `state.db` is 1.1 GB with three processes holding it open, so the offline `hermes sessions optimize-storage` needs a maintenance window (tracked at `^task-hermes-statedb-compact`); `/rollback` checkpoints are 1.7 GB across 7 projects against a 500 MB cap, and clearing them destroys rollback history, so it waits for Ayush.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Blockers rewritten** from the stale \"Dec 12 due today\" prose to the five items that are actually his and dated inside a week (W-9S, iPhone/iPad vault switch, Probe $200, Loadout site, the overdue hardware trio)."
   ]
  },
  {
