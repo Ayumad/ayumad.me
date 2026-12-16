@@ -5,7 +5,12 @@
   "highlights": [
    "**A ~23-hour Hermes blackout:** the gateway died at Dec 14 8:47 PM and launchd did not bring it back until 7:58 PM today; all of today's scheduled work is the 7:59 PM catch-up burst.",
    "**Nothing interactive happened today** — the first activity after the gap is the catch-up plus this journal.",
-   "**W-9S is now overdue** (due today, 8 PM, unanswered) — the top dated item for tomorrow, alongside the Dec 16 iPhone/iPad vault switch."
+   "**W-9S is now overdue** (due today, 8 PM, unanswered) — the top dated item for tomorrow, alongside the Dec 16 iPhone/iPad vault switch.",
+   "**Closed the last Dec 15 surface item:** \"Cancel subscription of rtings.com\" (Subscriptions) was ticked on Google Tasks tonight; the sync mirrored it to Apple (`completed->Apple`), and the vault line plus Completed Tasks entry were closed in this pass. Sync dry-run: 0 actions planned.",
+   "**Fixed the cleanup brief's cron counter:** `daily_cleanup_brief.py` compared offset timestamps (`-08:00`) against a UTC cutoff as text, so the 24 h window reported **8 runs** instead of the real **103 across 44 jobs** (0 failed). Window is now compared as parsed datetimes.",
+   "**Fixed the dashboard's standing `DEGRADED` source:** codex-cli 0.178 dropped the `cloud` subcommand; `section_codex` in `dashboard_build.py` now probes `codex --help` and skips instead of raising `JSONDecodeError`. Fresh build: `errors: {}`.",
+   "**Still open / not touched:** vault has 2 uncommitted paths (owned by the 15-min sync); validator clean at 690 notes; nothing else in the brief was broken.",
+   "Merged by the scheduled 10 PM run: nothing new since 8:11 PM — 92 routine cron runs 8:15–10:00 PM all completed (0 failed), no interactive sessions, no Codex threads, no new decisions in the Decision Log."
   ]
  },
  {
