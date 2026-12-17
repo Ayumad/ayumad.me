@@ -1,5 +1,15 @@
 [
  {
+  "date": "2026-12-16",
+  "summary": "Session journal for 2026-12-16: DeepSeek 1214 check + system fixes, job application pipeline work, mobile gateway 9120, trip mode armed, ayumad.me uptime watch, cron trims.",
+  "highlights": [
+   "**First full interactive day since the Dec 15 outage:** DeepSeek's 1214 refresh confirmed live, and four system breakages fixed (old vault path in cron prompts, retired venv interpreter refs, dead ayumad.me/ai sync, stale report label).",
+   "Job application pipeline work — details stay in the vault.",
+   "**Phone gateway fixed:** Webapp listener live on `[redacted]` over private network; credentials in iCloud `Hermes Mobile Connect.txt` (delete once connected).",
+   "**Trip mode armed:** kiosk paused / GPU on ai-vm, reversal scheduled Dec 21 11:00 AM, ayumad.me uptime watch live, noisy Estate Sale + Marketplace Sweep crons paused."
+  ]
+ },
+ {
   "date": "2026-12-15",
   "summary": "Session journal for 2026-12-15: gateway outage from Dec 14 8:47 PM to 7:58 PM, no interactive sessions, catch-up cron burst, 690-note vault validation clean.",
   "highlights": [
@@ -10,7 +20,10 @@
    "**Fixed the cleanup brief's cron counter:** `daily_cleanup_brief.py` compared offset timestamps (`-08:00`) against a UTC cutoff as text, so the 24 h window reported **8 runs** instead of the real **103 across 44 jobs** (0 failed). Window is now compared as parsed datetimes.",
    "**Fixed the dashboard's standing `DEGRADED` source:** codex-cli 0.178 dropped the `cloud` subcommand; `section_codex` in `dashboard_build.py` now probes `codex --help` and skips instead of raising `JSONDecodeError`. Fresh build: `errors: {}`.",
    "**Still open / not touched:** vault has 2 uncommitted paths (owned by the 15-min sync); validator clean at 690 notes; nothing else in the brief was broken.",
-   "Merged by the scheduled 10 PM run: nothing new since 8:11 PM — 92 routine cron runs 8:15–10:00 PM all completed (0 failed), no interactive sessions, no Codex threads, no new decisions in the Decision Log."
+   "Merged by the scheduled 10 PM run: nothing new since 8:11 PM — 92 routine cron runs 8:15–10:00 PM all completed (0 failed), no interactive sessions, no Codex threads, no new decisions in the Decision Log.",
+   "**Nothing broken at 23:00:** validator 692 notes, invalid/duplicate/unresolved/ambiguous/gov all 0 (2 reviews due); no cron incidents — 269 runs across 44 jobs in 24 h; dashboard payload has no degraded sections; disk 86% used, 35.3 GB free; Tasks↔Reminders dry-run `0 action(s) planned`; vault git clean and pushed.",
+   "Job application pipeline work — details stay in the vault.",
+   "Paid-study admin — details stay in the vault."
   ]
  },
  {
