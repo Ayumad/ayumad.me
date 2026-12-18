@@ -18,6 +18,8 @@
   const SPOTIFY_POLL_MS = 60000;
   const SPOTIFY_WALL_MAX_AGE_MS = 150000;
   const DASH = "—";
+  const agentNames = { hermes: "Hermes", t3: "T3 Code", claude: "Claude", codex: "Codex", agy: "Antigravity", opencode: "OpenCode" };
+  const engineNames = { codex: "Codex", claude: "Claude", opencode: "OpenCode", agy: "AGY" };
   const $ = (id) => document.getElementById(id);
   const list = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
   const count = (...values) => values.find((value) => Number.isFinite(value) && value >= 0);
@@ -257,7 +259,7 @@
         });
       } else if (start > minute && start - minute <= 120) {
         const wait = start - minute;
-        candidates.push({ ...common, kicker: "Next", detail: `In ${wait}m · ${label}`, window: [start - 120, start], score: 85 - wait / 10 });
+        candidates.push({ ...common, kicker: "Next", detail: `In ${wait}m · ${label}`, window: [start - 120, start], score: wait <= 15 ? 115 : 85 - wait / 10 });
       }
     }
 
@@ -272,7 +274,8 @@
         detail: [due && `Due ${due}`, item.list || "Task"].filter(Boolean).join(" · "),
         tone: overdue ? "bad" : "warn",
         window: day === today && time > 0 ? [0, time] : null,
-        score: !overdue && time !== null && time - minute <= 60 ? 114 - (time - minute) / 60 : overdue ? 112 : tonight ? 94 : 85,
+        score: overdue ? (day && day < today ? 89 : 112)
+          : time !== null && time - minute <= 60 ? 114 - (time - minute) / 60 : tonight ? 94 : 85,
       });
     }
 
@@ -291,16 +294,21 @@
       });
     }
 
-    const latestWork = codingSessions(data)
-      .filter(work => work.age <= (work.running ? 3600 : 1800))
-      .sort((a, b) => Number(b.running) - Number(a.running) || a.age - b.age)[0];
-    if (latestWork) {
-      const { item, title, source, kicker, running, age } = latestWork;
+    const sessions = agentSessions(data, now);
+    const bestWork = sessions.map(work => ({ work, score: agentScore(work) }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score || b.work.stamp - a.work.stamp)[0];
+    if (bestWork) {
+      const { work, score } = bestWork;
+      const { agent, title, surface, project, model, status, age } = work;
+      const otherLive = sessions.filter(row => row !== work && row.status === "running").length;
       candidates.push({
-        hub: "projects", item, kicker,
+        hub: "projects", work,
         title: shorten(title, 44),
-        detail: [source, ageText(age), running ? item.status : null].filter(Boolean).join(" · "),
-        tone: "cyan", score: running ? 106 : 94,
+        detail: [agent !== "t3" && surface !== agentNames[agent] && surface, project, model,
+          status === "running" ? "running" : status === "waiting" ? "needs input" : ageText(Math.floor(age)),
+          otherLive && `+${otherLive} live`].filter(Boolean).join(" · "),
+        tone: "cyan", score,
       });
     }
 
@@ -340,8 +348,7 @@
     const dashboardGpu = gpuOwner === "KIOSK" || (!gpuOwner && /\b(?:dashboard|kiosk)\b/.test(gpuMode));
     const gpu = dashboardGpu ? "DISPLAY" : gpuOwner ? gpuOwner
       : gpuMode.includes("ai") ? "AI" : gpuMode.includes("media") ? "MEDIA" : DASH;
-    const activeRuns = count(hermes?.active_runs);
-    return { events, open, upcoming, projects, failing, up, total, macCpu, macMem, p520Load, p520Mem, gpu, activeRuns };
+    return { events, open, upcoming, projects, failing, up, total, macCpu, macMem, p520Load, p520Mem, gpu };
   }
 
   function panelState(key, value) {
@@ -611,29 +618,45 @@
     return age === undefined ? NaN : Date.parse(data.generated_at) - age * 60000;
   }
 
-  function codingSessions(data) {
-    if (data.public) return [];
-    const now = Date.now();
+  function legacyAgentSessions(data) {
     const codex = data.errors?.codex ? {} : (data.codex ?? {});
     const claude = data.errors?.claude ? {} : (data.claude ?? {});
     return [
-      [list(codex.tasks), "Codex Cloud", "Codex"],
-      [list(codex.recent), "Codex session", "Codex"],
-      [list(codex.remote), "Codex account", "Codex"],
-      [list(claude.recent), "Claude", "Claude"],
-    ].flatMap(([items, origin, kickerName]) => items.flatMap(item => {
-      const title = clean(item.label) || clean(item.title);
-      const running = /^(running|in[ _-]?progress|active)$/i.test(item.status);
-      if (!title || /^(queued|pending)$/i.test(item.status)) return [];
-      const recorded = activityTime(item, data);
-      let stamp = recorded;
-      if (!Number.isFinite(stamp) && running) stamp = Date.parse(data.generated_at);
-      if (!Number.isFinite(stamp) || stamp > now) return [];
-      const t3 = item.source === "t3";
-      const source = t3 ? "T3 Code" : origin === "Claude" ? (clean(item.surface) || "Claude") : origin;
-      const kicker = t3 ? "T3 Code" : kickerName;
-      return [{ item, title, source, kicker, running, recorded, age: ageInSeconds(stamp, now) }];
+      [list(codex.tasks), "codex", "Codex Cloud"],
+      [list(codex.recent), "codex", "Codex session"],
+      [list(codex.remote), "codex", "Codex account"],
+      [list(claude.recent), "claude", "Claude"],
+    ].flatMap(([items, provider, origin]) => items.filter(item => !/^(queued|pending)$/i.test(item.status)).map(item => {
+      const agent = item.source === "t3" ? "t3" : provider;
+      const status = /^(running|in[ _-]?progress|active)$/i.test(item.status) ? "running"
+        : item.status === "waiting" ? "waiting" : "session";
+      const surface = agent === "t3" ? "T3 Code" : agent === "claude" ? clean(item.surface) || origin : origin;
+      return { ...item, agent, status, surface };
     }));
+  }
+
+  function agentSessions(data, now = Date.now()) {
+    if (data.public) return [];
+    const unified = Array.isArray(data.agents?.recent);
+    const items = unified ? list(data.agents.recent) : legacyAgentSessions(data);
+    return items.flatMap(item => {
+      const { agent, status } = item;
+      const title = clean(item.label) || clean(item.title);
+      if (!title || !Object.hasOwn(agentNames, agent) || !["running", "waiting", "session"].includes(status)) return [];
+      const recorded = unified ? Date.parse(item.updated_at) : activityTime(item, data);
+      const stamp = !unified && !Number.isFinite(recorded) && status === "running" ? Date.parse(data.generated_at) : recorded;
+      if (!Number.isFinite(stamp) || stamp > now) return [];
+      const engine = agent === "t3" && Object.hasOwn(engineNames, item.engine) ? item.engine : undefined;
+      const surface = clean(item.surface);
+      return [{ item, agent, engine, status, title, surface, source: surface || agentNames[agent],
+        project: clean(item.project), model: clean(item.model_label), recorded, stamp, age: (now - stamp) / 1000 }];
+    });
+  }
+
+  function agentScore({ status, age }) {
+    if (status === "waiting") return age <= 12 * 3600 ? 111 : 0;
+    if (status === "running") return age <= 2 * 3600 ? 110 : 0;
+    return age <= 15 * 60 ? 104 : age <= 60 * 60 ? 93 : age <= 120 * 60 ? 72 : 0;
   }
 
   function projectPulse(data) {
@@ -650,10 +673,10 @@
       return { project, names, stamp: stamp <= now ? stamp : -Infinity };
     });
 
-    function record(item, title, source, stamp) {
+    function record(item, title, source, stamp, matchTitle = title) {
       if (!Number.isFinite(stamp) || stamp > now) return;
       const explicit = key(item.project ?? item.project_name ?? item.repo);
-      const label = key(title);
+      const label = key(matchTitle);
       const matches = candidates.filter(({ names }) => names.some(name => explicit
         ? explicit === name
         : label === name || (name.length >= 5 && (" " + label + " ").includes(" " + name + " "))));
@@ -664,8 +687,8 @@
     for (const item of list(data.website_activity)) {
       record(item, item.title, item.source, Date.parse(item.updated_at));
     }
-    for (const work of codingSessions(data)) {
-      record(work.item, work.title, work.source, work.recorded);
+    for (const work of agentSessions(data, now)) {
+      record(work.item, work.title, work.source, work.recorded, clean(work.item.title) || work.title);
     }
     for (const note of list(data.errors?.recent ? null : data.recent)) {
       if (/project/i.test(note.folder) || note.project) record(note, note.label, "Note", activityTime(note, data));
@@ -901,8 +924,11 @@
     const threads = data.homelab?.host?.cores;
     const server = !data.errors?.homelab && !serverDown && p520Load >= 0 && Number.isFinite(threads) && threads > 0
       ? clamp(p520Load / threads) : null;
+    const flow = data.public ? null : data.hermes?.flow;
+    const hasFlow = flow && typeof flow === "object" && !Array.isArray(flow);
+    const active = hasFlow ? (Array.isArray(flow.runs) ? flow.runs.length : 0) : count(data.hermes?.active_runs);
     const signal = confluence.update(data, {
-      active: values.activeRuns,
+      active,
       mac: data.errors?.hermes || !Number.isFinite(macCpu) ? null : clamp(macCpu / 100),
       server,
       warning: serverDown || (!data.errors?.homelab && degraded),
@@ -911,7 +937,7 @@
       stale: state.stale,
       unavailable: Boolean((state.failed && !state.data) || data.errors?.hermes),
     });
-    const lastSeen = state.source === "Snapshot" && (signal.state === "idle" || signal.state === "working");
+    const lastSeen = state.source === "Snapshot" && (signal.state === "idle" || (signal.state === "working" && !hasFlow));
     setText($("hermes-status"), lastSeen ? `Last seen ${signal.headline.toLowerCase()}` : signal.headline);
     const counts = $("hermes-counts");
     counts.hidden = !signal.counts;
@@ -936,6 +962,43 @@
     else at.removeAttribute("datetime");
   }
 
+  function agentMark(agent) {
+    const mark = el("i", "agent-mark");
+    mark.dataset.agent = agent;
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  }
+
+  function renderFocusKicker(focus) {
+    const panel = $("focus");
+    const kicker = $("focuskicker");
+    const work = state.stale ? null : focus.work;
+    if (!work) {
+      delete panel.dataset.agent;
+      delete panel.dataset.engine;
+      delete panel.dataset.agentState;
+      setText(kicker, state.stale ? "Last known" : focus.kicker);
+      return;
+    }
+
+    const { agent, engine, status } = work;
+    if (panel.dataset.agent === agent && panel.dataset.engine === engine && panel.dataset.agentState === status) return;
+    panel.dataset.agent = agent;
+    panel.dataset.agentState = status;
+    kicker.replaceChildren(agentMark(agent), agentNames[agent]);
+    if (engine) {
+      panel.dataset.engine = engine;
+      const chip = el("span", "agent-engine");
+      chip.dataset.agent = engine;
+      chip.append(agentMark(engine), engineNames[engine]);
+      kicker.append(" ", chip);
+    } else {
+      delete panel.dataset.engine;
+    }
+    if (status === "running") kicker.append(" · Live");
+    if (status === "waiting") kicker.append(" · Needs input");
+  }
+
   function render() {
     const data = state.data ?? {};
     const time = timeInfo();
@@ -946,21 +1009,17 @@
     const agenda = data.errors?.calendar ? [] : scheduleEvents(data, today, time.minute)
       .filter(({ item }) => !isWeekend(today) || !isSchoolEvent(item));
     renderBrief(data, agenda, taskState, today, time.minute);
-    const hasFocusData = !!(data.public || data.calendar || data.tasks || data.school || data.recent || data.codex);
+    const hasFocusData = !!(data.public || data.calendar || data.tasks || data.school || data.recent || data.agents || data.codex || data.claude);
     const focus = hasFocusData ? focusFor(data, today, time.minute, taskState.tasks) : {
       title: DASH, kicker: state.failed ? "Unavailable" : DASH, tone: state.failed ? "bad" : "soft",
     };
     $("focus").dataset.state = panelState("focus", hasFocusData ? 1 : undefined);
-    $("focus").dataset.tone = focus.tone;
+    $("focus").dataset.tone = state.stale ? "warn" : focus.tone;
     document.documentElement.style.setProperty("--focus-tone", `var(--${focus.tone})`);
-    setText($("focuskicker"), focus.kicker);
+    renderFocusKicker(focus);
     setText($("focustitle"), focus.title);
     setText($("focusdetail"), focus.detail);
     $("focusdetail").hidden = Boolean(data.public);
-    if (state.stale) {
-      setText($("focuskicker"), "Last known");
-      $("focus").dataset.tone = "warn";
-    }
     const track = $("focus-track");
     const [start, end] = focus.window ?? [];
     track.hidden = state.stale || !(end > start && time.minute >= start && time.minute < end);

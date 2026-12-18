@@ -4,6 +4,10 @@
 import { readSnapshot } from "./snapshot.js";
 
 const n = (v: any) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const gpuModes = new Map([
+  ["ai", "ai"], ["ai-vm", "ai"], ["media", "media"], ["media-vm", "media"],
+  ["dashboard", "dashboard"], ["kiosk", "dashboard"], ["kiosk-vm", "dashboard"], ["host", "host"], ["idle", "idle"],
+]);
 
 export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
   const raw = await readSnapshot(env, false);
@@ -224,7 +228,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       services_up: n(hl.services_up),
       services_total: n(hl.services_total),
       gpu: hl.gpu
-        ? { owner_vm: n(hl.gpu.owner_vm), owner_name: gpuOwnerLabel, mode: hl.gpu.mode ?? null }
+        ? { owner_vm: n(hl.gpu.owner_vm), owner_name: gpuOwnerLabel, mode: gpuModes.get(hl.gpu.mode) ?? null }
         : null,
     },
     tasks: { open: n(tasks.open), overdue: n(tasks.overdue), items: [] },
@@ -244,6 +248,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
           updatedAt: v1.spotify.updatedAt ?? null,
         }
       : null,
+    agents: null,
     claude: null,
     codex: null,
     school: { upcoming: n(school.upcoming), courses: [], next: [] },

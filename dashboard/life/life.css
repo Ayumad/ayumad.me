@@ -140,13 +140,44 @@ main {
 .clocktrack { max-width: 410px; }
 .clocktrack i { display: block; height: 1px; background: var(--cyan); }
 
-.focus { min-width: 0; }
+.focus { min-width: 0; position: relative; }
 .focus-body {
   margin-top: 14px;
   padding: 1px 0 2px clamp(12px, 1.4vw, 27px);
   border-left: 1px solid var(--tone);
 }
 .focus-kicker { color: var(--tone); font-size: clamp(14px, 1.15vw, 22px); font-weight: 700; }
+[data-agent="hermes"] { --agent-tone: var(--agent-hermes); }
+[data-agent="t3"] { --agent-tone: var(--agent-t3); }
+[data-agent="claude"] { --agent-tone: var(--agent-claude); }
+[data-agent="codex"] { --agent-tone: var(--agent-codex); }
+[data-agent="agy"] { --agent-tone: var(--agent-agy); }
+[data-agent="opencode"] { --agent-tone: var(--agent-opencode); }
+#focus[data-agent] { --focus-tone: var(--agent-tone); --tone: var(--focus-tone); }
+#focus[data-agent]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--focus-tone);
+}
+.agent-mark {
+  display: inline-block;
+  width: .72em;
+  height: .72em;
+  margin-inline-end: .45em;
+  background: var(--agent-tone);
+}
+.agent-mark[data-agent="hermes"] { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.agent-mark[data-agent="claude"] { clip-path: polygon(50% 0, 56.9% 33.4%, 85.4% 14.6%, 66.6% 43.1%, 100% 50%, 66.6% 56.9%, 85.4% 85.4%, 56.9% 66.6%, 50% 100%, 43.1% 66.6%, 14.6% 85.4%, 33.4% 56.9%, 0 50%, 33.4% 43.1%, 14.6% 14.6%, 43.1% 33.4%); }
+.agent-mark[data-agent="codex"] { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.agent-mark[data-agent="agy"] { clip-path: polygon(50% 4%, 100% 92%, 0 92%); }
+.agent-mark[data-agent="opencode"] { clip-path: polygon(0 0, 100% 0, 100% 30%, 30% 30%, 30% 70%, 100% 70%, 100% 100%, 0 100%); }
+.agent-engine { border: 1px solid var(--agent-tone); padding-inline: .3em; color: var(--agent-tone); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  #focus[data-agent-state="running"] .focus-kicker > .agent-mark { animation: agent-pulse 1.6s ease-in-out infinite; }
+  @keyframes agent-pulse { 50% { opacity: .42; } }
+}
 #focustitle {
   display: -webkit-box;
   overflow: hidden;
@@ -878,7 +909,9 @@ main {
   pointer-events: none;
 }
 @media (max-width: 760px) {
-  #hermes-field .hermes-sample,
-  #hermes-field .hermes-receipt { display: none; }
+  #hermes-field .hermes-context { max-width: 100%; gap: 4px; }
+  #hermes-field .hermes-sample { display: none; }
+  .hermes-receipt { white-space: normal; }
+  .hermes-receipt time { white-space: nowrap; }
   .hermes-axis span:is(:nth-child(2), :nth-child(3)) { visibility: hidden; }
 }

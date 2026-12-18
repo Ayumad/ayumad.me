@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./snapshot", () => {
   const fixture = {
     generated_at: "2026-11-18T10:00:00-08:00",
+    agents: { recent: [{ title: "secret agent title", label: "secret agent label" }] },
     hermes: {
       cron_total: 41,
       cron_active: 30,
@@ -14,6 +15,9 @@ vi.mock("./snapshot", () => {
       memory: { working: 1876, episodic: 720 },
       disk: { used_pct: 91, free_gb: 18.2, size_gb: 228 },
       tokens: { month_calls: 8912, month_out_m: 6.18, cache_share: 98, model: "secret-model" },
+      flow: { runs: [{ job: "secret run" }], receipts: [{ job: "secret receipt" }] },
+      live_sessions: 1,
+      cron_running: 0,
     },
     homelab: {
       reachable: true,
@@ -53,7 +57,7 @@ vi.mock("./snapshot", () => {
       media: { torrents: 109, torrents_active: 0, down_mbps: 0, jellyfin_movies: 220, jellyfin_series: 13, jellyfin_episodes: 401, sonarr_queue: 26, radarr_queue: 0 },
       services_up: 33,
       services_total: 33,
-      gpu: { owner_vm: 200, owner_name: "secret-ai-vm", mode: "ai" },
+      gpu: { owner_vm: 200, owner_name: "secret-ai-vm", mode: "ai-vm" },
     },
     tasks: { open: 50, overdue: 9, items: [{ title: "secret task", list: "Tech" }] },
     school: { upcoming: 6, courses: ["CMPE-131"], next: [{ title: "secret quiz", course: "CMPE-131" }] },
@@ -110,6 +114,8 @@ describe("public dashboard projection", () => {
     expect(out.homelab.guests).toHaveLength(2);
     expect(out.homelab.guests[0].name).toBe("vm-01");
     expect(out.homelab.guests[1].name).toBe("lxc-02");
+    expect(out.homelab.gpu).toEqual({ owner_vm: 200, owner_name: "vm-01", mode: "ai" });
+    expect(text).not.toContain("ai-vm");
     expect(out.homelab.containers.names).toEqual([]);
     expect(out.homelab.services).toEqual([{ group: "media", up: true, ms: 30 }]);
     expect(out.homelab.nas).toEqual({ smb_lan: true, smb_tailnet: false });
@@ -148,6 +154,20 @@ describe("public dashboard projection", () => {
     for (const secret of ['"proxmox"', '"cpu"', '"destination"', '"offsite_detail"', '"tokens"',
       "secret-hypervisor-version", "secret-cpu-model", "/tank/backups", "secret-backup-site",
       "mnt-secret.mount", "/secret/path.service", "secret-other-container", "192.0.2.1", "192.0.2.2"]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("omits private agent activity and Hermes flow details", async () => {
+    const text = (await readPublicSnapshot({}))!;
+    const out = JSON.parse(text);
+    expect(out.agents).toBeNull();
+    expect(out.claude).toBeNull();
+    expect(out.codex).toBeNull();
+    for (const key of ["flow", "live_sessions", "cron_running"]) {
+      expect(out.hermes).not.toHaveProperty(key);
+    }
+    for (const secret of ["secret agent title", "secret agent label", "secret run", "secret receipt"]) {
       expect(text).not.toContain(secret);
     }
   });

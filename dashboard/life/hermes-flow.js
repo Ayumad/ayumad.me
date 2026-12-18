@@ -59,9 +59,12 @@ function createHermesFlow(canvas, wall) {
     if (sourceTime !== -Infinity && (!Number.isFinite(receivedAt) || receivedAt < sourceTime)) return;
     const flow = data.public ? null : data.hermes?.flow;
     const runs = Array.isArray(flow?.runs) ? flow.runs : [];
-    const running = runs.filter((run) => run?.phase === "running" && typeof run.run_id === "string");
+    const run = runs[0];
+    const job = jobName(run?.job);
+    const surface = run?.kind === "chat" ? jobName(run.surface) : "";
+    const runningJob = job ? [job, surface].filter(Boolean).join(" · ") + (runs.length > 1 ? ` +${runs.length - 1} more` : "") : "";
     const flagged = !data.public && Array.isArray(data.hermes?.cron_failing) ? data.hermes.cron_failing[0]?.name : null;
-    reading = { active, failing, flagged: jobName(flagged), runningJob: jobName(running[0]?.job) };
+    reading = { active, failing, flagged: jobName(flagged), runningJob };
 
     if (!Number.isFinite(receivedAt) || receivedAt <= sourceTime) return;
     let completions = 0;
@@ -114,7 +117,7 @@ function createHermesFlow(canvas, wall) {
     if (reading.active !== undefined) counts.push(reading.active + " active");
     if (reading.failing !== undefined) counts.push(reading.failing + " flagged");
     const detail = state === "attention" && reading.flagged ? reading.flagged + " · elevated failure rate"
-      : state === "working" && reading.active === 1 ? reading.runningJob : "";
+      : state === "working" ? reading.runningJob : "";
     const levels = [mac, server, terrain[0]?.machine].filter(Number.isFinite);
     energy = levels.length ? Math.max(...levels) : 0;
     syncMotion();

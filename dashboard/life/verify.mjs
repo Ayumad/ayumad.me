@@ -10,18 +10,25 @@ import ts from "typescript";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const html = await fs.readFile(path.join(root, "server/dashboard/overview.html"));
 const fixture = path.join(root, ".life-payload.json");
-const full = JSON.parse(await fs.readFile(fixture, "utf8"));
+const liveSnapshot = JSON.parse(await fs.readFile(fixture, "utf8"));
 const output = await fs.mkdtemp(path.join(os.tmpdir(), "life-verify-"));
-const fixtureDay = full.generated_at.slice(0, 10);
-const fixtureTime = new Date(Date.parse(`${fixtureDay}T22:30:00-08:00`) - 86400000);
-const weekendTime = new Date(Date.parse(`${fixtureDay}T18:00:00-08:00`) + 86400000);
-// The dashboard treats Fri–Sun as the weekend and hides school events, so
-// scenario tests that need a class day pin themselves to the last Mon–Thu.
-const schoolDay = (() => {
-  const day = new Date(`${fixtureDay}T12:00:00Z`);
-  while ([0, 5, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() - 1);
-  return day.toISOString().slice(0, 10);
-})();
+// Exercise the live snapshot separately from scenarios that need fixed schedules.
+const fixtureDay = "2026-12-17";
+const schoolDay = fixtureDay;
+const fixtureTime = new Date(`${fixtureDay}T22:30:00-08:00`);
+const weekendTime = new Date("2026-12-18T18:00:00-08:00");
+const checkIn = { sort: `${fixtureDay}T15:00:00-08:00`, time: "3:00 PM", end_time: "4:00 PM",
+  summary: "Progress Check-in for Echosphere (IPMD)", cal: "EchoSphere Robot" };
+const full = {
+  ...liveSnapshot, generated_at: fixtureTime.toISOString(), errors: {}, agents: undefined, codex: {}, claude: {},
+  recent: [], website_activity: [], machine_resources: null,
+  calendar: { count: 1, events: [checkIn], week_count: 6, week: Array.from({ length: 6 }, (_, i) => ({
+    sort: `2026-12-${19 + i}`, time: i === 0 ? "all-day" : "10:30 AM", cal: "Personal", summary: `Calendar example ${i + 1}`,
+  })) },
+  tasks: { open: 3, overdue: 0, items: [1, 2, 3].map(i => ({ title: `Review task ${i}`, due: "2026-12-20" })) },
+  school: { upcoming: 3, next: [1, 2, 3].map(i => ({ title: `Assignment ${i}`, course: "Design", due: "2026-12-20" })) },
+  projects: [1, 2, 3].map(i => ({ name: `Project example ${i}`, status: "active", updated: "2026-12-16" })),
+};
 const pacificDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" });
 const weatherAt = (now) => ({
   current: { temperature_2m: 51, is_day: 0, weather_code: 3 },
@@ -55,16 +62,18 @@ async function publicProjection() {
 
 const publicData = await publicProjection();
 const privateStrings = [
-  ...full.tasks.items.map(({ title }) => title),
-  ...full.school.next.map(({ title }) => title),
-  ...[...full.calendar.events, ...full.calendar.week].map(({ summary }) => summary),
-  ...full.recent.map(({ label }) => label),
-  ...(full.projects ?? []).map(({ name }) => name),
-  ...(full.codex?.recent ?? []).map(({ title }) => title),
-  ...(full.codex?.remote ?? []).map(({ title }) => title),
-  ...(full.claude?.recent ?? []).map(({ title }) => title),
-  full.brain.top_hub.label,
-  ...full.brain.nodes.map(({ id }) => id),
+  ...liveSnapshot.tasks.items.map(({ title }) => title),
+  ...liveSnapshot.school.next.map(({ title }) => title),
+  ...[...liveSnapshot.calendar.events, ...liveSnapshot.calendar.week].map(({ summary }) => summary),
+  ...liveSnapshot.recent.map(({ label }) => label),
+  ...(liveSnapshot.projects ?? []).map(({ name }) => name),
+  ...(liveSnapshot.codex?.recent ?? []).map(({ title }) => title),
+  ...(liveSnapshot.codex?.remote ?? []).map(({ title }) => title),
+  ...(liveSnapshot.claude?.recent ?? []).map(({ title }) => title),
+  ...(liveSnapshot.agents?.recent ?? []).flatMap(({ title, label }) => [title, label]),
+  ...(liveSnapshot.hermes?.flow?.runs ?? []).map(({ job }) => job),
+  liveSnapshot.brain.top_hub.label,
+  ...liveSnapshot.brain.nodes.map(({ id }) => id),
 ].filter((value) => value && value.length > 8);
 
 function verifyPrivacy(content) {
@@ -79,6 +88,8 @@ function verifyPrivacy(content) {
 
 verifyPrivacy(JSON.stringify(publicData));
 assert(publicData.public);
+assert.equal(publicData.agents, null);
+for (const key of ["flow", "live_sessions", "cron_running"]) assert(!Object.hasOwn(publicData.hermes, key));
 assert(publicData.calendar.events.every((event) => Object.keys(event).every((key) => ["time", "all_day"].includes(key))));
 for (const name of ["recent", "projects"]) assert.equal(publicData[name]?.length ?? 0, 0);
 // Journal dates are public by design; summaries must never be.
@@ -187,8 +198,8 @@ try {
   for (const [name, width, height, options] of [
     ["wall-1920", 1920, 1080, { wall: true }],
     ["signed-in-390", 390, 844, {}],
-    ["public-1920", 1920, 1080, { payload: publicData }],
-    ["public-390", 390, 844, { payload: publicData }],
+    ["public-1920", 1920, 1080, { payload: publicData, now: new Date(`${schoolDay}T23:30:00-08:00`) }],
+    ["public-390", 390, 844, { payload: publicData, now: new Date(`${schoolDay}T23:30:00-08:00`) }],
     ["weekend-1920", 1920, 1080, { wall: true, now: weekendTime,
       payload: { ...full, generated_at: weekendTime.toISOString() } }],
   ]) {
@@ -219,6 +230,7 @@ try {
     assert((await page.locator("#hermes-status").innerText()).length > 0);
     assert.equal(await page.locator("#project-pulse").isVisible(), true);
     if (isPublic) {
+      assert.equal(await page.locator("#focus").getAttribute("data-agent"), null);
       assert.equal(await page.getByText(/sign in/i).count(), 1);
       assert.equal(await page.locator("#signin").isVisible(), true);
       assert.equal(await page.locator("#project-message").isVisible(), false);
@@ -277,8 +289,17 @@ try {
   assert.deepEqual(publicWeekend.errors, []);
   await close();
 
-  const mixed = await open(390, 844, { payload: { ...full, public: true } });
+  const liveTime = new Date(liveSnapshot.generated_at);
+  const liveSnapshotView = await open(1920, 1080, { payload: liveSnapshot, now: liveTime, wall: true });
+  verifyBounds(await inspect(liveSnapshotView.page));
+  assert.deepEqual(liveSnapshotView.errors, []);
+  await close();
+
+  const mixed = await open(390, 844, { payload: { ...liveSnapshot, public: true }, now: liveTime });
   verifyPrivacy(await mixed.page.content());
+  for (const attribute of ["data-agent", "data-engine", "data-agent-state"]) {
+    assert.equal(await mixed.page.locator("#focus").getAttribute(attribute), null);
+  }
   assert.deepEqual(mixed.errors, []);
   await close();
 
@@ -343,7 +364,6 @@ try {
   assert.deepEqual(vmAndPlayback.errors, []);
   await close();
 
-  const reversed = [...full.calendar.events].reverse();
   const deadlineDay = schoolDay;
   const paper = {
     title: "CMPE-148 Project 4 paper: add the 3 teammates' full names to the title page, then submit (due tonight, 11:59 PM)",
@@ -374,7 +394,8 @@ try {
   await close();
 
   const dates = await open(390, 844, {
-    payload: { ...full, codex: {}, tasks: { open: 8, overdue: 2, items: [
+    now: new Date("2026-11-19T22:30:00-08:00"),
+    payload: { ...full, generated_at: "2026-11-19T22:30:00-08:00", codex: {}, tasks: { open: 8, overdue: 2, items: [
       { title: "Future due date: Review draft", due: "2026-11-20", overdue: true },
       { title: "Passed due date: Submit draft", due: "2026-11-18", overdue: false },
     ] } },
@@ -435,7 +456,44 @@ try {
   // must fall back to last-known readings rather than keep a dead session.
   await localFocus.page.waitForFunction(() => document.getElementById("source").innerText === "STALE");
   assert.equal(await localFocus.page.locator("#focuskicker").innerText(), "LAST KNOWN");
+  assert.equal(await localFocus.page.locator("#focus").getAttribute("data-agent"), null);
   assert.deepEqual(localFocus.errors, []);
+  await close();
+
+  const agentRow = (agent, status, minutes, fields = {}) => ({
+    agent, status, label: `${agent} display label`, title: `${agent} raw title`, age_min: 999,
+    updated_at: new Date(+codexTime - minutes * 60000).toISOString(), ...fields,
+  });
+  const hermesWork = agentRow("hermes", "running", 0, { surface: "Desktop", model_label: "Opus 5.5" });
+  const t3Work = agentRow("t3", "session", 10, { surface: "T3 Code", project: "ayumad", model_label: "Gemini Neon", engine: "agy" });
+  const backlog = { title: "Review stale backlog", due: "2026-12-15" };
+  const dueToday = { title: "Review today's commitment", due: `${fixtureDay}T22:00:00Z` };
+  const cases = [
+    { rows: [hermesWork], tasks: [backlog], expected: ["HERMES · LIVE", hermesWork.label, "Desktop · Opus 5.5 · running"], agent: "hermes", status: "running" },
+    { rows: [t3Work], expected: ["T3 CODE AGY", t3Work.label, "ayumad · Gemini Neon · 10m ago"], agent: "t3", engine: "agy", status: "session" },
+    { rows: [hermesWork], event: checkIn, expected: ["NOW", checkIn.summary, "Until 4:00 PM · EchoSphere Robot"] },
+    { rows: [hermesWork], event: { ...checkIn, time: "3:25 PM" }, expected: ["NEXT", checkIn.summary, "In 15m · EchoSphere Robot"] },
+    { rows: [t3Work], tasks: [dueToday, backlog], expected: ["OVERDUE", dueToday.title, "Due 2:00 PM · Task"] },
+    { rows: [agentRow("t3", "session", 180)], expected: ["LIKELY", "Deep work", "No immediate commitments"] },
+    { rows: [hermesWork, agentRow("codex", "waiting", 300)], expected: ["CODEX · NEEDS INPUT", "codex display label", "needs input · +1 live"], agent: "codex", status: "waiting" },
+    { rows: [agentRow("hermes", "running", 120.01), agentRow("t3", "waiting", 720.01), agentRow("codex", "running", -1)],
+      expected: ["LIKELY", "Deep work", "No immediate commitments"] },
+    { rows: [agentRow("codex", "session", 55), agentRow("claude", "session", 46)], tasks: [backlog],
+      expected: ["CLAUDE", "claude display label", "46m ago"], agent: "claude", status: "session" },
+    { rows: [agentRow("codex", "session", 110)], tasks: [backlog], expected: ["OVERDUE", backlog.title, "Due Dec 15 · Task"] },
+    { rows: [], expected: ["LIKELY", "Deep work", "No immediate commitments"] },
+  ];
+  let agentPayload = codexPayload;
+  const agentView = await open(390, 844, { payload: () => agentPayload, now: codexTime });
+  for (const { rows, tasks = [], event, expected, agent, engine, status } of cases) {
+    agentPayload = { ...codexPayload, agents: { recent: rows }, tasks: { items: tasks }, calendar: { events: event ? [event] : [] } };
+    await agentView.page.reload({ waitUntil: "networkidle" });
+    assert.deepEqual((await inspect(agentView.page)).focus, expected);
+    for (const [name, value] of [["agent", agent], ["engine", engine], ["agent-state", status]]) {
+      assert.equal(await agentView.page.locator("#focus").getAttribute(`data-${name}`), value ?? null);
+    }
+  }
+  assert.deepEqual(agentView.errors, []);
   await close();
 
   const reduced = await open(390, 844, { reducedMotion: "reduce" });
@@ -476,7 +534,8 @@ try {
   assert.deepEqual(longFocus.errors, []);
   await close();
 
-  let payload = { ...full, generated_at: `${fixtureDay}T15:09:00-08:00` };
+  let payload = { ...full, generated_at: `${fixtureDay}T15:09:00-08:00`,
+    hermes: { ...full.hermes, host: { ...full.hermes?.host, cpu_pct: 12 } } };
   const live = await open(1920, 1080, {
     payload: () => payload,
     now: new Date(`${fixtureDay}T15:10:00-08:00`),
@@ -539,7 +598,7 @@ try {
     assert.deepEqual(scenario.errors, []);
     await close();
   }
-  console.log("Privacy, agenda order and timeline, deadline rollover, event focus, reduced motion, health updates, stale, empty, and offline views passed.");
+  console.log("Privacy, agenda order and timeline, deadline rollover, event and agent focus, reduced motion, health updates, stale, empty, and offline views passed.");
 } finally {
   await browser?.close();
 }

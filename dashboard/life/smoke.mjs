@@ -99,6 +99,10 @@ try {
     "RetroPie CRT Setup", "Claude Desktop");
   assert.equal(await page.locator("#focuskicker").textContent(), "Claude");
   assert.equal(await page.locator("#focustitle").textContent(), "RetroPie CRT Setup");
+  await checkProject({ codex: { recent: [{ source: "t3", title: "RetroPie CRT Setup", updated_at: ago(1) }] } },
+    "RetroPie CRT Setup", "T3 Code");
+  assert.equal(await page.locator("#focuskicker").textContent(), "T3 Code");
+  assert.equal(await page.locator("#focus").getAttribute("data-agent"), "t3");
   await checkProject({ website_activity: [] }, "RetroPie CRT Setup", "Project record");
 
   // Fill both rails and wrap the focus title to catch footer collisions.
@@ -230,6 +234,99 @@ try {
     "switching to public clears private machine history");
   assert.equal(await page.locator("#brief-title").textContent(), "");
   assert(await page.locator("#urgency").isHidden());
+
+  const chat = { run_id: "chat:1", kind: "chat", phase: "running", job: "Review dashboard layout", surface: "Desktop" };
+  const receipt = { run_id: "receipt:1", job: "Daily Cleanup + Loose Ends", outcome: "delivered", at: ago(5) };
+  const flow = { runs: [chat], receipts: [receipt] };
+  const agentRow = (agent, fields = {}) => ({
+    agent, status: "session", label: "Review RetroPie layout", title: "Review private RetroPie CRT Setup layout",
+    updated_at: ago(5), ...fields,
+  });
+  const agentPayload = { ...full, calendar: { events: [], week: [] }, tasks: work.tasks, projects: work.projects,
+    hermes: { ...full.hermes, active_runs: 0, flow, live_sessions: 1, cron_running: 0 } };
+  const focus = page.locator("#focus");
+  const primary = page.locator("#focuskicker > .agent-mark");
+  async function loadAgent(row) {
+    payload = { ...agentPayload, agents: { recent: [row] } };
+    await page.goto("https://example.test/dashboard");
+    await primary.waitFor();
+    assert.equal(await focus.getAttribute("data-agent"), row.agent);
+    assert.equal(await focus.getAttribute("data-agent-state"), row.status);
+    assert.equal(await primary.getAttribute("aria-hidden"), "true");
+  }
+  const marks = [
+    ["hermes", "HERMES", "Desktop", "Desktop · 5m ago"],
+    ["t3", "T3 CODE", "T3 Code", "5m ago"],
+    ["claude", "CLAUDE", "Claude Desktop", "Claude Desktop · 5m ago"],
+    ["codex", "CODEX", "Codex account", "Codex account · 5m ago"],
+    ["agy", "ANTIGRAVITY", "Antigravity CLI", "Antigravity CLI · 5m ago"],
+    ["opencode", "OPENCODE", "OpenCode", "5m ago"],
+  ];
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate(theme => localStorage.setItem("ayumad-theme", theme), theme);
+    const colors = new Set();
+    const shapes = new Set();
+    for (const [agent, name, surface, detail] of marks) {
+      await loadAgent(agentRow(agent, { surface }));
+      assert.equal(await page.locator("#focuskicker").innerText(), name);
+      assert.equal(await page.locator("#focusdetail").textContent(), detail);
+      assert.equal(await page.locator("#projectname").textContent(), "RetroPie CRT Setup");
+      assert.equal(await page.locator("#projectnext").textContent(), "Review RetroPie layout");
+      const style = await primary.evaluate(mark => {
+        const rule = getComputedStyle(mark.closest("#focus"), "::before");
+        const { backgroundColor, clipPath } = getComputedStyle(mark);
+        return { backgroundColor, clipPath, rule: rule.backgroundColor, height: rule.height, kicker: getComputedStyle(mark.parentElement).color };
+      });
+      assert.equal(style.rule, style.backgroundColor);
+      assert.equal(style.kicker, style.backgroundColor);
+      assert.equal(style.height, "2px");
+      colors.add(style.backgroundColor);
+      shapes.add(style.clipPath);
+    }
+    assert.equal(colors.size, marks.length);
+    assert.equal(shapes.size, marks.length);
+  }
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await loadAgent(agentRow("t3", { status: "running", engine: "agy", label: "Migrate dashboard architecture for all feeds" }));
+  assert.equal(await focus.getAttribute("data-engine"), "agy");
+  assert.equal(await page.locator("#focuskicker").innerText(), "T3 CODE AGY · LIVE");
+  assert.equal(await primary.evaluate(el => getComputedStyle(el).animationName), "agent-pulse");
+  assert.equal(await page.locator(".agent-engine .agent-mark").evaluate(el => getComputedStyle(el).animationName), "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await primary.evaluate(el => getComputedStyle(el).animationName), "none");
+  for (const [width, height] of [[1920, 1080], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    assert.equal(await page.locator("#hermes-status").textContent(), "Working");
+    assert.equal(await page.locator("#hermes-counts").textContent(), "1 active · 0 flagged");
+    assert.equal(await page.locator("#hermes-job").textContent(), "Review dashboard layout · Desktop");
+    assert(await page.locator("#hermes-receipt").isVisible());
+    assert.equal(await page.locator("#hermes-result").textContent(), "Daily Cleanup + Loose Ends delivered");
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await page.evaluate(() => {
+      const id = id => document.getElementById(id);
+      const box = id => document.getElementById(id).getBoundingClientRect();
+      const title = id("focustitle");
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+      return { scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+        twoLines: Math.abs(title.getBoundingClientRect().height / lineHeight - 2) < .1,
+        badgeFits: box("focuskicker").left > box("focuslabel").left && box("focuskicker").right <= box("focus").right,
+        receiptFits: box("hermes-receipt").right <= box("hermes-field").right
+          && box("hermes-receipt").bottom <= box("hermes-field").bottom };
+    });
+    assert.deepEqual(layout, { scroll: [width, height], twoLines: true, badgeFits: true, receiptFits: true });
+  }
+  const longBadge = payload;
+  const cron = { run_id: "cron:1", kind: "cron", phase: "running", job: "Media pipeline" };
+  await refresh({ ...longBadge, hermes: { ...longBadge.hermes, flow: { ...flow, runs: [chat, cron] } } }, "working");
+  await page.waitForFunction(() => document.querySelector("#hermes-job").textContent === "Review dashboard layout · Desktop +1 more");
+  await refresh({ ...longBadge, hermes: { ...longBadge.hermes, flow: { ...flow, runs: [cron] } } }, "working");
+  await page.waitForFunction(() => document.querySelector("#hermes-job").textContent === "Media pipeline");
+  await refresh({ ...snapshot, agents: longBadge.agents, hermes: longBadge.hermes }, "idle");
+  for (const attribute of ["data-agent", "data-engine", "data-agent-state"]) assert.equal(await focus.getAttribute(attribute), null);
+  assert(await page.locator("#hermes-job").isHidden());
+  assert(await page.locator("#hermes-receipt").isHidden());
+
   payload = { ...snapshot, generated_at: "2026-12-09T00:00:00Z" };
   await load("Stale");
   payload = null;

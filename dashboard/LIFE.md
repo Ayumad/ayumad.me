@@ -62,19 +62,19 @@ The center panel uses the phosphor style of the homepage journal card: an 8×8 o
 - An echo band under the trace brightens with running jobs and with playback. Ridge drift speeds up with compute load and concurrency.
 - The damped wave simulation (145 × 45 grid, fixed 1/60-second steps, three sources under the Mac mini, P520 and workstation positions) ripples the trace. Successful receipts send an impulse through it. Motion is simulated and does not imply new measurements.
 - Strips with a hardware or service warning render amber. Flagged jobs tint the newest part of the trace amber. Missing intervals keep a dim baseline.
-- The readout over the top-left corner shows the Hermes label, the status (`Working` cyan, `Needs attention` amber with `!`, `Idle`, or muted for stale, unavailable and empty), counts, sample age, the running or flagged job, and the last result. Dots behind the readout and the axis labels are thinned instead of masked. Phones keep the status and counts only.
+- The readout over the top-left corner shows the Hermes label, the status (`Working` cyan, `Needs attention` amber with `!`, `Idle`, or muted for stale, unavailable and empty), counts, sample age, the running or flagged job, and the last result. Dots thin behind the readout and axis labels. Phones omit the sample age and keep the job and receipt visible.
 - Stale data freezes motion and dims the trace. Reduced motion repaints only on data changes. Renderer preference: `ascii` draws the stipple as glyphs, `glitch` slips rows, `crt` adds scanlines, and the rest use square dots.
 
 ## Active layer
 
-- **Focus engine:** recalculates every 15 seconds. Priority: current calendar event (`NOW`, real `end_time`) → a task due today/tonight or overdue (semantic deadline, not just the upstream flag) → running coding session or a coding session updated within 30 minutes → recent project/area note (3h) or imminent next event → school deadline → time-of-day fallback. School tasks and deadlines are ignored on Fri–Sun.
+- **Focus engine** recalculates every 15 seconds. A commitment happening now or imminently beats agent work. Live agent work beats stale backlog. Task deadlines use Pacific dates and semantic deadline times. School tasks and deadlines are ignored on Fri–Sun.
 - **Day-aware schedule:** if no timed calendar event remains today, the left panel becomes `NEXT UP` (next dated events, starting tomorrow) and hides the 24h timeline; there is no separate week list.
 - Fri–Sun replaces school deadlines with projects and removes school calendar and deadline items from the agenda. Classes and deadlines resume Monday.
-- **Project pulse** ranks active and in-progress projects by the newest dated record, matching project note, coding session, completed task (requires `completed_at`), commit or PR. It uses explicit project or repo names first and otherwise requires an unambiguous whole-name match. The card shows the source and age. Only the count is public.
+- **Project pulse** ranks active and in-progress projects by the newest dated record, matching project note, agent session (including Hermes), completed task (requires `completed_at`), commit or PR. It uses explicit project or repo names first and otherwise requires an unambiguous whole-name match. The card shows the source and age. Only the count is public.
 - **GitHub** contributes public main-branch commits and updated pull requests for `Ayumad/ayumad.me`, matched to Personal Website or Ayumad.me. Private snapshot reads share a three-minute cache per server instance. Anonymous reads skip GitHub. The server drops bot activity, automated snapshot updates and nightly journal exports. GitHub outages leave the last successful activity in memory or fall back to snapshot data. The local wall only sees these events if its private feed supplies `website_activity` with `repo`, `title`, `source` and `updated_at`.
 - **Now listening:** album art, track, artist, playing/recent state, and progress from `/api/spotify`. During an outage the last known track is marked stale.
 - **Active machine:** shows the most recently used, unlocked workstation and its CPU, GPU, and RAM over 15 minutes. Recent input qualifies for five minutes. A new machine must lead for 30 seconds before the panel switches. Inactive machines are labeled last used when the feed is fresh. A sample over 95 seconds old shows its age. Missing samples and unsupported metrics stay blank in the plots. The compact phone view shows the latest percentages.
-- **Coding focus** ranks the newest running session across T3 Code, Codex desktop, account and cloud sources and Claude sessions ahead of inactive sessions. Running work expires after an hour and other sessions after 30 minutes. Queued tasks do not count as running. The Hermes collector reads the T3 Code database on the Mac mini in read-only mode and adds the selected top-level thread’s title, timestamp, and status to `codex.recent`. Public payloads set `codex: null` and `claude: null`, and a Codex error no longer blanks the Claude rows.
+- **Agent focus** uses `agents.recent` when it is an array. Older snapshots use `codex.tasks`, `codex.recent`, `codex.remote` and `claude.recent`. Both paths use the same scoring, one candidate per focus refresh, and newest timestamp as the tie-breaker. The client computes age from `updated_at` and drops future rows. Legacy rows can use their snapshot-relative age. The hero prefers `label` and limits the title to 44 characters. Its details show the surface when useful, project, model label, state or age, and the number of other running rows when present.
 - **Claude sessions:** `dashboard_claude_feed.py` scans `~/.claude/projects/*/*.jsonl` on the Mac mini and over SSH on the other workstations listed in `REMOTE_HOSTS`. It reads Claude Desktop Code sessions (`entrypoint=claude-desktop`), CLI sessions and other interactive runs; `sdk-cli` and `t3-code` one-shots are skipped. Titles come from `customTitle` or the first prompt; each row carries surface, host and timestamp. Sessions are kept for 12 hours and at most 12 rows are attached as private `claude.recent`.
 - **Windows Codex sync:** the Windows scheduled task `Ayumad Dashboard - Codex Desktop Sync` runs `dashboard/telemetry/export-codex.mjs` every minute under the desktop user. It reads Codex databases in read-only mode and sends the latest named thread's title and update time over SSH to `~/.hermes/scripts/dashboard_codex_feed.py` on the Mac mini. The receiver writes `~/.hermes/state/dashboard_codex_desktop.json` with owner-only permissions. Hermes merges that title into the existing private `codex.recent` list during its usual refresh.
 - A successful Hermes live refresh calls `dashboard_codex_feed.py --publish-if-changed`. A change in the desktop Codex title or T3 Code title or status triggers the existing encrypted snapshot publisher. Timestamps within the same thread update through the regular feed, with up to 24 additional snapshot publishes in a rolling day.
@@ -85,6 +85,44 @@ The center panel uses the phosphor style of the homepage journal card: an 8×8 o
 - The footer shows Mac mini and P520 resource readings and links to /status for the full breakdown.
 - **Motion budget:** canvas paints capped at ~21 fps; focus/header at 15s; reduced motion draws a single static frame and stops the loop; hidden tabs pause.
 - **Staleness:** wall data stale after 15m, web snapshots after 8h; failed refresh keeps the last good values and flags stale.
+
+### Focus scores
+
+| Candidate | Score |
+|---|---:|
+| Calendar event in progress | 120 |
+| Next calendar event within 15 minutes | 115 |
+| Timed task due within 60 minutes | 114 minus minutes remaining ÷ 60 |
+| Task overdue earlier today, or flagged overdue with no date | 112 |
+| Agent waiting for input, updated within 12 hours | 111 |
+| Agent running, updated within 2 hours | 110 |
+| Idle agent session updated within 15 minutes | 104 |
+| Due tonight | 94 |
+| Idle agent session updated within 60 minutes | 93 |
+| Project or area note edited within 20 minutes | 92 |
+| Overdue task dated before today | 89 |
+| Due today | 85 |
+| Next calendar event in 16–120 minutes | 85 minus minutes remaining ÷ 10 |
+| Project or area note edited within 60 minutes | 80 |
+| Idle agent session updated within 120 minutes | 72 |
+| Project or area note edited within 3 hours | 70 |
+| School deadline | 65 within 3 days, otherwise 50 |
+| Time-of-day fallback | 10 |
+
+Each row uses its highest applicable age tier. Agent rows beyond their status window are ineligible for focus.
+
+### Agent palette and marks
+
+| Agent | Mark | Dark | Light |
+|---|---|---|---|
+| Hermes | Diamond | `var(--cyan)` | `var(--cyan)` |
+| T3 Code | Square | `#f472b6` | `#b0287a` |
+| Claude | Eight-point burst | `#e8845c` | `#a84a22` |
+| Codex | Hexagon | `#e6edf5` | `#2b3440` |
+| Antigravity | Up triangle | `#6aa6ff` | `#1d5fc4` |
+| OpenCode | Bracket | `#b8e05c` | `#557a12` |
+
+The kicker includes the agent’s mark and name and uses the same token as the 2px top rule. T3 Code adds a chip for its engine when available. Running work shows `LIVE` and pulses the primary mark unless reduced motion is enabled. Waiting work shows `NEEDS INPUT` with a steady mark. Public views carry no agent identity attributes.
 
 ## Refresh
 
@@ -123,10 +161,11 @@ For VM activity, `p520_vm_activity.py` reports CPU and RAM for running QEMU gues
 }
 ```
 
-- **Public projection:** `calendar.events` keeps `time` and `all_day`; `tasks.items` and `school.next` are empty; `week_count` is a number. The page shows aggregate schedule, task, school, and project counts with one sign-in link in the header.
+- **Public projection:** `calendar.events` keeps `time` and `all_day`; `tasks.items` and `school.next` are empty; `week_count` is a number. `agents`, `codex`, and `claude` are null. `hermes.flow`, `hermes.live_sessions`, and `hermes.cron_running` are omitted. The page shows aggregate schedule, task, school, and project counts with one sign-in link in the header.
 - **Full snapshot (signed in):** all titles present.
-- Confluence uses the Hermes active-run and failing-job counts and the dashboard's snapshot freshness rules.
-- Signed-in snapshots can give active runs stable identifiers to keep them on consistent currents. A new explicit success or delivery receipt sends a ripple through the trace.
+- `agents.recent` contains up to 16 private rows with `agent`, `engine` (T3 Code only), `id`, `title`, `label`, `surface`, `model`, `model_label`, `project`, `status`, `outcome`, `updated_at` and `age_min`. Supported statuses are `running`, `waiting` and `session`. `agents.live` counts running rows, and `agents.sources` reports collector availability and counts.
+- `hermes.flow.runs` lists running chat turns first, followed by running cron executions across profiles. Each row includes `run_id`, `job`, `phase`, `kind` and `started_at`, plus `surface` for chat or `profile` for cron. The Hermes field counts this array when `flow` is present and falls back to `hermes.active_runs` for legacy snapshots. The readout displays the first job, includes its surface for chat, and appends `+N more` when other runs are active.
+- `hermes.flow.receipts` contains up to eight newest-first results with `run_id`, `job`, `outcome`, `at` and `profile`. The latest result appears below the job. A newly received `succeeded` or `delivered` receipt sends a ripple through the trace. Snapshot freshness rules apply to the readout and trace.
 - **Wall:** `http://10.0.0.54:8795/dashboard.json` is the live v1 payload, served beside `dashboard.html`; the page detects `.html` and fetches `./dashboard.json` first. It shows the full view.
 - Calendar labels: map `Canvas` → `CANVAS`, raw emails → `PERSONAL` / `SCHOOL`, `Class` → `CLASS`.
 - Weather: Open-Meteo, Fremont (`37.5483, -121.9886`), °F, `America/Los_Angeles`, client-side. No key.
