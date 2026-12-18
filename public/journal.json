@@ -1,12 +1,26 @@
 [
  {
+  "date": "2026-12-17",
+  "summary": "Session journal for 2026-12-17: Naru M ACM/IPMD LinkedIn post, Photon iMessage queue fix, Turnstone 1.9.5, Vercel storage cleanup.",
+  "highlights": [
+   "**Naru M launch post ready:** single ACM @ SJSU × IPMD LinkedIn post for Naru M (formerly EchoSphere), condensed to four track credits and rewritten in ACM page voice.",
+   "**iMessage fixed after days silent:** the Photon thread was fenced by a dead Dec-14 admission; 8 stale queued messages cleared and the queue drained.",
+   "**Turnstone 1.9.5 on docker-vm:** upgrade done with backup and smoke test; Caddy OpenCode Go relay restored after checkout.",
+   "**Vercel 10 GB cap cleared:** root cause was the forgotten arts site; prune script now protects the newest production deploy per project."
+  ]
+ },
+ {
   "date": "2026-12-16",
   "summary": "Session journal for 2026-12-16: DeepSeek 1214 check + system fixes, job application pipeline work, mobile gateway 9120, trip mode armed, ayumad.me uptime watch, cron trims.",
   "highlights": [
    "**First full interactive day since the Dec 15 outage:** DeepSeek's 1214 refresh confirmed live, and four system breakages fixed (old vault path in cron prompts, retired venv interpreter refs, dead ayumad.me/ai sync, stale report label).",
    "Job application pipeline work — details stay in the vault.",
    "**Phone gateway fixed:** Webapp listener live on `[redacted]` over private network; credentials in iCloud `Hermes Mobile Connect.txt` (delete once connected).",
-   "**Trip mode armed:** kiosk paused / GPU on ai-vm, reversal scheduled Dec 21 11:00 AM, ayumad.me uptime watch live, noisy Estate Sale + Marketplace Sweep crons paused."
+   "**Trip mode armed:** kiosk paused / GPU on ai-vm, reversal scheduled Dec 21 11:00 AM, ayumad.me uptime watch live, noisy Estate Sale + Marketplace Sweep crons paused.",
+   "Paid-study admin — details stay in the vault.",
+   "**Filed (1):** *Delete iCloud 'Hermes Mobile Connect.txt' once the phone is connected (holds the [redacted] gateway password)* → Google Tasks `Tech`, mirrored to Apple (`created->Apple` 23:04:14), TODO Master Quick line; sync dry-run `0 action(s) planned`.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Checked, no action:** vault validator clean (693 notes); cron 1,613 runs/24 h across 39 jobs — the single `Dashboard Live Refresh` error row was the 11:28 AM gateway restart (\"owner exited\"), and the job's runs since are ok; disk 32.5 GB free; no degraded dashboard sections."
   ]
  },
  {
