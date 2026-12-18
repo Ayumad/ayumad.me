@@ -4,9 +4,9 @@
  * Loads once at build time into public/ai/ai.js by build-ai-section.mjs.
  * Strategy:
  *   1. fetch search-index.json (precomputed embeddings for every note/folder/tag)
- *   2. on first query, lazily import the vendored transformers.js web build and
+ *   2. on first query, lazily import the transformers.js web build and
  *      embed the query with the SAME model used at build (all-MiniLM-L6-v2 q8,
- *      vendored under /ai/model/ — no HF/CDN dependency for weights)
+ *      fetched lazily from Hugging Face Hub — keeps static deploys small)
  *   3. cosine vs note vectors + folder/tag "topic" vectors → top results
  *   4. if the model/runtime can't load (offline, blocked CDN), fall back to
  *      lexical token scoring so search still works
@@ -61,13 +61,13 @@
       // the web bundle has bare imports (onnxruntime-web/webgpu) that only a
       // bundler or jsdelivr's ESM rewrite can resolve, and committing the raw
       // file trips GitHub's secret scanner on a false "Mistral API key" match
-      // (the library's own Mistral model-registry class names). The MODEL is
-      // still vendored locally at /ai/model/ — allowRemoteModels=false.
+      // (the library's own Mistral model-registry class names). Model weights
+      // load lazily from Hugging Face Hub on first search so the static
+      // deployment stays small (~5 MB); lexical fallback handles offline.
       const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
       const { pipeline, env } = mod;
-      env.localModelPath = "/ai/model/";
-      env.allowLocalModels = true;
-      env.allowRemoteModels = false;
+      env.allowLocalModels = false;
+      env.allowRemoteModels = true;
       if (env.backends?.onnx?.wasm) {
         env.backends.onnx.wasm.numThreads = 1; // no cross-origin isolation needed
         env.backends.onnx.wasm.proxy = false;

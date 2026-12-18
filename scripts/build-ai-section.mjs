@@ -17,8 +17,8 @@
  *   - embeds every note (title + folder + tags + excerpt) with
  *     Xenova/all-MiniLM-L6-v2 (q8) at build time → search-index.json (+ folders/tags
  *     as "topic" vectors so a query also surfaces related topics)
- *   - vendors the same model + transformers.web.min.js into public/ai/model+vendor
- *     so the client embeds queries locally — no CDN/API dependency, no cost
+ *   - client loads transformers.js + model weights lazily from CDN / Hugging
+ *     Face Hub instead of vendoring into public/ai/model (keeps deploys small)
  *   - client (ai.js) lazy-loads the model on first search; lexical fallback if
  *     the runtime can't load
  *
@@ -244,25 +244,6 @@ async function buildSearchIndex() {
   };
   fs.writeFileSync(path.join(outDir, "search-index.json"), JSON.stringify(index));
   console.log(`search-index.json: ${notesIdx.length} notes, ${foldersIdx.length} folders, ${tagsIdx.length} tags`);
-}
-
-// ---------- vendor the client runtime (model only) ----------
-// ONLY the quantized model is vendored. The transformers.js library is
-// imported from jsdelivr (pinned version) at runtime: its web bundle has bare
-// imports (onnxruntime-web/webgpu) that only a bundler or jsdelivr's ESM
-// rewrite can resolve, and committing it trips GitHub secret-push-protection
-// on a false "Mistral API key" match (library model-registry class names).
-function vendorRuntime() {
-  const hfCache = path.join(repoRoot, ".hf-cache", ...MODEL_ID.split("/"));
-  const modelDir = path.join(outDir, "model", ...MODEL_ID.split("/"));
-  fs.mkdirSync(modelDir, { recursive: true });
-  for (const f of ["config.json", "tokenizer.json", "tokenizer_config.json"]) {
-    fs.copyFileSync(path.join(hfCache, f), path.join(modelDir, f));
-  }
-  const onnxDir = path.join(modelDir, "onnx");
-  fs.mkdirSync(onnxDir, { recursive: true });
-  fs.copyFileSync(path.join(hfCache, "onnx", "model_quantized.onnx"), path.join(onnxDir, "model_quantized.onnx"));
-  console.log("vendored quantized model (library loads from pinned jsdelivr CDN)");
 }
 
 // ---------- visual style (mirrors ayumad.me/vault) ----------
@@ -570,5 +551,4 @@ for (const r of records) {
 fs.copyFileSync(path.join(repoRoot, "scripts", "ai-search-client.js"), path.join(outDir, "ai.js"));
 console.log(`wrote ${written} pages + ${redirected} old-path redirects + ai.css → ${outDir}`);
 await buildSearchIndex();
-vendorRuntime();
 console.log("done");
