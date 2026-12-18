@@ -81,6 +81,8 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
     hl.gpu && Number.isFinite(Number(hl.gpu.owner_vm))
       ? guests.find((g: any) => g.id === Number(hl.gpu.owner_vm))?.name ?? null
       : null;
+  const gpuMode = hl.gpu?.mode;
+  const gpuModeRole = typeof gpuMode === "string" ? gpuMode.trim().toLowerCase().split(/[\s(]/, 1)[0] : "";
 
   const pools = Array.isArray(hl.pools)
     ? hl.pools.map((p: any) => ({
@@ -228,7 +230,7 @@ export async function readPublicSnapshot(env: NodeJS.ProcessEnv = process.env) {
       services_up: n(hl.services_up),
       services_total: n(hl.services_total),
       gpu: hl.gpu
-        ? { owner_vm: n(hl.gpu.owner_vm), owner_name: gpuOwnerLabel, mode: gpuModes.get(hl.gpu.mode) ?? null }
+        ? { owner_vm: n(hl.gpu.owner_vm), owner_name: gpuOwnerLabel, mode: gpuModes.get(gpuModeRole) ?? null }
         : null,
     },
     tasks: { open: n(tasks.open), overdue: n(tasks.overdue), items: [] },

@@ -158,6 +158,17 @@ describe("public dashboard projection", () => {
     }
   });
 
+  it.each([
+    ["ai (ai-vm)", "ai", "ai-vm"],
+    ["dashboard (kiosk-vm)", "dashboard", "kiosk-vm"],
+    ["render (private-render-vm)", null, "private-render-vm"],
+  ])("projects GPU mode %s as %s", async (mode, role, privateName) => {
+    vi.mocked(readSnapshot).mockResolvedValueOnce(JSON.stringify({ homelab: { gpu: { mode } } }));
+    const text = (await readPublicSnapshot({}))!;
+    expect(JSON.parse(text).homelab.gpu.mode).toBe(role);
+    expect(text).not.toContain(privateName);
+  });
+
   it("omits private agent activity and Hermes flow details", async () => {
     const text = (await readPublicSnapshot({}))!;
     const out = JSON.parse(text);
