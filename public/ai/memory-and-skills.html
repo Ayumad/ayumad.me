@@ -25,7 +25,7 @@
 <main>
 <article class="md">
 <h1 class="crt-title">Memory and skills</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, memory, skills, context-engineering</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-12-08</span><span><b>tags</b> ai-engineering, memory, skills, context-engineering</span></div>
 <blockquote>
 <p>[!summary] The gist
 An agent needs different kinds of memory: working memory for the current task, durable facts across sessions, and reusable procedures. This note maps those kinds and compares two memory architectures — Mem0 (passive extraction) and Letta (agentic self-editing) — plus backend selection and consolidation strategies.</p>
@@ -148,6 +148,57 @@ An agent needs different kinds of memory: working memory for the current task, d
 <td>Teams already running Postgres; mixed relational+vector workloads</td>
 </tr>
 </tbody></table></div>
+<h2>What this vault runs (state as of 2026-12-08)</h2>
+<p>The concepts above describe the market. This section describes the thing actually backing these notes.</p>
+<p>Four stores, each with a different job:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable table"><table>
+<thead>
+<tr>
+<th>Store</th>
+<th>Holds</th>
+<th>Mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>MEMORY.md</code> + <code>USER.md</code></td>
+<td>standing rules, identity, conventions</td>
+<td>injected into every turn, hard character cap</td>
+</tr>
+<tr>
+<td>Mnemosyne</td>
+<td>facts, episodes, task state, media</td>
+<td>SQLite + FTS5 + sqlite-vec, <code>bge-small-en-v1.5</code> 384-d int8</td>
+</tr>
+<tr>
+<td>Vault markdown</td>
+<td>decisions, plans, research</td>
+<td>plain files, exposed to agents through the vault-rag MCP server</td>
+</tr>
+<tr>
+<td>Session search</td>
+<td>raw transcripts</td>
+<td>FTS5 over stored turns</td>
+</tr>
+</tbody></table></div>
+<p>Measured on 2026-12-08: 2,506 working memories (130 not yet consolidated), 929 episodic summaries, 991 extracted facts, 3,435 gists, 32 MB database, 2,506 embedding rows with full ANN coverage. Recall ranks 50% vector similarity, 30% FTS5, 20% importance. That weighting is the whole argument for this stack: a query carrying real keywords (&quot;creekwood OpenSSH ayuma&quot;) scores 1.0 on both lexical signals and lands on the right row, while a vague paraphrase (&quot;how do I ssh into p520&quot;) loses to high-importance canonical rows sitting at 0.95. Lexical grounding beats vibes, which is why the FTS component is not optional here.</p>
+<p>Honcho ran as the cross-harness store until 2026-12-04 and was retired for one reason: summary-based memory drops exact strings. Hostnames, commit hashes, service names and paths are precisely what an agent needs back verbatim, and a summary tier rewrites them into plausible neighbours. The replacement is explicit: markdown plus FTS plus a local vector index, no summarization in the write path.</p>
+<p>Consolidation and durability: a nightly cycle compresses old working memory into episodic summaries at 03:00, and a backup job snapshots the database at 03:30 to local disk and to <code>/tank</code> on the P520 (59 MB on the remote side, verified fresh).</p>
+<h3>Two config traps worth knowing</h3>
+<p>The Hermes integration reads <strong>environment variables only</strong> and silently ignores <code>config.yaml</code> for these settings — a documented value that has no effect is worse than no setting at all.</p>
+<ul>
+<li><code>MNEMOSYNE_SYNC_TURN_USER_LIMIT</code> and <code>MNEMOSYNE_SYNC_TURN_ASSISTANT_LIMIT</code> default to 500 and 800 characters. When a Hermes update regenerated the LaunchAgent on 2026-12-08, the environment block was lost and assistant turns were being truncated at 812 characters with no error anywhere. Restored at 4,000 in <code>~/.hermes/.env</code>, which survives plist regeneration; verified by a 1,186-character turn landing intact.</li>
+<li><code>MNEMOSYNE_RECALL_DIAGNOSTICS=1</code> gates the per-tier recall counters. Without it the diagnostics tool answers &quot;disabled&quot; even though the yaml says <code>true</code>.</li>
+</ul>
+<p>Practical consequence for anyone copying this: check what the plugin actually reads before trusting a config file, and verify the cap end-to-end by measuring stored content length rather than reading settings.</p>
+<h3>Budget split</h3>
+<p>The injected tier is expensive because it is charged on every single turn. It now holds only rules and conventions — calendar conventions, cron hygiene, routing rules, the few standing decisions with no task home — after the durable facts (hosts, SSH quirks, ports, share permissions, lane specs) moved into Mnemosyne where they are recallable but not billed per turn. That took the always-injected budget from 98% to 55% of its ceiling and cleared roughly a thousand characters of headroom for new rules.</p>
+<h3>Known gaps</h3>
+<ul>
+<li>Hygiene scan flags 67 of 402 sampled memories as noise candidates (16.7%) and one row with a possible secret — both need a pass, not a policy change.</li>
+<li><code>state.db</code> is 1.1 GB with no retention window; the turn archive has never been pruned.</li>
+<li>42 memory tools sit in the always-loaded schema. Fine at this scale, wasteful on a small local model.</li>
+<li>Profile isolation is off, so an agent working in one profile can recall another&#39;s sessions.</li>
+</ul>
 <h2>Consolidation strategies</h2>
 <p>Raw conversation history grows indefinitely. Consolidation converts volume into durable knowledge:</p>
 <ol>

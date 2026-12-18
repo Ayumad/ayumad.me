@@ -25,7 +25,7 @@
 <main>
 <article class="md">
 <h1 class="crt-title">What is an LLM?</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, models, llm</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-12-01</span><span><b>tags</b> ai-engineering, models, llm</span></div>
 <blockquote>
 <p>[!summary] The gist
 An LLM is autocomplete at scale. It predicts the next word based on patterns from training data. It doesn&#39;t look things up or take actions—those are engineering problems solved around the model. This note covers tokenization, embeddings, model families, and what isn&#39;t built in.</p>
@@ -43,7 +43,7 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <h2>Embeddings</h2>
 <p>After tokenization, each token (or sequence) is mapped to a dense vector—an embedding—that captures semantic and syntactic relationships.</p>
 <p><strong>Static embeddings</strong> (Word2Vec, GloVe): One fixed vector per word regardless of context. Word2Vec (Mikolov 2013) learns from local co-occurrence via skip-gram or CBOW. GloVe (Pennington 2014) factorizes log co-occurrence matrices. Dimensions: 100–300. Fast and interpretable, but cannot distinguish polysemous uses (e.g., &quot;bank&quot; as riverbank vs. financial institution).</p>
-<p><strong>Contextual embeddings</strong> (ELMo, BERT, GPT): Representation varies by sentence. ELMo (Peters 2018) extracts deep bidirectional LM internals; upper layers become more context-specific (Ethayarajh 2019). Transformer hidden dimensions range from 768 (BERT-base) to 12,288 (GPT-4 class). Retrieval-specific embeddings: OpenAI ada-002 uses 3,072 dimensions; BGE uses 1,024.</p>
+<p><strong>Contextual embeddings</strong> (ELMo, BERT, GPT): Representation varies by sentence. ELMo (Peters 2018) extracts deep bidirectional LM internals; upper layers become more context-specific (Ethayarajh 2019). Transformer hidden dimensions range from 768 (BERT-base) to 12,288 (GPT-3/GPT-4 class). Retrieval-specific embeddings: OpenAI <code>text-embedding-ada-002</code> uses 1,536 dimensions, <code>text-embedding-3-small</code> 1,536, and <code>text-embedding-3-large</code> 3,072; BGE uses 1,024. <em>(Corrected 2026-12-01: this sentence previously said ada-002 uses 3,072 dimensions — 3,072 is <code>text-embedding-3-large</code>, not ada-002.)</em></p>
 <p><strong>Cosine similarity</strong> measures the angle between two vectors: 1 = identical direction, 0 = orthogonal, −1 = opposite. It is the primary metric for retrieval and nearest-neighbor search. Inner product and L2 distance are alternatives with different geometric interpretations.</p>
 <p><strong>Trade-off:</strong> Static embeddings are fast and cheap but ignore context. Contextual embeddings capture polysemy and nuance but require the full model forward pass.</p>
 <h2>Model families snapshot</h2>
@@ -79,8 +79,8 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <td>Llama</td>
 <td>Meta</td>
 <td>Llama 4 Scout/Maverick</td>
-<td>8B–405B</td>
-<td>Open weights, commercial license, 128K context</td>
+<td>109B total / 17B active (Scout); 400B / 17B active (Maverick)</td>
+<td>Open weights, commercial license, 10M context (Scout) / 1M (Maverick)</td>
 <td>Open</td>
 </tr>
 <tr>
@@ -212,6 +212,7 @@ An LLM is autocomplete at scale. It predicts the next word based on patterns fro
 <li>Wei et al., &quot;Chain-of-Thought Prompting Elicits Reasoning in Large Language Models,&quot; 2022 — <a href="https://arxiv.org/abs/2201.11903">https://arxiv.org/abs/2201.11903</a></li>
 <li>OpenAI, &quot;GPT-4 Technical Report,&quot; 2023 — <a href="https://arxiv.org/abs/2303.08774">https://arxiv.org/abs/2303.08774</a></li>
 <li>Meta AI, &quot;The Llama 3 Herd of Models,&quot; 2024 — <a href="https://arxiv.org/abs/2407.21783">https://arxiv.org/abs/2407.21783</a></li>
+<li>Meta AI, &quot;The Llama 4 Herd&quot; — <a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/">https://ai.meta.com/blog/llama-4-multimodal-intelligence/</a> — Scout 109B total/17B active, Maverick 400B/17B active, Scout 10M context.</li>
 <li>DeepSeek AI, &quot;DeepSeek-V3 Technical Report,&quot; 2024 — <a href="https://arxiv.org/abs/2412.19437">https://arxiv.org/abs/2412.19437</a></li>
 <li>Jiang et al., &quot;Mistral 7B,&quot; 2023 — <a href="https://arxiv.org/abs/2310.06825">https://arxiv.org/abs/2310.06825</a></li>
 <li>Jiang et al., &quot;Mixtral of Experts,&quot; 2024 — <a href="https://arxiv.org/abs/2401.04088">https://arxiv.org/abs/2401.04088</a></li>

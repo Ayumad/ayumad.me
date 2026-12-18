@@ -25,19 +25,19 @@
 <main>
 <article class="md">
 <h1 class="crt-title">AI-Engineering Index</h1>
-<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-11-14</span><span><b>tags</b> ai-engineering, index, generated</span></div>
+<div class="fm"><span><b>status</b> current-snapshot</span><span><b>updated</b> 2026-12-01</span><span><b>tags</b> ai-engineering, index, generated</span></div>
 <blockquote>
 <p>[!warning] Generated file
-Rebuilt <code>2026-11-14</code> by <code>99 System/Tools/ai_wiki.py build</code>. Do not hand-edit — edit the
+Rebuilt <code>2026-12-01</code> by <code>99 System/Tools/ai_wiki.py build</code>. Do not hand-edit — edit the
 source note, then rerun the script. The narrative entry point stays <a href="/ai">AI-Engineering Home</a>.</p>
 </blockquote>
 <h2>State</h2>
 <ul>
 <li>Notes: <strong>73</strong> across <strong>13</strong> sections plus root entry points</li>
-<li>Verification range: <code>2026-08-27</code> → <code>2026-09-09</code></li>
-<li>Unverified (no <code>last_verified</code>): <strong>55</strong></li>
-<li>Stale (older than 90 days): <strong>0</strong></li>
-<li>Effectively stale (unverified <strong>or</strong> stale): <strong>55</strong> of 73</li>
+<li>Verification range: <code>2026-08-27</code> → <code>2026-12-01</code></li>
+<li>Unverified (no <code>last_verified</code>): <strong>47</strong></li>
+<li>Stale (older than 90 days): <strong>17</strong></li>
+<li>Effectively stale (unverified <strong>or</strong> stale): <strong>64</strong> of 73</li>
 <li>Orphans (no inbound links inside the wiki): <strong>1</strong></li>
 <li>Broken outward links: <strong>0</strong></li>
 <li>Navigation chain defects: <strong>0</strong></li>
@@ -45,14 +45,14 @@ source note, then rerun the script. The narrative entry point stays <a href="/ai
 <h2>Review queue</h2>
 <p>Next passes take these first — content notes before navigation notes, unstamped before stamped, oldest first.</p>
 <ol>
-<li><code>01 Foundations/Context Windows and Inference.md</code> — never stamped</li>
-<li><code>01 Foundations/Inference Engines and Serving.md</code> — never stamped</li>
-<li><code>01 Foundations/KV Cache and Long-Context Costs.md</code> — never stamped</li>
-<li><code>01 Foundations/Structured Outputs and Tool Calling.md</code> — never stamped</li>
-<li><code>01 Foundations/Test-Time Compute and Reasoning Models.md</code> — never stamped</li>
-<li><code>01 Foundations/What Is an LLM.md</code> — never stamped</li>
-<li><code>02 Agents and Harnesses/Agent Harness.md</code> — never stamped</li>
-<li><code>02 Agents and Harnesses/Computer-Use and Browser Agents.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/Long-Horizon Tasks and Failure Modes.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/Planning State and Persistence.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/Sandboxes and Execution Planes.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/Sandboxing Infrastructure.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/Vision and Multimodal Input Engineering.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/Voice and Audio Agents.md</code> — never stamped</li>
+<li><code>02 Agents and Harnesses/What Is an Agent.md</code> — never stamped</li>
+<li><code>03 Context Knowledge Memory/Behavior and Communication Controls.md</code> — never stamped</li>
 </ol>
 <h2>Catalog</h2>
 <h3>00 Start Here</h3>
@@ -66,21 +66,21 @@ source note, then rerun the script. The narrative entry point stays <a href="/ai
 </ul>
 <h3>01 Foundations</h3>
 <ul>
-<li><a href="/ai/context-windows-and-inference">Context windows and inference</a> — The context window is the model&#39;s temporary working set: instructions, conversation, files, retrieved evidence, tool descriptions, tool results, plans… <em>(unverified)</em></li>
+<li><a href="/ai/context-windows-and-inference">Context windows and inference</a> — The context window is the model&#39;s temporary working set: instructions, conversation, files, retrieved evidence, tool descriptions, tool results, plans… <em>(verified 2026-12-01)</em></li>
 <li><a href="/ai/fine-tuning-decision-framework">Fine-tuning decision framework</a> — Fine-tuning is for persistent, repeatable behavioral gaps—not current knowledge, missing capabilities, or instructions that can be supplied at runtime… <em>(unverified)</em></li>
 <li><a href="/ai/foundations">Foundations</a> — The foundation layer explains the model boundary. A model predicts or generates from context; it does not inherently have current knowledge, durable m… <em>(unverified)</em></li>
-<li><a href="/ai/inference-engines-and-serving">Inference Engines and Serving</a> — An inference engine turns model weights into a service; the levers are batching, KV memory management, caching, and quantization. <em>(unverified)</em></li>
-<li><a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a> — The KV cache is a linear-in-context memory bill that decides whether long-context inference fits on your GPU, and it is separate from model weights. <em>(unverified)</em></li>
+<li><a href="/ai/inference-engines-and-serving">Inference Engines and Serving</a> — An inference engine turns model weights into a service; the levers are batching, KV memory management, caching, and quantization. <em>(verified 2026-12-01)</em></li>
+<li><a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a> — The KV cache is a linear-in-context memory bill that decides whether long-context inference fits on your GPU, and it is separate from model weights. <em>(verified 2026-12-01)</em></li>
 <li><a href="/ai/local-ai-hardware-and-inference">Local AI hardware and inference</a> — Local model viability is governed first by usable model memory, then by memory bandwidth, runtime support, context/KV-cache headroom, and only then by… <em>(verified 2026-08-27)</em></li>
-<li><a href="/ai/structured-outputs-and-tool-calling">Structured outputs and tool calling</a> — Freeform text is difficult for software to validate. Structured output constrains a response to a schema, while tool calling lets a model request an o… <em>(unverified)</em></li>
-<li><a href="/ai/test-time-compute-and-reasoning-models">Test-Time Compute and Reasoning Models</a> — Reasoning models buy accuracy by spending compute per request instead of per training run; this note covers the trade, the knobs, and when to route. <em>(unverified)</em></li>
-<li><a href="/ai/what-is-an-llm">What is an LLM?</a> — An LLM is a learned function that maps a sequence of tokens and other inputs to a probability distribution over possible next tokens or structured out… <em>(unverified)</em></li>
+<li><a href="/ai/structured-outputs-and-tool-calling">Structured outputs and tool calling</a> — Freeform text is difficult for software to validate. Structured output constrains a response to a schema, while tool calling lets a model request an o… <em>(verified 2026-12-01)</em></li>
+<li><a href="/ai/test-time-compute-and-reasoning-models">Test-Time Compute and Reasoning Models</a> — Reasoning models buy accuracy by spending compute per request instead of per training run; this note covers the trade, the knobs, and when to route. <em>(verified 2026-12-01)</em></li>
+<li><a href="/ai/what-is-an-llm">What is an LLM?</a> — An LLM is a learned function that maps a sequence of tokens and other inputs to a probability distribution over possible next tokens or structured out… <em>(verified 2026-12-01)</em></li>
 </ul>
 <h3>02 Agents and Harnesses</h3>
 <ul>
-<li><a href="/ai/agent-harness">Agent harness</a> — The harness is the machinery that makes an agent useful and governable. It translates user intent into context, exposes tools, executes actions, manag… <em>(unverified)</em></li>
+<li><a href="/ai/agent-harness">Agent harness</a> — The harness is the machinery that makes an agent useful and governable. It translates user intent into context, exposes tools, executes actions, manag… <em>(verified 2026-12-01)</em></li>
 <li><a href="/ai/agents-and-harnesses">Agents and harnesses</a> — An agent is a modeldirected loop. A harness is the runtime around that loop: it manages context, tools, state, planning, permissions, retries, checkpo… <em>(unverified)</em></li>
-<li><a href="/ai/computer-use-and-browser-agents">Computer-use and browser agents</a> — Computer-use agents operate an untrusted visual environment. Prefer semantic APIs, isolate sessions, ground actions in fresh UI state, and gate conseq… <em>(unverified)</em></li>
+<li><a href="/ai/computer-use-and-browser-agents">Computer-use and browser agents</a> — Computer-use agents operate an untrusted visual environment. Prefer semantic APIs, isolate sessions, ground actions in fresh UI state, and gate conseq… <em>(verified 2026-12-01)</em></li>
 <li><a href="/ai/long-horizon-tasks-and-failure-modes">Long-Horizon Tasks and Failure Modes</a> — Agents fail on long tasks because small per-step errors compound, and the failure mix shifts toward planning and memory breakdowns as the horizon grow… <em>(unverified)</em></li>
 <li><a href="/ai/planning-state-and-persistence">Planning, state, and persistence</a> — Planning turns a broad request into observable work. State records what is known, what is complete, what failed, and what must happen next. <em>(unverified)</em></li>
 <li><a href="/ai/sandboxes-and-execution-planes">Sandboxes and execution planes</a> — Agents that can run code need a computer they can safely break. A sandbox is a disposable or strongly isolated execution environment with bounded file… <em>(unverified)</em></li>

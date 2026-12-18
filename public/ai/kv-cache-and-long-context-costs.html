@@ -25,7 +25,7 @@
 <main>
 <article class="md">
 <h1 class="crt-title">KV Cache and Long-Context Costs</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, inference, kv-cache, long-context</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-12-01</span><span><b>tags</b> ai-engineering, inference, kv-cache, long-context</span></div>
 <blockquote>
 <p>[!summary] The gist
 Long context costs memory, and the memory is the bill you actually pay.
@@ -48,6 +48,7 @@ Architecture and precision fixes shrink it 4-40x. But a bigger window never mean
 <p>NVIDIA&#39;s own worked example: Llama-2-7B, batch 1, 4,096 tokens, FP16 gives 1 x 4096 x 2 x 32 x 4096 x 2 bytes, roughly 2GB for a single request.</p>
 <h2>The 70B example</h2>
 <p>Apply it to Llama-3-70B with GQA at 128K tokens and you land on about 40GB. Hugging Face&#39;s published table lists it precisely as 39.06GB, and NVIDIA independently reports &quot;about 40GB per user&quot; for that configuration. Two primary sources, two methods, same answer.</p>
+<p>Unit note (added 2026-12-01): the 39.06 figure is GiB. In decimal bytes the same cache is 41.9GB, so read &quot;39.06GB&quot; and &quot;~40GB&quot; as the same quantity, not as two competing numbers.</p>
 <p>Now the part people miss: that 40GB sits on top of roughly 140GB just to hold the FP16 weights. A single 80GB H100 cannot do it. A single 141GB H200 cannot do it either, since the weights alone nearly fill it. That deployment needs multi-GPU tensor parallelism, which is why AWS bundles 8 H100s per P5 instance for 640GB of combined HBM.</p>
 <p>Tensor parallelism has a useful side effect for budgeting. Sharding weights across more GPUs leaves more of each GPU&#39;s memory free for the cache.</p>
 <h2>Why it scales twice</h2>

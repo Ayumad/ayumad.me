@@ -25,7 +25,7 @@
 <main>
 <article class="md">
 <h1 class="crt-title">Context windows and inference</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, context, inference</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-12-01</span><span><b>tags</b> ai-engineering, context, inference</span></div>
 <blockquote>
 <p>[!summary] The gist
 The context window is a fixed-size stack of papers the model can read at once. Once it&#39;s full, older material must be dropped or summarized. More context isn&#39;t automatically better—irrelevant material wastes space and dilutes the answer. This note explains how the window works and how to manage it.</p>
@@ -51,7 +51,10 @@ The context window is a fixed-size stack of papers the model can read at once. O
 <ul>
 <li><strong>Tokens are subword units, not words.</strong> Tokenization choices determine context length, cost, and how code, identifiers, and rare terms are represented (Karpathy 2023; Huyen 2025).</li>
 <li><strong>The KV cache</strong> stores computed key/value vectors for prior tokens; it grows with context length across layers and heads, which is why long context consumes memory and price even when the output is short.</li>
-<li><strong>KV cache size formula:</strong> For a transformer with <code>n_layers</code>, <code>n_kv_heads</code>, and <code>d_head</code> dimensions, the KV cache for a sequence of length <code>seq_len</code> at FP16 uses approximately <code>2 × n_layers × n_kv_heads × d_head × seq_len</code> bytes. For example, Llama-3 70B (80 layers, 8 KV heads, 128 d_head) at 128K context: <code>2 × 80 × 8 × 128 × 128,000 ≈ 21 GB</code>—a substantial memory cost that must be reserved alongside model weights.</li>
+<li><strong>KV cache size formula:</strong> For a transformer with <code>n_layers</code>, <code>n_kv_heads</code>, and <code>d_head</code> dimensions, the KV cache for a sequence of length <code>seq_len</code> at FP16 uses approximately <code>2 × n_layers × n_kv_heads × d_head × seq_len × 2</code> bytes, where the trailing 2 is bytes per element (2 for FP16/BF16, 1 for FP8). For example, Llama-3 70B (80 layers, 8 KV heads, 128 d_head per the Llama 3 paper) at 128K context: <code>2 × 80 × 8 × 128 × 128,000 × 2 ≈ 41.9 GB</code> (39.1 GiB)—a substantial memory cost that must be reserved alongside model weights.<ul>
+<li><em>Superseded 2026-12-01:</em> this bullet previously read <code>2 × 80 × 8 × 128 × 128,000 ≈ 21 GB</code>. That form dropped the bytes-per-element term and understated the cache by exactly 2×; the 41.9 GB figure matches the 39.06 GiB table value and the &quot;~40 GB&quot; worked example in <a href="/ai/kv-cache-and-long-context-costs">KV Cache and Long-Context Costs</a>.</li>
+</ul>
+</li>
 <li><strong>Attention is pairwise:</strong> n tokens create O(n²) relationships, and recall precision degrades as the window fills—&quot;context rot.&quot; A big window is capacity, not automatically quality (Anthropic 2025).</li>
 </ul>
 <h2>Provider context-window sizes (snapshot 2026-08-27)</h2>
@@ -125,6 +128,7 @@ The context window is a fixed-size stack of papers the model can read at once. O
 <li>Leviathan et al., &quot;Fast Inference from Transformers via Speculative Decoding,&quot; 2022 — <a href="https://arxiv.org/abs/2211.17192">https://arxiv.org/abs/2211.17192</a></li>
 <li>Anthropic, &quot;Effective context engineering for AI agents,&quot; Sep 2025 — <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents</a> — context rot and attention-budget analysis.</li>
 <li>Huyen, <em>AI Engineering</em> (O&#39;Reilly, 2025) — <a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/">https://www.oreilly.com/library/view/ai-engineering/9781098166298/</a></li>
+<li>Meta AI, &quot;The Llama 3 Herd of Models,&quot; 2024 — <a href="https://arxiv.org/abs/2407.21783">https://arxiv.org/abs/2407.21783</a> — Llama 3 70B configuration (80 layers, 8 KV heads, 128 head dim) used in the KV-cache worked example.</li>
 </ul>
 <p>All links verified 2026-08-27.</p>
 <h2>Related</h2>

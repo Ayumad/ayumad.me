@@ -25,7 +25,7 @@
 <main>
 <article class="md">
 <h1 class="crt-title">Agent harness</h1>
-<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-09-09</span><span><b>tags</b> ai-engineering, harness, runtime</span></div>
+<div class="fm"><span><b>status</b> evergreen</span><span><b>updated</b> 2026-12-01</span><span><b>tags</b> ai-engineering, harness, runtime</span></div>
 <blockquote>
 <p>[!summary] The gist
 The harness is the machinery that makes an agent useful and governable. It translates user intent into context, exposes tools, executes actions, manages state, and decides when to ask for help or stop.
@@ -51,7 +51,7 @@ Two teams can use the same AI model and get wildly different results depending o
 <h2>How components cooperate</h2>
 <p>The components above are not independent layers; they form a pipeline where each stage constrains the next:</p>
 <ol>
-<li><strong>Context manager feeds the model.</strong> It selects which files, prior tool results, skill definitions, and user messages reach the context window. Tool descriptions alone cost ~735 tokens each; Anthropic recommends dynamic injection of 5–10 relevant tools per request rather than loading all 64 at once. The context manager&#39;s choices directly determine what the model can see and therefore what it can decide.</li>
+<li><strong>Context manager feeds the model.</strong> It selects which files, prior tool results, skill definitions, and user messages reach the context window. Tool definitions are not free: Anthropic measures about 735 input tokens for a single tool definition (the computer-use tool, tool version <code>computer_20250124</code>), and a whole toolset can cost thousands before the conversation starts — declaring Anthropic&#39;s <code>computer_toolset_20260801</code> adds roughly 4,500 input tokens on its own. Anthropic&#39;s context-engineering guidance is to &quot;find the smallest set of high-signal tokens,&quot; which in practice means curating the tool set per request rather than exposing everything. The context manager&#39;s choices directly determine what the model can see and therefore what it can decide. <em>(Corrected 2026-12-01: this bullet previously stated &quot;~735 tokens each&quot; as a general per-tool cost and attributed a &quot;5–10 of 64 tools&quot; rule to the context-engineering post; the 735 figure is from the computer-use tool docs and scopes to one tool version, and the ratio was not in the cited source.)</em></li>
 <li><strong>Model emits a tool call.</strong> The tool registry validates the call name and argument schema, checks the allowlist, and dispatches to the appropriate executor. A subtly broken JSON schema can cause the model to call the tool incorrectly without any error—schema design is a first-class concern.</li>
 <li><strong>Planner updates task state.</strong> After each tool result returns, the planner inspects the outcome and decides: mark the step complete, retry with adjusted arguments, escalate to a human, or reprioritize remaining steps. The planner&#39;s decision is itself a function of what the context manager chose to include.</li>
 <li><strong>Retry loop handles transient failures.</strong> Circuit breakers (error-rate threshold → open/half-open), per-step timeouts, and idempotency keys prevent cascading failures. Without them, a single slow API call can stall the entire agent.</li>
