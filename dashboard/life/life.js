@@ -20,6 +20,12 @@
   const DASH = "—";
   const agentNames = { hermes: "Hermes", t3: "T3 Code", claude: "Claude", codex: "Codex", agy: "Antigravity", opencode: "OpenCode" };
   const engineNames = { codex: "Codex", claude: "Claude", opencode: "OpenCode", agy: "AGY" };
+  const allowanceProviders = new Map(Object.entries({
+    ...engineNames, agy: "Antigravity", anthropic: "Anthropic", openai: "OpenAI",
+    openrouter: "OpenRouter", deepseek: "DeepSeek", google: "Google", unknown: "Provider unknown",
+  }));
+  const allowanceDurations = { session: 300, weekly: 10080 };
+  const allowanceStaleMs = 2 * 3600000;
   const $ = (id) => document.getElementById(id);
   const list = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
   const count = (...values) => values.find((value) => Number.isFinite(value) && value >= 0);
@@ -999,6 +1005,56 @@
     if (status === "waiting") kicker.append(" · Needs input");
   }
 
+  function renderAllowance(now) {
+    const data = state.data;
+    const allowance = data?.public ? null : data?.agents?.allowance;
+    const provider = allowanceProviders.get(allowance?.provider);
+    $("ai-allowance").hidden = !provider;
+    setText($("allowance-provider"), provider ?? "");
+    let hasSample = false;
+    for (const row of $("allowance-windows").children) {
+      const kind = row.dataset.window;
+      const reading = provider && allowance.windows?.[kind];
+      const sampled = Date.parse(reading?.sampled_at);
+      const age = now - sampled;
+      const pct = reading?.remaining_pct;
+      const observed = Number.isFinite(age) && age >= 0 && Number.isFinite(pct) && pct >= 0 && pct <= 100;
+      const resets = Date.parse(reading?.resets_at);
+      const timed = Number.isFinite(resets) && resets > sampled;
+      const expired = observed && (timed ? resets <= now : age >= allowanceDurations[kind] * 60000);
+      const low = observed && !expired && pct <= 20;
+      hasSample ||= observed;
+      row.dataset.tone = low ? "warn" : observed && !expired ? "cyan" : "soft";
+      row.dataset.stale = observed && age >= allowanceStaleMs;
+      setText(row.querySelector(".allowance-value span"), observed && !expired ? `${pct}% remaining${low ? " · Low" : ""}` : DASH);
+      const bar = row.querySelector(".allowance-bar");
+      bar.hidden = !observed || expired;
+      bar.firstElementChild.style.width = bar.hidden ? "" : `${pct}%`;
+      const resetTime = row.querySelector(".allowance-reset time");
+      const countdown = resetTime.nextElementSibling;
+      if (observed && timed && !expired) {
+        const resetDay = formatWeekday(clockDate(new Date(resets)));
+        setText(resetTime, `${resetDay} ${timeFormat.format(resets)}`);
+        resetTime.dateTime = reading.resets_at;
+        const minutes = Math.ceil((resets - now) / 60000);
+        const hours = Math.floor(minutes / 60);
+        const remaining = hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` :
+          hours ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+        setText(countdown, `· Reset in ${remaining}`);
+      } else {
+        resetTime.removeAttribute("datetime");
+        setText(resetTime, !observed ? "" : timed ? "Reset passed" : expired ? "Sample expired" : "Reset —");
+        setText(countdown, "");
+      }
+      const sample = row.querySelector(".allowance-sample time");
+      setText(sample, observed ? `${age >= allowanceStaleMs ? "Stale" : "Sampled"} ${ageText(Math.floor(age / 1000))}` : "");
+      if (observed) sample.dateTime = reading.sampled_at;
+      else sample.removeAttribute("datetime");
+    }
+    $("allowance-windows").hidden = !hasSample;
+    $("allowance-message").hidden = !provider || hasSample;
+  }
+
   function render() {
     const data = state.data ?? {};
     const time = timeInfo();
@@ -1055,6 +1111,7 @@
     setText(services, services.hidden ? "" : values.up + "/" + values.total + " services up");
     renderVmActivity(data);
     renderHermes(data, values);
+    renderAllowance(Date.now());
   }
 
   function ageInSeconds(stamp, now) {
@@ -1111,6 +1168,7 @@
     $("daynow").style.left = dayProgress;
     refreshSource(+now);
     refreshHermesSample(+now);
+    renderAllowance(+now);
     renderSpotifyProgress(+now);
     if (state.weather && !state.weatherFailed && +now - state.weather.receivedAt >= 1800000 && $("weather").dataset.state !== "stale") {
       renderWeather();

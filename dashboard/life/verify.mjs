@@ -9,7 +9,7 @@ import ts from "typescript";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const html = await fs.readFile(path.join(root, "server/dashboard/overview.html"));
-const fixture = path.join(root, ".life-payload.json");
+const fixture = process.env.LIFE_PAYLOAD_PATH || path.join(root, ".life-payload.json");
 const liveSnapshot = JSON.parse(await fs.readFile(fixture, "utf8"));
 const output = await fs.mkdtemp(path.join(os.tmpdir(), "life-verify-"));
 // Exercise the live snapshot separately from scenarios that need fixed schedules.
@@ -172,7 +172,7 @@ async function inspect(page) {
       field: box(document.querySelector("#hermes-field canvas")),
       readout: box(document.querySelector(".hermes-context")),
       rows: [entries("events"), entries("tasks"), entries("school"), document.querySelectorAll(".forecast-day").length],
-      panels: ["today", "project-pulse", "task-panel", "school-panel", "spotify", "machine-panel", "hermes-field", "health", "weather"]
+      panels: ["today", "project-pulse", "task-panel", "school-panel", "spotify", "machine-panel", "hermes-field", "ai-allowance", "health", "weather"]
         .map((id) => ({ ...box(find(id)), state: find(id).dataset.state, id })),
     };
   });
@@ -195,9 +195,24 @@ function verifyBounds(metrics) {
 const image = (page) => page.locator("#hermes-field canvas").evaluate((canvas) => canvas.toDataURL());
 
 try {
+  const withAllowance = {
+    ...full,
+    agents: { allowance: { provider: "claude", windows: {
+      session: { remaining_pct: 17, sampled_at: fixtureTime.toISOString(),
+        resets_at: "2026-12-18T08:15:00Z" },
+      weekly: { remaining_pct: 51, sampled_at: fixtureTime.toISOString(),
+        resets_at: "2026-12-22T22:30:00Z" },
+    } } },
+    hermes: { ...full.hermes, flow: {
+      runs: [{ run_id: "example", job: "Review today’s project notes", kind: "chat", phase: "running",
+        started_at: fixtureTime.toISOString(), surface: "Desktop" }],
+      receipts: [{ run_id: "prior", job: "Summarize the work and prepare tomorrow’s project handoff",
+        at: fixtureTime.toISOString(), outcome: "succeeded" }],
+    } },
+  };
   for (const [name, width, height, options] of [
-    ["wall-1920", 1920, 1080, { wall: true }],
-    ["signed-in-390", 390, 844, {}],
+    ["wall-1920", 1920, 1080, { wall: true, payload: withAllowance }],
+    ["signed-in-390", 390, 844, { payload: withAllowance }],
     ["public-1920", 1920, 1080, { payload: publicData, now: new Date(`${schoolDay}T23:30:00-08:00`) }],
     ["public-390", 390, 844, { payload: publicData, now: new Date(`${schoolDay}T23:30:00-08:00`) }],
     ["weekend-1920", 1920, 1080, { wall: true, now: weekendTime,
@@ -210,6 +225,7 @@ try {
     verifyBounds(result);
     const isPublic = options.payload?.public;
     const weekend = name.startsWith("weekend");
+    assert.equal(await page.locator("#ai-allowance").isVisible(), options.payload === withAllowance);
     assert.equal(result.source, isPublic ? "PUBLIC" : options.wall ? "LIVE" : "SNAPSHOT");
     assert(result.focus.slice(0, isPublic ? 2 : 3).every(Boolean));
     assert(["WORKING ON", "DUE SOON", "CODEX", "T3 CODE", "LIKELY", "NOW", "NEXT"].includes(result.focus[0]));

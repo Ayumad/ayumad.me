@@ -206,6 +206,34 @@ main {
 .forecast-heading .weather-icon { width: 20px; }
 .forecast-day b { color: var(--text); font-weight: 500; }
 
+.flow-stack { grid-area: flow; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+#ai-allowance {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  font: 400 clamp(10px, .72vw, 14px)/1.25 var(--mono);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+#allowance-label { font-size: inherit; }
+.allowance-heading, .allowance-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.allowance-reset time:not(:empty) + span:not(:empty) { margin-left: .5ch; }
+#allowance-provider, .allowance-value b { color: var(--text); }
+#allowance-windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.allowance-window { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.allowance-value span { color: var(--tone, var(--soft)); }
+.allowance-bar { height: 3px; background: var(--line); }
+.allowance-bar i { display: block; height: 100%; background: var(--tone, var(--cyan)); }
+.allowance-sample, #allowance-message { margin: 0; }
+.allowance-window[data-stale="true"] .allowance-sample { color: var(--warn); }
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.8fr) minmax(0, 1.18fr);
@@ -299,7 +327,6 @@ main {
 #activity .row-text { font-size: clamp(14px, 1.04vw, 20px); }
 
 .hermes-field {
-  grid-area: flow;
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -703,6 +730,12 @@ main {
   .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 2px; }
   .workspace:has(#machine-panel:not([hidden])) #machine-panel { grid-template-columns: minmax(104px, .6fr) minmax(0, 1fr); }
 }
+@media (max-width: 760px) {
+  .workspace:has(#ai-allowance:not([hidden])) { grid-template-rows: minmax(174px, 1fr) auto auto; }
+  main:has(#ai-allowance:not([hidden])) .hero { padding-block: 5px; gap: 5px 10px; }
+  #ai-allowance { padding: 4px 6px; gap: 3px; }
+  #allowance-windows { gap: 6px; }
+}
 
 /* Reserve more room for titles when the private rails are populated. */
 @media (min-width: 761px) {
@@ -914,4 +947,11 @@ main {
   .hermes-receipt { white-space: normal; }
   .hermes-receipt time { white-space: nowrap; }
   .hermes-axis span:is(:nth-child(2), :nth-child(3)) { visibility: hidden; }
+  .flow-stack:has(#ai-allowance:not([hidden])) #hermes-field .hermes-context { padding: 8px; }
+  .flow-stack:has(#ai-allowance:not([hidden])) .hermes-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
 }

@@ -285,6 +285,34 @@ main {
 .forecast-heading .weather-icon { width: 20px; }
 .forecast-day b { color: var(--text); font-weight: 500; }
 
+.flow-stack { grid-area: flow; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+#ai-allowance {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  font: 400 clamp(10px, .72vw, 14px)/1.25 var(--mono);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+#allowance-label { font-size: inherit; }
+.allowance-heading, .allowance-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.allowance-reset time:not(:empty) + span:not(:empty) { margin-left: .5ch; }
+#allowance-provider, .allowance-value b { color: var(--text); }
+#allowance-windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.allowance-window { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.allowance-value span { color: var(--tone, var(--soft)); }
+.allowance-bar { height: 3px; background: var(--line); }
+.allowance-bar i { display: block; height: 100%; background: var(--tone, var(--cyan)); }
+.allowance-sample, #allowance-message { margin: 0; }
+.allowance-window[data-stale="true"] .allowance-sample { color: var(--warn); }
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.8fr) minmax(0, 1.18fr);
@@ -378,7 +406,6 @@ main {
 #activity .row-text { font-size: clamp(14px, 1.04vw, 20px); }
 
 .hermes-field {
-  grid-area: flow;
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -782,6 +809,12 @@ main {
   .workspace:has(#machine-panel:not([hidden])) .rail-row { padding-block: 2px; }
   .workspace:has(#machine-panel:not([hidden])) #machine-panel { grid-template-columns: minmax(104px, .6fr) minmax(0, 1fr); }
 }
+@media (max-width: 760px) {
+  .workspace:has(#ai-allowance:not([hidden])) { grid-template-rows: minmax(174px, 1fr) auto auto; }
+  main:has(#ai-allowance:not([hidden])) .hero { padding-block: 5px; gap: 5px 10px; }
+  #ai-allowance { padding: 4px 6px; gap: 3px; }
+  #allowance-windows { gap: 6px; }
+}
 
 /* Reserve more room for titles when the private rails are populated. */
 @media (min-width: 761px) {
@@ -993,6 +1026,13 @@ main {
   .hermes-receipt { white-space: normal; }
   .hermes-receipt time { white-space: nowrap; }
   .hermes-axis span:is(:nth-child(2), :nth-child(3)) { visibility: hidden; }
+  .flow-stack:has(#ai-allowance:not([hidden])) #hermes-field .hermes-context { padding: 8px; }
+  .flow-stack:has(#ai-allowance:not([hidden])) .hermes-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
 }
 
     </style>
@@ -1045,28 +1085,51 @@ main {
         </div>
 
         <div class="workspace">
-          <section class="hermes-field" id="hermes-field" aria-label="Ecosystem activity">
-            <canvas aria-hidden="true"></canvas>
-            <div class="hermes-context">
-              <div class="hermes-signal" role="status" aria-atomic="true">
-                <h2 class="label" id="hermes-label">Hermes</h2>
-                <div class="hermes-summary">
-                  <strong id="hermes-status">Awaiting telemetry</strong>
-                  <span id="hermes-counts" hidden></span>
+          <div class="flow-stack">
+            <section class="hermes-field" id="hermes-field" aria-label="Ecosystem activity">
+              <canvas aria-hidden="true"></canvas>
+              <div class="hermes-context">
+                <div class="hermes-signal" role="status" aria-atomic="true">
+                  <h2 class="label" id="hermes-label">Hermes</h2>
+                  <div class="hermes-summary">
+                    <strong id="hermes-status">Awaiting telemetry</strong>
+                    <span id="hermes-counts" hidden></span>
+                  </div>
+                </div>
+                <p class="hermes-sample" id="hermes-sample" hidden>
+                  <span id="hermes-sample-label">Sampled </span><time id="hermes-sample-time" hidden></time>
+                </p>
+                <p class="hermes-note" id="hermes-job" hidden></p>
+                <p class="hermes-note hermes-receipt" id="hermes-receipt" hidden>
+                  <span class="meta">Last result</span>
+                  <span id="hermes-result"></span>
+                  <time id="hermes-result-time"></time>
+                </p>
+              </div>
+              <div class="hermes-axis" aria-hidden="true"><span>−15m</span><span>−10m</span><span>−5m</span><span>Latest</span></div>
+            </section>
+            <section id="ai-allowance" aria-labelledby="allowance-label" hidden>
+              <div class="allowance-heading">
+                <h2 id="allowance-label" class="label">AI allowance</h2>
+                <strong id="allowance-provider"></strong>
+              </div>
+              <p id="allowance-message" hidden>Limits unavailable</p>
+              <div id="allowance-windows" hidden>
+                <div class="allowance-window" data-window="session">
+                  <div class="allowance-value"><b>Session</b><span></span></div>
+                  <div class="allowance-bar" aria-hidden="true"><i></i></div>
+                  <div class="allowance-reset"><time></time><span></span></div>
+                  <p class="allowance-sample"><time></time></p>
+                </div>
+                <div class="allowance-window" data-window="weekly">
+                  <div class="allowance-value"><b>Weekly</b><span></span></div>
+                  <div class="allowance-bar" aria-hidden="true"><i></i></div>
+                  <div class="allowance-reset"><time></time><span></span></div>
+                  <p class="allowance-sample"><time></time></p>
                 </div>
               </div>
-              <p class="hermes-sample" id="hermes-sample" hidden>
-                <span id="hermes-sample-label">Sampled </span><time id="hermes-sample-time" hidden></time>
-              </p>
-              <p class="hermes-note" id="hermes-job" hidden></p>
-              <p class="hermes-note hermes-receipt" id="hermes-receipt" hidden>
-                <span class="meta">Last result</span>
-                <span id="hermes-result"></span>
-                <time id="hermes-result-time"></time>
-              </p>
-            </div>
-            <div class="hermes-axis" aria-hidden="true"><span>−15m</span><span>−10m</span><span>−5m</span><span>Latest</span></div>
-          </section>
+            </section>
+          </div>
 
           <div class="schedule">
             <section id="today" aria-labelledby="todaylabel">
@@ -2010,6 +2073,12 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
   const DASH = "—";
   const agentNames = { hermes: "Hermes", t3: "T3 Code", claude: "Claude", codex: "Codex", agy: "Antigravity", opencode: "OpenCode" };
   const engineNames = { codex: "Codex", claude: "Claude", opencode: "OpenCode", agy: "AGY" };
+  const allowanceProviders = new Map(Object.entries({
+    ...engineNames, agy: "Antigravity", anthropic: "Anthropic", openai: "OpenAI",
+    openrouter: "OpenRouter", deepseek: "DeepSeek", google: "Google", unknown: "Provider unknown",
+  }));
+  const allowanceDurations = { session: 300, weekly: 10080 };
+  const allowanceStaleMs = 2 * 3600000;
   const $ = (id) => document.getElementById(id);
   const list = (value) => Array.isArray(value) ? value.filter(Boolean) : [];
   const count = (...values) => values.find((value) => Number.isFinite(value) && value >= 0);
@@ -2989,6 +3058,56 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     if (status === "waiting") kicker.append(" · Needs input");
   }
 
+  function renderAllowance(now) {
+    const data = state.data;
+    const allowance = data?.public ? null : data?.agents?.allowance;
+    const provider = allowanceProviders.get(allowance?.provider);
+    $("ai-allowance").hidden = !provider;
+    setText($("allowance-provider"), provider ?? "");
+    let hasSample = false;
+    for (const row of $("allowance-windows").children) {
+      const kind = row.dataset.window;
+      const reading = provider && allowance.windows?.[kind];
+      const sampled = Date.parse(reading?.sampled_at);
+      const age = now - sampled;
+      const pct = reading?.remaining_pct;
+      const observed = Number.isFinite(age) && age >= 0 && Number.isFinite(pct) && pct >= 0 && pct <= 100;
+      const resets = Date.parse(reading?.resets_at);
+      const timed = Number.isFinite(resets) && resets > sampled;
+      const expired = observed && (timed ? resets <= now : age >= allowanceDurations[kind] * 60000);
+      const low = observed && !expired && pct <= 20;
+      hasSample ||= observed;
+      row.dataset.tone = low ? "warn" : observed && !expired ? "cyan" : "soft";
+      row.dataset.stale = observed && age >= allowanceStaleMs;
+      setText(row.querySelector(".allowance-value span"), observed && !expired ? `${pct}% remaining${low ? " · Low" : ""}` : DASH);
+      const bar = row.querySelector(".allowance-bar");
+      bar.hidden = !observed || expired;
+      bar.firstElementChild.style.width = bar.hidden ? "" : `${pct}%`;
+      const resetTime = row.querySelector(".allowance-reset time");
+      const countdown = resetTime.nextElementSibling;
+      if (observed && timed && !expired) {
+        const resetDay = formatWeekday(clockDate(new Date(resets)));
+        setText(resetTime, `${resetDay} ${timeFormat.format(resets)}`);
+        resetTime.dateTime = reading.resets_at;
+        const minutes = Math.ceil((resets - now) / 60000);
+        const hours = Math.floor(minutes / 60);
+        const remaining = hours >= 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` :
+          hours ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+        setText(countdown, `· Reset in ${remaining}`);
+      } else {
+        resetTime.removeAttribute("datetime");
+        setText(resetTime, !observed ? "" : timed ? "Reset passed" : expired ? "Sample expired" : "Reset —");
+        setText(countdown, "");
+      }
+      const sample = row.querySelector(".allowance-sample time");
+      setText(sample, observed ? `${age >= allowanceStaleMs ? "Stale" : "Sampled"} ${ageText(Math.floor(age / 1000))}` : "");
+      if (observed) sample.dateTime = reading.sampled_at;
+      else sample.removeAttribute("datetime");
+    }
+    $("allowance-windows").hidden = !hasSample;
+    $("allowance-message").hidden = !provider || hasSample;
+  }
+
   function render() {
     const data = state.data ?? {};
     const time = timeInfo();
@@ -3045,6 +3164,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     setText(services, services.hidden ? "" : values.up + "/" + values.total + " services up");
     renderVmActivity(data);
     renderHermes(data, values);
+    renderAllowance(Date.now());
   }
 
   function ageInSeconds(stamp, now) {
@@ -3101,6 +3221,7 @@ function createActiveMachine(panel, { wall, getJSON, setText, ageText, onFeed })
     $("daynow").style.left = dayProgress;
     refreshSource(+now);
     refreshHermesSample(+now);
+    renderAllowance(+now);
     renderSpotifyProgress(+now);
     if (state.weather && !state.weatherFailed && +now - state.weather.receivedAt >= 1800000 && $("weather").dataset.state !== "stale") {
       renderWeather();

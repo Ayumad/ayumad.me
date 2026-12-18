@@ -31,8 +31,8 @@ try {
     return route.abort();
   });
 
-  async function load(source) {
-    await page.goto("https://example.test/dashboard");
+  async function load(source, path = "/dashboard") {
+    await page.goto("https://example.test" + path);
     await page.waitForFunction(value => document.querySelector("#source").textContent === value, source);
     for (const [width, height] of [[1920,1080], [1536,864], [1366,650], [1280,720], [768,1024], [390,844], [360,740]]) {
       await page.setViewportSize({ width, height });
@@ -64,6 +64,10 @@ try {
   assert.equal(before === await frame(), false, "the field should move");
 
   const ago = minutes => new Date(+now - minutes * 60000).toISOString();
+  const allowance = { provider: "codex", windows: {
+    session: { remaining_pct: 18, sampled_at: ago(7), resets_at: ago(-5) },
+    weekly: { remaining_pct: 74.5, sampled_at: ago(121), resets_at: ago(-25 * 60) },
+  } };
   const work = {
     ...snapshot, public: false,
     projects: [
@@ -107,7 +111,7 @@ try {
 
   // Fill both rails and wrap the focus title to catch footer collisions.
   payload = {
-    ...snapshot, public: false,
+    ...snapshot, public: false, agents: { allowance },
     calendar: { count: 4, events: [12, 14, 16, 18].map(hour => ({
       time: `${hour % 12 || 12}:00 PM`, end_time: `${hour % 12 + 1}:00 PM`,
       sort: `2026-12-10T${hour}:00:00-08:00`, cal: "Work",
@@ -130,6 +134,42 @@ try {
   assert.equal(await page.locator("#focus-track i").evaluate(el => el.style.width), "50%");
   assert(await page.locator("#signin").isHidden());
   const full = structuredClone(payload);
+  const panel = page.locator("#ai-allowance");
+  const session = panel.locator('[data-window="session"]');
+  const weekly = panel.locator('[data-window="weekly"]');
+  assert.equal(await panel.locator("#allowance-provider").textContent(), "Codex");
+  assert.equal(await session.locator(".allowance-value span").textContent(), "18% remaining · Low");
+  assert.equal(await session.locator(".allowance-bar i").evaluate(el => el.style.width), "18%");
+  assert.match(await session.innerText(), /Thu 12:35 PM.*Reset in 5m/s);
+  assert.match(await session.innerText(), /Sampled 7m ago/);
+  assert.match(await weekly.innerText(), /74.5% remaining.*Fri 1:30 PM.*Reset in 1d 1h.*Stale 2h ago/s);
+  await load("Live", "/overview.html");
+  assert(await panel.isVisible());
+  await page.clock.setFixedTime(new Date(allowance.windows.session.resets_at));
+  await session.getByText("Reset passed").waitFor();
+  assert(await session.locator(".allowance-bar").isHidden());
+  assert.equal(await session.locator(".allowance-value span").textContent(), "—");
+  assert(await weekly.locator(".allowance-bar").isVisible());
+  await page.clock.setFixedTime(now);
+  payload = { ...full, public: true };
+  await load("Public");
+  assert(await panel.isHidden());
+  assert(!await panel.textContent().then(text => /Codex|18%|74.5%|2026-12-/.test(text)));
+  assert.equal(await panel.locator("time[datetime]").count(), 0);
+  payload = { ...full, agents: { allowance: { provider: "unknown", windows: {} } } };
+  await load("Snapshot");
+  assert(await panel.isVisible());
+  assert.match(await panel.innerText(), /Provider unknown.*Limits unavailable/s);
+  payload = { ...full, agents: { allowance: { provider: "claude", windows: {
+    weekly: { remaining_pct: 0, sampled_at: ago(1), resets_at: null },
+  } } } };
+  await load("Snapshot");
+  assert(await session.locator(".allowance-bar").isHidden());
+  assert.match(await weekly.innerText(), /0% remaining · Low.*Reset —/s);
+  payload = { ...full, agents: {} };
+  await load("Snapshot");
+  assert(await panel.isHidden());
+
   await page.setViewportSize({ width: 1920, height: 1080 });
   // Hold hardware load constant while changing only the last input, lock state and jobs.
   async function measureSwell(input, runs = 0, age = 0, host = null) {

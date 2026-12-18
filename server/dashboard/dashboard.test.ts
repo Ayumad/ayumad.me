@@ -95,6 +95,28 @@ describe("dashboard access", () => {
     expect((await GET(request("/dashboard", cookie.split(";")[0]))).status).toBe(200);
   });
 
+  it("keeps AI allowance in the authenticated snapshot only", async () => {
+    const allowance = { provider: "codex", windows: { session: {
+      remaining_pct: 17, sampled_at: "2026-12-18T08:00:00Z", resets_at: "2026-12-18T10:00:00Z",
+    } } };
+    const reader = vi.spyOn(snapshot, "readSnapshot").mockResolvedValue(JSON.stringify({ agents: { allowance } }));
+    try {
+      const cookie = createSession(dashboardAccount(config)!).split(";")[0];
+      for (const view of ["data", "status-data"]) {
+        const anonymous = await GET(request(view));
+        expect(anonymous.status).toBe(200);
+        const projected = await anonymous.json();
+        expect(projected.public).toBe(true);
+        expect(projected.agents).toBeNull();
+        expect(JSON.stringify(projected)).not.toMatch(/allowance|remaining_pct|2026-12-18T10:00:00Z/);
+        const signedIn = await GET(request(view, cookie));
+        expect((await signedIn.json()).agents.allowance).toEqual(allowance);
+      }
+    } finally {
+      reader.mockRestore();
+    }
+  });
+
   it("accepts opaque form origins only when the browser confirms same-origin navigation", async () => {
     const credentials = { username: "owner", password };
     expect((await POST(form("login", credentials, "null"))).status).toBe(403);
