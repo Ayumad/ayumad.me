@@ -1,5 +1,22 @@
 [
  {
+  "date": "2026-12-18",
+  "summary": "Session journal for 2026-12-18: vault iCloud switch closed, AI Allowance widget, native Swift mobile app plan, Vercel refresh overage fix, Hermes crosswalk, P520 RAM, Post Digests live.",
+  "highlights": [
+   "**Vault moved to iCloud before Obsidian Sync lapsed:** the switch completed at 00:27 (todo cleared) and the validator is back to zero invalid notes (697 notes) after the Post Digest `aliases: []` fix.",
+   "**Dashboard day:** AI Allowance is live on ayumad.me/dashboard and the wall; the Vercel deploy storm was root-caused and the digest gate fixed, but the 5-min live refresh still deploys until the Blob fix gets prune approval.",
+   "**P520 memory warning cleared** (docker-vm balloon 16 GB, ZFS ARC 8→4 GiB) with a new zero-token Status Guard; Hermes crosswalk is working again after closing 7 stale Muse task instances.",
+   "**Native Swift companion app plan** (~2,800 words, gpt-6.3-astra) is in the vault with a Dec 21 todo; Post Digests (daily/weekly/monthly) are set up.",
+   "**Ayumad Mobile app plan** — gpt-6.3-astra (on the `mobile` profile) wrote the native SwiftUI companion-app plan (~2,800 words) at `02 Projects/Planned/Ayumad Mobile App`; Google Tasks Tech twin due 2026-12-21, Apple twin, Kanban card in place.",
+   "**AI Allowance dashboard widget** — live on ayumad.me/dashboard and the wall display (remaining session/weekly usage, reset countdowns, 20% warning).",
+   "**Vault iCloud switch** — Obsidian Sync ends 2026-12-18; the phone/iPad switch todo was cleared by decision at 00:27 on both surfaces, leaving Blockers empty before this pass.",
+   "**Vercel refresh overage** — Path 1 root-caused and fixed locally (the snapshot digest included the reordering `recent` list; 01:18 tick skipped cleanly); Path 2 (5-min live refresh) still commits a full deploy each time. Proposal: move dashboard data to Vercel Blob behind a preview; waiting on Ayush to approve the deployment prune.",
+   "**P520 high RAM** — ZFS ARC max being lowered to 4 GiB, session still live at 01:37 (left alone).",
+   "**Hermes crosswalk fix** — session still live at 01:37 (left alone).",
+   "**Post Digests live** — daily (00:10), weekly (Mon 00:20) and monthly (1st 08:20) crons on the cheap model; test run delivered and the first daily note written."
+  ]
+ },
+ {
   "date": "2026-12-17",
   "summary": "Session journal for 2026-12-17: Naru M ACM/IPMD LinkedIn post, Photon iMessage queue fix, Turnstone 1.9.5, Vercel storage cleanup.",
   "highlights": [
