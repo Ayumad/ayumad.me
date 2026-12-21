@@ -1,12 +1,28 @@
 [
  {
+  "date": "2026-12-20",
+  "summary": "Session journal for 2026-12-20: Karpathy talk transcribed into two vault notes, KAG-Lite link-walking spec, job application pipeline work, Pixel agent-phone talk, Weekly Review + Vault Compile.",
+  "highlights": [
+   "Karpathy's 67-minute talk went from an X post to two vault notes the same night — transcription on ai-vm, article at `Karpathy — LLMs and Transformers, Explained.md`.",
+   "KAG-Lite gets a spec: link-walking retrieval over the vault's wikilink graph, sitting on top of vault-rag; no code yet.",
+   "Job application pipeline work — details stay in the vault.",
+   "Weekly Review and Weekly Vault Compile closed out the week; cron 0 failed; no Codex activity today."
+  ]
+ },
+ {
   "date": "2026-12-19",
   "summary": "Session journal for 2026-12-19: quiet Saturday — routine cron only (Daily Brief, Post Digest, Maintenance Report; 1,405 runs, 0 failed).",
   "highlights": [
    "Quiet Saturday — routine cron only, no interactive sessions, no vault decisions.",
    "1,405 cron runs across 10 stores in 24 h, 0 failed; Daily Brief and Post Digest produced real output.",
    "Job application pipeline work — details stay in the vault.",
-   "Vault notes touched today: `04 Resources/Media and Culture/MyAnimeList Status.md`, `04 Resources/Learning/Goodreads Status.md`, `90 Operations/Hermes/Maintenance Report.md`."
+   "Vault notes touched today: `04 Resources/Media and Culture/MyAnimeList Status.md`, `04 Resources/Learning/Goodreads Status.md`, `90 Operations/Hermes/Maintenance Report.md`.",
+   "**What today was:** quiet Saturday — routine cron only (1,405 runs across 10 stores, 0 failed), no interactive sessions; Daily Brief and Post Digest wrote real output, site monitor silent.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Vault parity:** folded the two Google-only Vaultwarden sub-steps (reserve [redacted] in the Xfinity gateway; tell Hermes to disable signups once the account exists) into the existing Vaultwarden Quick line so the task is mirrored exactly once.",
+   "**Session sweep:** nothing new to file — all non-cron sessions today were routine cron; 0 new tasks added.",
+   "**Still blocked on Ayush:** Vercel prune (\"say go\") — still over the 10 GB Hobby cap; 5 snapshot deploys landed in the site repo today (last 22:01 journal commit), so the Blob fix cannot ship yet.",
+   "**Not fixed:** nothing else; vault validator clean after the edits."
   ]
  },
  {

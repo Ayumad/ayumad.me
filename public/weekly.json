@@ -1,5 +1,70 @@
 [
  {
+  "date": "2026-12-20",
+  "weekStart": "2026-12-13",
+  "summary": "Weekly review for Dec 14–20, 2026: job application pipeline work, vault on iCloud, agent-aware dashboard, Naru M post, KAG-Lite spec, gateway outage.",
+  "sections": [
+   {
+    "heading": "This Week's Highlights",
+    "items": [
+     "Job application pipeline work — details stay in the vault.",
+     "**The vault is fully off Obsidian Sync and on iCloud.** The phone/iPad switch was closed by decision at 00:27 on Dec 18 — the day Obsidian Sync lapsed — and the [[04 Resources/Technology/Obsidian Vault Sync|sync runbook]] now records iCloud as the only copy the Mac edits. Validator: 703 notes, 0 invalid, 0 duplicates, 0 unresolved.",
+     "**The dashboard now knows what the agents are doing.** An \"AI Allowance\" widget (session and weekly usage bars, Pacific reset countdowns, 20% low-usage warning) went live on ayumad.me/dashboard and the wall, and `/dashboard` Current Focus was rebuilt on a new `dashboard_agent_feed.py` that collects Hermes sessions, every recent T3 thread, Claude, Codex and Antigravity — live work now outranks a stale overdue reminder. The Vercel deploy storm behind it was root-caused too: the snapshot digest included the reordering `recent` list, so the publish gate was fixed.",
+     "**Naru M got a launch post.** IPMD renamed EchoSphere → Naru M; the note carries the new name, aliases and seven team members, and one ACM @ SJSU × IPMD LinkedIn post (one intro paragraph, four track lines, five EXIF-stripped images) is drafted in ACM page voice at `~/workspace/NaruM_LinkedIn/post.md` — ready to publish.",
+     "**A learning pipeline ran end to end.** The 67-minute Karpathy video from an X post was pulled, transcribed with whisper large-v3-turbo on ai-vm, and turned into two vault notes ([[Karpathy — Intro to LLMs and Build GPT]] and [[Karpathy — LLMs and Transformers, Explained]]); a day later the same \"your vault is already a graph\" idea became the [[02 Projects/Active/Obsidian RAG Assistant/KAG-Lite — Link-Walking Retrieval Spec|KAG-Lite spec]] for vault RAG."
+    ]
+   },
+   {
+    "heading": "Project Progress",
+    "items": [
+     "**[[02 Projects/Personal Website]]** — 9 non-snapshot commits (AI Allowance; public GPU-mode role; agent focus and live Hermes activity; Claude sessions in current focus; phosphor activity trace; semantic model from Hugging Face Hub; small-phone header fix), PRs #30 and #29 closed Dec 18, and the 15-min publisher gate fixed. Deployed hash `Cu1SEIKx` unchanged since Dec 15; 405 snapshot commits this week; the 5-min live refresh (Path 2) still deploys until the Blob fix ships.",
+     "**[[02 Projects/Homelab]]** — trip mode armed Dec 16 1:51 PM: kiosk-vm dark, ai-vm holds the RTX 3060, the `kiosk-paused` marker keeps the wall from relighting on an ai-vm stop, reversal is a one-shot cron (`090f8c344c25`) for Dec 21 11:00 AM. P520 RAM went 60/62 GiB → 53.8 used (docker-vm balloon 24 → 16 GB, ZFS ARC 8 → 4 GiB) plus a 15-min \"ayumad.me Status Guard\" cron; a new ayumad.me Uptime Watch (15 min, Photon only on failure) was armed for the trip. See [[90 Operations/Homelab/P520 GPU Plan]].",
+     "Job application pipeline work — details stay in the vault.",
+     "**[[02 Projects/EchoSphere/EchoSphere|Naru M]]** — renamed by IPMD; launch post drafted; the build's wrap outcome is still unrecorded.",
+     "**[[02 Projects/Planned/Ayumad Mobile App]]** — 2,800-word SwiftUI plan from gpt-6.3-astra on the new `mobile` profile; private repo `Ayumad/ayumad-app` created Dec 18 with 2 commits (\"Add native ayumad.me app for iPhone, iPad and Mac\", device-check fixes). Start booked for Dec 21; signing-team choice is the Day 1 decision.",
+     "**[[02 Projects/Active/Obsidian RAG Assistant]]** — KAG-Lite spec written (link graph at ingest, hub filtering at 40 out / 60 in, optional `hops` 0–2); no code yet.",
+     "**[[02 Projects/CRT Lab]]** — Vector Synth built Dec 14 (OBJ/SVG/JSON → XY audio, z-buffer hidden lines, stereo frames, 16-bit WAV) and deployed; the Dec 18 crt-lab-xi commit finishes the v4 bays, XY scope, test cart and tests.",
+     "**[[02 Projects/Vault]]** — 181 commits (159 auto-sync, 5 journal, 17 hand-written); NAS CT 100 DNS-deadlock fix in the sync runbook; validator clean.",
+     "Paid-study admin — details stay in the vault.",
+     "**Hermes / automation** — Gemini Notebook (NotebookLM) MCP wired with 9 ingest-only tools; Photon iMessage queue unblocked after days silent (8 stale admissions cancelled); Post Digests live (daily 00:10, weekly Mon, monthly); crosswalk rebuilt (42 board IDs, 7 stale Muse instances closed); 5 cron prompts repointed off the retired vault path and 42 skill refs moved to `hermes-python`. 52 active jobs today (was 46)."
+    ]
+   },
+   {
+    "heading": "Blockers & Issues",
+    "items": [
+     "**Vercel prune needs a yes.** The Hobby 10 GB cap is still tight, 5 protected-snapshot deploys landed on Dec 19 alone, and the Blob fix for the 5-min refresh cannot ship until headroom frees.",
+     "Job application pipeline work — details stay in the vault.",
+     "**The gateway died for ~23 hours.** Unclean exit Dec 14 8:47 PM; launchd did not relaunch `ai.hermes.gateway` until Dec 15 7:58 PM. Nothing ran in between: the Dec 14 session journal was written retroactively and the Dec 15 morning brief never fired; no job recorded a failure. Cause never established.",
+     "**The Naru M LinkedIn post is written but unpublished** — it needs the ACM @ SJSU page (files in `~/workspace/NaruM_LinkedIn/`).",
+     "Job application pipeline work — details stay in the vault.",
+     "**Smaller open threads:** Path 2 still commits a deploy every tick while an agent is active; `vault_git_sync.sh` autostash notices still reach the Photon chat; the P520's graceful 12:08 AM reboot on Dec 16 is unexplained; Turnstone's model list renders empty.",
+     "**Disk 28.0 GiB free (86% used)** — still sliding (32.1 → 28.0 GB this week)."
+    ]
+   },
+   {
+    "heading": "Next Week's Focus",
+    "items": [
+     "1. **Mon Dec 21 — back from Phoenix; trip reversal fires at 11:00 AM.** The one-shot cron restores the crontab, removes `kiosk-paused`, puts kiosk-vm back on boot and runs `ai-window.sh stop` so the 3060 returns to the wall; confirm the wall is lit again.",
+     "2. **Start the Ayumad Mobile app (Dec 21).** Repo is scaffolded and the plan is in the vault — pick the signing team (Personal Team = 7-day provisioning) and get it on the phone the first evening.",
+     "Job application pipeline work — details stay in the vault.",
+     "4. **Two one-word unblocks:** \"go\" for the Vercel prune, and publish the Naru M LinkedIn post.",
+     "5. **Everything else is parked to Jan 4, 2027** by design — PS Vita, 3DS XL, Alienware m16, the Loadout browser site, WEGA RGB mod."
+    ]
+   },
+   {
+    "heading": "Miscellaneous",
+    "items": [
+     "**Git:** 421 commits on `Ayumad/ayumad.me` (405 snapshots), 181 on `Ayumad/ayumad.vault`, 6 on `sf-bay-water-quality-explorer` (Dependabot, 3 PRs still open), 2 on the new `Ayumad/ayumad-app`, 1 each on `crt-lab-xi`, `ayumad.github.io` (PR #2 merged, legacy pages redirect) and `dotfiles`. Two site PRs closed (#29, #30); no issues opened.",
+     "**Sessions:** 69 started across stores — 48 default (12 desktop, 8 local, 3 webui, 24 cron, 1 oneshot), 9 vaultkeeper, 8 homelab, 2 hermes-ops, 2 mobile — plus the long-running Photon thread. Biggest block: the Dec 17–18 overnight, 10 sessions from 10:09 PM to 2:02 AM (dashboard, mobile plan, Vercel overage, crosswalk, P520 RAM, vault switch).",
+     "**Cron:** 1,320–1,480 runs on full days across 9–10 stores, no job-level failures; the only incident is the Dec 14–15 gateway outage. New jobs: Uptime Watch, ayumad.me Status Guard, three Post Digests, the trip-reversal one-shot.",
+     "**Decisions:** Dec 16 Decision Log entry for the `[redacted]` Webapp listener on the private network (phone gateway; credentials in iCloud `Hermes Mobile Connect.txt`, delete once connected).",
+     "**Vault hygiene:** 699 notes, 0 invalid, 2 review dates due; W-9S, Probe $200 and rtings closed in Completed Tasks.",
+     "**Reading:** two Karpathy notes from one X post; Post Digests now summarize the shared-link stream daily, weekly and monthly."
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-12-13",
   "weekStart": "2026-12-06",
   "summary": "Weekly review for Dec 7–13, 2026: finals closed, dashboard and XY scope shipped, local-model fleet rationalized, disk and Vercel waste cut, vault compile live.",
