@@ -1,12 +1,27 @@
 [
  {
+  "date": "2026-12-21",
+  "summary": "Session journal for 2026-12-21: Bot Roster monitor fix (roster 8/8), Model Radar fast-rule cap 0.65→1.10, trip mode reversed, WN 4104 to SFO tonight.",
+  "highlights": [
+   "Bot Roster's weekly \"8 issues\" were monitor bugs, not drift — fixed the baseline recording and the roster now reads 8/8 current.",
+   "Model Radar rewrote the `fast` rule instead of leaning on a dated override: cap 0.65 → 1.10, so the rule itself picks DeepSeek V4.1 Flash 1214 now that AA scores it at $0.97/task.",
+   "Travel day: trip mode reversed mid-morning (wall back on the 3060) ahead of the 9:45 PM WN 4104 to San Francisco, landing 11:55 PM with a 10:30 AM block tomorrow.",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-20",
   "summary": "Session journal for 2026-12-20: Karpathy talk transcribed into two vault notes, KAG-Lite link-walking spec, job application pipeline work, Pixel agent-phone talk, Weekly Review + Vault Compile.",
   "highlights": [
    "Karpathy's 67-minute talk went from an X post to two vault notes the same night — transcription on ai-vm, article at `Karpathy — LLMs and Transformers, Explained.md`.",
    "KAG-Lite gets a spec: link-walking retrieval over the vault's wikilink graph, sitting on top of vault-rag; no code yet.",
    "Job application pipeline work — details stay in the vault.",
-   "Weekly Review and Weekly Vault Compile closed out the week; cron 0 failed; no Codex activity today."
+   "Weekly Review and Weekly Vault Compile closed out the week; cron 0 failed; no Codex activity today.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Closed this pass:** gave the G14 Omarchy GPU-state task a `🧑‍🔧 Hands-on` bucket line (its Google twin had none — only the project card), and cut the card back to a pointer so the task isn't restated; tailscale confirms both G14 nodes offline 16 days.",
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Not fixed:** Weekly Vault Compile still defers `00 Inbox/Claude Context Dump.md` — the placeholder waits on a Claude chat reply (already a `🔧 Quick` task). Vault validator clean after the edits (704 notes, 0 invalid, 0 unresolved)."
   ]
  },
  {
