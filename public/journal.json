@@ -1,12 +1,26 @@
 [
  {
+  "date": "2026-12-22",
+  "summary": "Session journal for 2026-12-22: job application pipeline work, skills.sh LeaderboardCoup malware check (machine clean), Hermes Kanban --parent/request-review notes, Kimi K3.2 Flash on Go.",
+  "highlights": [
+   "Job application pipeline work — details stay in the vault.",
+   "Checked the Mac against the skills.sh \"LeaderboardCoup\" malware wave — clean (no skills.sh/surge.sh installs, no stray skills, no history hits); `hermes skills search` can still surface skills.sh results, so check the source org first.",
+   "Hermes Kanban's `--parent` handoff cards and `request-review` are the two features not in use; the KAG-lite spec can become a parent/child chain on Ayush's go.",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-21",
   "summary": "Session journal for 2026-12-21: Bot Roster monitor fix (roster 8/8), Model Radar fast-rule cap 0.65→1.10, trip mode reversed, WN 4104 to SFO tonight.",
   "highlights": [
    "Bot Roster's weekly \"8 issues\" were monitor bugs, not drift — fixed the baseline recording and the roster now reads 8/8 current.",
    "Model Radar rewrote the `fast` rule instead of leaning on a dated override: cap 0.65 → 1.10, so the rule itself picks DeepSeek V4.1 Flash 1214 now that AA scores it at $0.97/task.",
    "Travel day: trip mode reversed mid-morning (wall back on the 3060) ahead of the 9:45 PM WN 4104 to San Francisco, landing 11:55 PM with a 10:30 AM block tomorrow.",
-   "Job application pipeline work — details stay in the vault."
+   "Job application pipeline work — details stay in the vault.",
+   "**Closed:** the vault's 3 unresolved wikilinks were literal double-bracket link text written in prose — the Dec 20 daily digest, the Dec 20 weekly digest, and the Vault Metrics line in this journal. Replaced with plain wording; validator now reads `unresolved=0`.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Session sweep:** 0 tasks filed. The only non-cron thread today was the Bot Roster fix, resolved in-thread (roster 8/8). Every other session was a scheduled job reporting green.",
+   "**Not fixed (by rule):** the 15-min vault sync owns the uncommitted `Vault Validation Report.md`, and cron health needs no action — 1,613 runs across 46 jobs, 0 incidents."
   ]
  },
  {
