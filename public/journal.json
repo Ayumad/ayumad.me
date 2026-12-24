@@ -1,12 +1,27 @@
 [
  {
+  "date": "2026-12-23",
+  "summary": "Session journal for 2026-12-23: Merry Christmas Mr. Lawrence added, Speed Racer folder fix, job application pipeline work, Hindsight + trip-link triage, all crons green.",
+  "highlights": [
+   "Job application pipeline work — details stay in the vault.",
+   "Movie night sorted: Merry Christmas, Mr. Lawrence downloaded and in Jellyfin (1080p only — the UHD Blu-ray was cancelled), and the Speed Racer 4K remux now shows properly after the folder rename.",
+   "Cron fleet had a clean day: 1,405 runs, 0 failures, no incidents.",
+   "Open: trip mode still needs the Expedia dates/destination (the invite link is login+bot-check walled); Spotify/TIDAL duplicate playlists need `dedupe.py`."
+  ]
+ },
+ {
   "date": "2026-12-22",
   "summary": "Session journal for 2026-12-22: job application pipeline work, skills.sh LeaderboardCoup malware check (machine clean), Hermes Kanban --parent/request-review notes, Kimi K3.2 Flash on Go.",
   "highlights": [
    "Job application pipeline work — details stay in the vault.",
    "Checked the Mac against the skills.sh \"LeaderboardCoup\" malware wave — clean (no skills.sh/surge.sh installs, no stray skills, no history hits); `hermes skills search` can still surface skills.sh results, so check the source org first.",
    "Hermes Kanban's `--parent` handoff cards and `request-review` are the two features not in use; the KAG-lite spec can become a parent/child chain on Ayush's go.",
-   "Job application pipeline work — details stay in the vault."
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Closed this pass:** nothing needed repair. Vault validator clean (notes=708, invalid=0, unresolved=0), reminder sync dry-run reads 0 action(s) planned, no cron incidents to acknowledge. The single uncommitted path is the validation report the 15-min sync will pick up.",
+   "**Session sweep — filed 1 task:** the only unresolved ask today was the offered KAG-Lite → Kanban parent/child chain (spec → build → eval, with request-review). Added to TODO Master *Agent queue — say go* and mirrored to Google Tasks Tech + Apple Reminders (`created->Apple` logged 23:02). Nothing else was left open — the two X links were answered in-thread.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Could not fix:** nothing. `in_vault: false` on the PS5 Pro ledger rows is the listing-to-wishlist match flag, not a missing purchase note — no action taken."
   ]
  },
  {
