@@ -1,12 +1,26 @@
 [
  {
+  "date": "2026-12-24",
+  "summary": "Session journal for 2026-12-24: Dreamshift PR #7864 merged + #7868 merged + iMessage request #7865, Dreamshift Watch cron, Mac mini disk cleanup 93%→85%, Dune on Kindle sync folder, all crons green.",
+  "highlights": [
+   "First merged Dreamshift contributions: PR #7864 (macOS mock-Keychain fix) and PR #7868 (Slack accent broadcast bug, issue #7699 closed), plus an iMessage-channel feature request (#7865) — and a Dreamshift Watch cron now tracks the repo every 30 minutes.",
+   "Mac mini disk went from 93% to 85% used (30 GB free) by clearing Chrome code-sign clones and caches; the nightly restic backup now runs `--no-cache` so the cache doesn't come back.",
+   "*Dune* is staged at `Literature/Dune - Frank Herbert.epub` in the Kindle sync folder — it lands on the next Wi-Fi sync.",
+   "Open: trip mode isn't armed for the Dec 24–27 Cancun trip; Spotify/TIDAL duplicate playlists still need `dedupe.py`."
+  ]
+ },
+ {
   "date": "2026-12-23",
   "summary": "Session journal for 2026-12-23: Merry Christmas Mr. Lawrence added, Speed Racer folder fix, job application pipeline work, Hindsight + trip-link triage, all crons green.",
   "highlights": [
    "Job application pipeline work — details stay in the vault.",
    "Movie night sorted: Merry Christmas, Mr. Lawrence downloaded and in Jellyfin (1080p only — the UHD Blu-ray was cancelled), and the Speed Racer 4K remux now shows properly after the folder rename.",
    "Cron fleet had a clean day: 1,405 runs, 0 failures, no incidents.",
-   "Open: trip mode still needs the Expedia dates/destination (the invite link is login+bot-check walled); Spotify/TIDAL duplicate playlists need `dedupe.py`."
+   "Open: trip mode still needs the Expedia dates/destination (the invite link is login+bot-check walled); Spotify/TIDAL duplicate playlists need `dedupe.py`.",
+   "**Closed (drift):** `Dec 21 · Ayumad Mobile` — the start task was ticked on Apple Reminders at 20:30 (`completed->Google`), closed in TODO Master and archived in Completed Tasks; no repo at `~/workspace/ayumad-mobile` yet, noted on the project note and Kanban card.",
+   "**Filed:** trip mode — paste the Expedia trip dates + destination (Quick — yours; Google Tasks `Tech` + Apple twin, `created->Apple` 23:02). The 13:36 Expedia invite link stayed login + bot-check walled.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Not fixed:** Spotify ↔ TIDAL duplicate playlists still need `dedupe.py` (the repair cron stays paused — his call)."
   ]
  },
  {
