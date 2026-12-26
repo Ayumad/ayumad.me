@@ -39,3 +39,4 @@ Inlines `dashboard/src/` → `server/dashboard/status.html` and `dashboard/life/
 
 - `/status`: `node dashboard/verify.mjs` (needs `~/.hermes/state/dashboard_live.json`).
 - `/dashboard`: `node dashboard/life/verify.mjs`.
+- For visual changes: get it working end to end, then render the page, look at it, and fix whatever looks worst. Two rounds max. At the end, say what's still weak or what you couldn't check (e.g. no `dashboard_live.json`).
