@@ -1,12 +1,26 @@
 [
  {
+  "date": "2026-12-25",
+  "summary": "Session journal for 2026-12-25: job application pipeline work + 518 GB backup-archive deletion incident, t3os VM 215 trial, Opus 5.6 bot, Hermes v1.1.1 upgrade plan, all crons green.",
+  "highlights": [
+   "Job application pipeline work — details stay in the vault.",
+   "Incident to remember: a `vz*` glob in `rm -f` wiped the whole `/tank/backups/dump` set (518 GB); live data fine, archives rebuilt, and `/tank/backups` now keeps a daily sanoid snapshot as an undelete net.",
+   "t3os alpha trial is running on P520 VM 215 ([redacted], T3 on [redacted]); a new `opus` bot on Claude Opus 5.6 was built and verified; the Hermes v1.1.1 upgrade plan is written and waiting for a go.",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-24",
   "summary": "Session journal for 2026-12-24: Dreamshift PR #7864 merged + #7868 merged + iMessage request #7865, Dreamshift Watch cron, Mac mini disk cleanup 93%→85%, Dune on Kindle sync folder, all crons green.",
   "highlights": [
    "First merged Dreamshift contributions: PR #7864 (macOS mock-Keychain fix) and PR #7868 (Slack accent broadcast bug, issue #7699 closed), plus an iMessage-channel feature request (#7865) — and a Dreamshift Watch cron now tracks the repo every 30 minutes.",
    "Mac mini disk went from 93% to 85% used (30 GB free) by clearing Chrome code-sign clones and caches; the nightly restic backup now runs `--no-cache` so the cache doesn't come back.",
    "*Dune* is staged at `Literature/Dune - Frank Herbert.epub` in the Kindle sync folder — it lands on the next Wi-Fi sync.",
-   "Open: trip mode isn't armed for the Dec 24–27 Cancun trip; Spotify/TIDAL duplicate playlists still need `dedupe.py`."
+   "Open: trip mode isn't armed for the Dec 24–27 Cancun trip; Spotify/TIDAL duplicate playlists still need `dedupe.py`.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Closed this pass**: nothing new to close — the one open drift (Ayumad Mobile ticked on Apple Reminders 20:30) was boarded last night across TODO Master, Completed Tasks and the Kanban card, and today's task surfaces agree with the vault (trip-mode task mirrored on Google + Apple).",
+   "**Verified clean**: vault validator 712 notes, 0 invalid / unresolved / ambiguous / duplicate groups, 2 reviews due; reminders ↔ Google Tasks dry-run 0 actions planned; 1,609 cron runs in 24 h across 39 jobs with 0 failures and no failure incidents. One uncommitted path (`99 System/Reports/Vault Validation Report.md`) is left to the 15-minute vault sync.",
+   "Job application pipeline work — details stay in the vault."
   ]
  },
  {
