@@ -1,12 +1,27 @@
 [
  {
+  "date": "2026-12-26",
+  "summary": "Session journal for 2026-12-26: Hermes v1.1.1 restart loops fixed, Crosswalk revamp, 6 films added / 2 deleted on NAS, Letterboxd rule, all crons green.",
+  "highlights": [
+   "Hermes restart loops fixed: v1.1.1 collided with local patch #3 (conflict markers in `sessions.py`, 339 failed boots) and the update worker ran as a launchctl keepalive (957 reruns) — both fixed, patch apply script hardened, worker now one-shot.",
+   "Crosswalk is now a real conversation: every eligible post runs a tool-free Hermes turn with thread-preserving replies on the same section (skill v2.0.0).",
+   "Media: 7 films imported to Radarr/Jellyfin (The Last Emperor + six classics); Kill Bill Vol. 1 and Merry Christmas, Mr. Lawrence deleted; Letterboxd logging queued behind a browser sign-in.",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-25",
   "summary": "Session journal for 2026-12-25: job application pipeline work + 518 GB backup-archive deletion incident, t3os VM 215 trial, Opus 5.6 bot, Hermes v1.1.1 upgrade plan, all crons green.",
   "highlights": [
    "Job application pipeline work — details stay in the vault.",
    "Incident to remember: a `vz*` glob in `rm -f` wiped the whole `/tank/backups/dump` set (518 GB); live data fine, archives rebuilt, and `/tank/backups` now keeps a daily sanoid snapshot as an undelete net.",
    "t3os alpha trial is running on P520 VM 215 ([redacted], T3 on [redacted]); a new `opus` bot on Claude Opus 5.6 was built and verified; the Hermes v1.1.1 upgrade plan is written and waiting for a go.",
-   "Job application pipeline work — details stay in the vault."
+   "Job application pipeline work — details stay in the vault.",
+   "**Session sweep (11 stores, 24 h):** 5 real threads — P520 in-place optimization, Opus 5.6 bot, iPhone Hermes app, three astra consultations, Photon chat. The Last Emperor (1987) is downloading to Radarr/4K with a zero-token watchdog — self-resolving, not a task.",
+   "**Filed 3 (all Tech, all mirrored Google + Apple, `created->Apple` confirmed):** iPhone Hermes app (Tailscale on + sign in) in TODO Master Quick; Hermes v1.1.1 upgrade (\"say go\") and the P520 reboot/HDMI boot-order test (\"say go\") in the Agent queue. Sync dry-run after: `0 action(s) planned`.",
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Nothing closed:** no stale cron incidents (0 recorded), vault validator clean at 715 notes (0 invalid / 0 unresolved / 0 ambiguous, 2 reviews due), disk 87% with 31.9 GB free, 1,611 cron runs in 24 h with 0 failures."
   ]
  },
  {
