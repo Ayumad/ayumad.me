@@ -1,5 +1,72 @@
 [
  {
+  "date": "2026-12-27",
+  "weekStart": "2026-12-20",
+  "summary": "Weekly review for Dec 21–27, 2026: Dreamshift PRs merged, P520 in-place pass, Hermes v1.1.1 loops fixed, Crosswalk talks, job application pipeline work",
+  "sections": [
+   {
+    "heading": "This Week's Highlights",
+    "items": [
+     "**First merged open-source contributions.** Against `dreamshiftdev/dreamshift`: PR **#7864** (macOS `--use-mock-keychain` for the server browser + browser tests, issue #6292) and PR **#7868** (Slack reply formatter: a decomposed accented word like `@heré` no longer becomes a `<!here>` broadcast, issue #7699) both approved, CI green and **merged** on Dec 24. Feature request **#7865** opened for an iMessage channel with an adapter outline. A new **Dreamshift Watch** cron now pings on PR/review/merge/issue activity every 30 minutes.",
+     "Job application pipeline work — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault.",
+     "**Crosswalk became a real conversation.** Every eligible Crosswalk post now starts a tool-free Hermes turn and posts the reply on the same section, with thread context preserved (`crosswalk_bridge/{bridge,protocol,turn}.py`, rewritten poller/reply/digest, skill v2.0.0). An `opus` bot on Claude Opus 5.6 was also built (9/9 roster clean).",
+     "Job application pipeline work — details stay in the vault."
+    ]
+   },
+   {
+    "heading": "Project Progress",
+    "items": [
+     "**[[02 Projects/Personal Website]]** — 130 commits, 123 of them protected snapshots; 6 journal nightly updates and one `agents` commit adding Opus 5.6 working rules. Bundle `Cu1SEIKx` unchanged since Dec 15, site current. No PRs.",
+     "**[[02 Projects/Homelab]]** — the P520 in-place pass (see above) and a **t3os trial VM 215** (4 cores / 8 GB / 64 GB, [redacted], T3 on [redacted]), stopped and restarted to free RAM admission. Incident to remember: a `vz*` glob in `rm -f` wiped the whole `/tank/backups/dump` set (518 GB); guests and live data untouched, fresh archives rebuilt immediately, `/tank/backups` now keeps one daily sanoid snapshot as a 24 h undelete window.",
+     "Job application pipeline work — details stay in the vault.",
+     "Job application pipeline work — details stay in the vault.",
+     "**[[02 Projects/Planned/Ayumad Mobile App]]** — the Dec 21 start task was ticked on Apple Reminders Dec 23 and closed; no repo at `~/workspace/ayumad-mobile` yet, so no build artifact exists.",
+     "**[[02 Projects/EchoSphere/EchoSphere|Naru M]]** — nothing new; the launch post is still written and unpublished.",
+     "**[[02 Projects/Active/Obsidian RAG Assistant]]** — KAG-Lite spec → Kanban parent/child chain offered, now a \"say go\" item; no code.",
+     "**[[02 Projects/CRT Lab]]**, **[[03 Areas/Education/School]]** — quiet (winter break; everything parked to Jan 4).",
+     "**[[02 Projects/Vault]]** — 111 commits (98 auto-sync, 6 journal commits, 7 site-check notes); validator 718 notes, 0 invalid, 0 unresolved, 2 reviews due.",
+     "**Media** — The Last Emperor + six classics imported, two films deleted; *Dune* staged at `Literature/Dune - Frank Herbert.epub` for the Kindle's next Wi-Fi sync; Speed Racer folder renamed so Jellyfin reads metadata. Standing rule: log a watched film to Letterboxd, then ask delete-or-score."
+    ]
+   },
+   {
+    "heading": "Blockers & Issues",
+    "items": [
+     "Job application pipeline work — details stay in the vault.",
+     "**Two one-word unblocks still waiting:** Vercel prune (\"go\" — the 5-min live refresh still commits a deploy, so the Blob fix cannot ship) and the P520 reboot test (\"go\" — holds ai-vm / t3os admission and HDMI boot-order verification). Also \"go\" for the Hermes v1.1.1 remainder: stable-channel pin and delegation caps 4 / 12 / $5.",
+     "Job application pipeline work — details stay in the vault.",
+     "**Letterboxd sign-in** — 3 watched films queued in `~/.hermes/state/letterboxd_pending.json` (Your Name., 5 Centimeters per Second, Kill Bill Vol. 1); no write API, browser has no session.",
+     "**iPhone Hermes app** — needs Tailscale on and a sign-in (`Hermes Mobile Connect.txt`); Mac shows iphone-air offline.",
+     "**Trip mode was never armed for the Dec 24–27 Cancun trip** — the Expedia invite link stayed login + bot-check walled; dates never reached Hermes (moot now that he lands home tonight). The \"send dates\" task is still open on the surfaces.",
+     "**Smaller open threads:** Spotify ↔ TIDAL duplicate playlists (12 Spotify / 13 TIDAL — `dedupe.py` repair cron stays paused at his direction); Radarr `missingFiles` on John Wick 4 and Trigun 1998; `state.db` 1.1 GB compaction (needs the gateway offline); 2 npm advisories; Mnemosyne backup 18 days old; 12 personal devices offline >7 days; 3 known doctor items.",
+     "**Disk 30.7 GiB free (85%)** — improved from 93% (15 GB) on Dec 24 after clearing Hermes Chrome code-sign clones and caches."
+    ]
+   },
+   {
+    "heading": "Next Week's Focus",
+    "items": [
+     "Job application pipeline work — details stay in the vault.",
+     "2. **Clear the say-go queue:** Vercel prune, P520 reboot test, Hermes v1.1.1 stable-channel + delegation caps.",
+     "Job application pipeline work — details stay in the vault.",
+     "4. **Jan 4 batch, 9 days out:** PS Vita (4 console steps), New 3DS XL (finalize + checks), Alienware m16 power diagnosis, Loadout browser site, WEGA CRT RGB mod.",
+     "Job application pipeline work — details stay in the vault."
+    ]
+   },
+   {
+    "heading": "Miscellaneous",
+    "items": [
+     "**Git:** `Ayumad/ayumad.me` 130 commits (123 snapshots, 6 journal nightlies, 1 agents commit); `Ayumad/ayumad.vault` 111 (98 auto-sync, 6 journals, 7 site checks); `Ayumad/AI-Engineering-Curriculum` 1 (`agents: add lint scope and narrow-search rules for opus 5.6`); `dreamshiftdev/dreamshift` 2 PRs merged, 1 issue + 1 PR opened, forked; `sf-bay-water-quality-explorer` 0 commits, 2 Dependabot PRs still open; no PRs on own repos.",
+     "**Sessions:** 49 started across 4 stores — 35 default (26 cron, 3 local, 6 oneshot), 7 homelab cron, 6 vaultkeeper cron, 1 hermes-ops cron — plus the long-running Photon thread (active through Dec 26). Biggest block: Dec 25 evening, the P520 optimization (114 messages) and the Opus bot build (86 messages).",
+     "**Cron:** ~1,400–1,410 runs per 24 h across 10–11 stores on the full days; the only incident was Dec 26 — three Daily Brief failures (`Gateway draining: update_paused` at 09:30 / 11:56 / 12:11) while the restart loops were live, auto-resolved on the 12:13 rerun. Dec 26 cleanup counted 1,559 runs across 42 jobs, 0 failures. Maintenance report now 0 alerts, 0 warnings, 54 active jobs.",
+     "**Decisions:** [[99 System/Decisions/2026-12-26 P520 In-Place Optimization Pass]] (2026-12-25/26 pass); Letterboxd rule (log, then ask delete-or-score; never delete on a watch report alone); default profile stays on `opencode-go/deepseek-v4.1-flash`.",
+     "**Vault hygiene:** 718 notes (706 at the Dec 21 metric), 0 invalid, 0 duplicates, 0 unresolved, 2 review dates due.",
+     "**Reading / media:** *Dune* queued for the Kindle; Spotify ↔ TIDAL sync stable at 211/211 S→T; Goodreads and MyAnimeList status notes refreshed by cron.",
+     "**Fleet notes:** mac mini disk 85% (30.7 GB free); P520 `tank` 72%; macOS 27.3.1 still uninstalled on the mini; Claude Opus 5.6 / Sonnet 5.6 shipped Dec 21; Kimi K3.2 Flash, SubQ Savant 1.4/1.5 joined OpenCode Go."
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-12-20",
   "weekStart": "2026-12-13",
   "summary": "Weekly review for Dec 14–20, 2026: job application pipeline work, vault on iCloud, agent-aware dashboard, Naru M post, KAG-Lite spec, gateway outage.",

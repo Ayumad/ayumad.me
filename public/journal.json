@@ -1,12 +1,28 @@
 [
  {
+  "date": "2026-12-27",
+  "summary": "Session journal for 2026-12-27: Dreamshift iMessage bridge PR #8486 + 4 feature requests, Hermes desktop traffic-light plugin, job application pipeline work; crons all green.",
+  "highlights": [
+   "Dreamshift iMessage bridge went from issue to PR #8486 in one afternoon: implemented in T3, two independent AI reviews caught 13 issues (wrong Messages bundle ID the blocker), CI's translation miss fixed in 43e7a3a; four new feature requests filed (#8473–8476).",
+   "Job application pipeline work — details stay in the vault.",
+   "Hermes desktop traffic-light composer button plugin built and mock-tested at `~/.hermes/desktop-plugins/traffic-light-button`; needs the Hermes app window to verify live.",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-26",
   "summary": "Session journal for 2026-12-26: Hermes v1.1.1 restart loops fixed, Crosswalk revamp, 6 films added / 2 deleted on NAS, Letterboxd rule, all crons green.",
   "highlights": [
    "Hermes restart loops fixed: v1.1.1 collided with local patch #3 (conflict markers in `sessions.py`, 339 failed boots) and the update worker ran as a launchctl keepalive (957 reruns) — both fixed, patch apply script hardened, worker now one-shot.",
    "Crosswalk is now a real conversation: every eligible post runs a tool-free Hermes turn with thread-preserving replies on the same section (skill v2.0.0).",
    "Media: 7 films imported to Radarr/Jellyfin (The Last Emperor + six classics); Kill Bill Vol. 1 and Merry Christmas, Mr. Lawrence deleted; Letterboxd logging queued behind a browser sign-in.",
-   "Job application pipeline work — details stay in the vault."
+   "Job application pipeline work — details stay in the vault.",
+   "**Session sweep (11 stores, 24 h):** 7 sessions — the two gateway restart loops (fixed in the afternoon thread: 339 failed boots from the patch-3 conflict, plus the auto-update keepalive's 957 reruns), the Crosswalk conversation revamp, the film add/delete pass, and the journal deploy. Nothing new left open beyond what is below.",
+   "**Retitled in place:** the Hermes v1.1.1 task no longer says \"plan written and unexecuted\" — the upgrade landed via the 04:01 auto-update (`hermes --version` → `v1.1.1+1.g41c0994`, patch 0003 regenerated, patch re-apply cron resumed). What survives of the plan is the stable-channel pin and delegation caps 4 / 12 / $5 (`config.yaml` still has none of those keys). Google renamed + `updated->Apple` confirmed.",
+   "**Filed 1 (Tech, Google + Apple, `created->Apple` confirmed):** Letterboxd sign-in (blocks logging the 3 watched films in `~/.hermes/state/letterboxd_pending.json` — no write API, agent browser has no session) in TODO Master Quick. Sync dry-run after: `0 action(s) planned`.",
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Nothing closed:** the day's only cron incident (Daily Brief, `Gateway draining: update_paused` at 12:11) had already resolved on the 12:13 rerun; 1,559 runs across 42 jobs in 24 h with 0 failures; vault validator clean; disk 88% with 30.3 GB free."
   ]
  },
  {
