@@ -17,6 +17,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && 2 || 1 }}
+
+      # Keep the build's dashboard checks. Only omit browser work for the
+      # publisher's exact pair of modifications on a single-parent push.
+      - name: Identify snapshot-only pushes
+        id: scope
+        if: github.event_name == 'push' && github.event.forced == false
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] &&
+             [[ "$(git rev-list -1 --parents HEAD)" == "$GITHUB_SHA $BEFORE" ]] &&
+             git diff --no-renames --name-status -z "$BEFORE" HEAD > "$RUNNER_TEMP/paths.bin" &&
+             printf 'M\0public/dashboard-summary.json\0M\0server/dashboard/snapshot.enc.json\0' |
+               cmp -s - "$RUNNER_TEMP/paths.bin"; then
+            echo 'snapshot=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -32,16 +51,22 @@ jobs:
           # times out on runners, failing CI before a single test runs.
           ONNXRUNTIME_NODE_INSTALL: skip
 
+      - name: Build and verify dashboard privacy
+        if: steps.scope.outputs.snapshot == 'true'
+        run: npm run build
+
       - name: Install Playwright browsers
+        if: steps.scope.outputs.snapshot != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Run end-to-end tests
+        if: steps.scope.outputs.snapshot != 'true'
         run: npm run test:e2e
         env:
           CI: true
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.snapshot != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
