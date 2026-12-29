@@ -1,5 +1,15 @@
 [
  {
+  "date": "2026-12-28",
+  "summary": "Session journal for 2026-12-28: RetroPie redesign consults (Astra + Opus) + 240p themes, 6 Pokémon ROM hacks installed on NAS/RetroPie/Nova, Nova save conflict fixed, Dreamshift #8486 trimmed; crons green.",
+  "highlights": [
+   "Both independent consults agreed the RetroPie box's biggest gap is **no real 240p** — everything runs at 480i today; the 30-day roadmap (Samba lockdown, 240p recipe, PSX repair, 13.6 GB free) is in the consult note.",
+   "Six Pokémon ROM hacks went end-to-end — NAS → RetroPie → Nova, md5-verified — and a Syncthing save conflict was resolved in the Nova's favour.",
+   "Dreamshift PR #8486 trimmed to 6 safety tests and rebased: CI green, waiting on the maintainer.",
+   "Blocked: Claude Code OAuth token expired — the Claude plan login is waiting on a code before Opus can run off the subscription."
+  ]
+ },
+ {
   "date": "2026-12-27",
   "summary": "Session journal for 2026-12-27: Dreamshift iMessage bridge PR #8486 + 4 feature requests, Hermes desktop traffic-light plugin, job application pipeline work; crons all green.",
   "highlights": [
