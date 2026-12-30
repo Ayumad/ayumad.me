@@ -1,12 +1,30 @@
 [
  {
+  "date": "2026-12-29",
+  "summary": "Session journal for 2026-12-29: iCloud vault eviction fixed (Keep Downloaded pin), Hermes audit (lapsed Anthropic OAuth → haiku fallback, stale checkpoint lock), Notion rebuild consult, Mario Kart Wii + Retro Rewind on Nova, Galaxy S26 debloat + Droid Deck; crons green.",
+  "highlights": [
+   "Vault iCloud eviction (432 files, `.git` included) fixed and prevented — folder-level Keep Downloaded pin plus a guard that heals `.git`/`.stignore` before alerting.",
+   "Audit surfaced two silent degradations: the premium model lane has been serving haiku since the Anthropic OAuth lapsed Dec 27, and a stale checkpoint lock has disabled undo snapshots. Both fixes are one command each, awaiting his go.",
+   "Nova now runs Mario Kart Wii + Retro Rewind 6 with live GameCube-pad input; S26 is debloated and on Droid Deck 0.9.1, waiting on an unlocked screen to finish its runtime.",
+   "Codex session on Mac storage: SanDisk SSD reconnected, Ollama test re-run with permission pre-granted, unfinished Gemma copy being removed."
+  ]
+ },
+ {
   "date": "2026-12-28",
   "summary": "Session journal for 2026-12-28: RetroPie redesign consults (Astra + Opus) + 240p themes, 6 Pokémon ROM hacks installed on NAS/RetroPie/Nova, Nova save conflict fixed, Dreamshift #8486 trimmed; crons green.",
   "highlights": [
    "Both independent consults agreed the RetroPie box's biggest gap is **no real 240p** — everything runs at 480i today; the 30-day roadmap (Samba lockdown, 240p recipe, PSX repair, 13.6 GB free) is in the consult note.",
    "Six Pokémon ROM hacks went end-to-end — NAS → RetroPie → Nova, md5-verified — and a Syncthing save conflict was resolved in the Nova's favour.",
    "Dreamshift PR #8486 trimmed to 6 safety tests and rebased: CI green, waiting on the maintainer.",
-   "Blocked: Claude Code OAuth token expired — the Claude plan login is waiting on a code before Opus can run off the subscription."
+   "Blocked: Claude Code OAuth token expired — the Claude plan login is waiting on a code before Opus can run off the subscription.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Filed for Ayush (all three surfaces).** Claude Code OAuth login: `claude auth login --claudeai` has been sitting at \"Paste code here\" since 20:48, so the `opus56` alias still falls back to OpenRouter instead of the $20 Claude plan. Google Tasks Tech + Apple Reminders twin created, line added to the Blockers section of TODO Master.",
+   "**False alarm checked, nothing to restore.** The \"P520 nightly ai-window cron is missing\" note from the 03:17 Photon turn is deliberate: the 2026-12-25 P520 optimization removed the cron and rewrote the GPU hook (flock, 90 s park, 48 GiB admission cap). Root crontab is empty by design, kiosk-vm 203 `onboot 1`, ai-vm 200 `onboot 0`, kiosk-paused marker gone.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Re-ran the interrupted 23:00 job.** Its run lost fire-claim ownership at 23:06 (\"stale result was discarded\"); the stale incident was acknowledged. All of its work (Nova tail closed, Claude login blocker filed) had already landed before the interrupt.",
+   "**Corrected the Claude Code login blocker.** The 20:48 `claude auth login --claudeai` process is gone (no process at 23:25) and `~/.claude/.credentials.json` is still dated Dec 27 08:00, so the \"waiting at Paste code here\" wording was false. TODO Master Blockers line rewritten and the Google Tasks Tech title retitled to say re-run it; `reminders_gtasks_sync.py` logged `updated->Apple`, dry-run `0 action(s) planned`.",
+   "**Session sweep, no new tasks.** Today's asks are either already tracked (Naru M LinkedIn post, Nova on-device items, RetroPie roadmap in the project note) or were answered in-session (T480 vs P520). Nova is off ADB again, so its remaining proposed ES-DE polish (DefaultSortOrder, update nag) is optional and stays unfiled.",
+   "Job application pipeline work — details stay in the vault."
   ]
  },
  {
