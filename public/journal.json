@@ -1,12 +1,26 @@
 [
  {
+  "date": "2026-12-30",
+  "summary": "Session journal for 2026-12-30: False Memory 2020 special transcoded for CRT, kiosk on, survey submitted, AI NAS doc search built (126 docs / 76,952 chunks); crons green.",
+  "highlights": [
+   "The AI NAS idea is now real here: local search over 126 NAS documents (76,952 chunks) on the existing vault RAG stack, in ~5 minutes of build time — the campaign-style \"AI NAS\" box, minus the purchase.",
+   "CRT shelf is complete: False Memory (2020) special transcoded to 8-bit H.264 because the CRT can't decode 10-bit HEVC; channel catalog rebuilt, day schedule restored.",
+   "Job application pipeline work — details stay in the vault.",
+   "Kiosk is back on (VM 203 + RTX 3060); crons clean all day — 0 failed runs."
+  ]
+ },
+ {
   "date": "2026-12-29",
   "summary": "Session journal for 2026-12-29: iCloud vault eviction fixed (Keep Downloaded pin), Hermes audit (lapsed Anthropic OAuth → haiku fallback, stale checkpoint lock), Notion rebuild consult, Mario Kart Wii + Retro Rewind on Nova, Galaxy S26 debloat + Droid Deck; crons green.",
   "highlights": [
    "Vault iCloud eviction (432 files, `.git` included) fixed and prevented — folder-level Keep Downloaded pin plus a guard that heals `.git`/`.stignore` before alerting.",
    "Audit surfaced two silent degradations: the premium model lane has been serving haiku since the Anthropic OAuth lapsed Dec 27, and a stale checkpoint lock has disabled undo snapshots. Both fixes are one command each, awaiting his go.",
    "Nova now runs Mario Kart Wii + Retro Rewind 6 with live GameCube-pad input; S26 is debloated and on Droid Deck 0.9.1, waiting on an unlocked screen to finish its runtime.",
-   "Codex session on Mac storage: SanDisk SSD reconnected, Ollama test re-run with permission pre-granted, unfinished Gemma copy being removed."
+   "Codex session on Mac storage: SanDisk SSD reconnected, Ollama test re-run with permission pre-granted, unfinished Gemma copy being removed.",
+   "**Closed**: moved the stale 0-byte checkpoint lock `~/.hermes/checkpoints/store/indexes/df0f2badcd1d8f87.lock` to `/tmp/df0f2badcd1d8f87.lock.stale-20261229` (no git process held it — `pgrep -x git` empty). Re-ran the manager's own `git add -A` against the vault checkpoint index: `add_rc=0`, lock released, and no `checkpoint_manager` error in `agent.log` since 17:25. Vault undo snapshots are unblocked; audit note §2 updated with the evidence.",
+   "**Filed 2 tasks** on Google Tasks `Tech` + Apple Reminders (sync log: two `created->Apple` lines, dry-run `0 action(s) planned`) and in TODO Master — Blockers: *Galaxy S26 — unlock and leave Droid Deck open* (Droid Deck runtime install paused at 69% since 17:25; the phone was off ADB at 23:01); Agent queue: *Hermes audit — safe cleanup set* (session prune, 21 skill updates, Post Digest pin, 4 paused cron jobs).",
+   "**Not fixed**: the rest of the audit needs Ayush — 90-day prune on 123 stale open sessions, skill hub updates, `opus` profile / model dedupe, doc drift, and the Claude Code OAuth re-login; the Droid Deck runtime still waits on an unlocked screen.",
+   "**Cron**: the one failing job today is the vault auto-sync 13:25 record (\"scheduler restarted after this execution's owner exited\"), recovered — auto-sync kept committing through 20:03. No cron incidents recorded; 1,595 runs in 24 h."
   ]
  },
  {
