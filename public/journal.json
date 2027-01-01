@@ -1,12 +1,26 @@
 [
  {
+  "date": "2026-12-31",
+  "summary": "Session journal for 2026-12-31: Kodi on RetroPie fixed (usemmal off + kernel rollback to 5.4.83), kiosk nightly sleep 00:30–07:30, job application pipeline work; crons green.",
+  "highlights": [
+   "Kodi on the CRT box works again: `usemmal` off for mpeg2/h264, and the real bug — a Pi kernel 5.10 + Kodi 18.7 HEVC hardware-decode stop-hang — fixed by rolling back to kernel 5.4.83, with a rollback copy of the 5.10 boot files kept on the Pi.",
+   "Kiosk-vm 203 is dark during sleep hours (00:30–07:30 nightly, wake at 07:30, reboot-safe).",
+   "Everything else green: 0 failed cron runs, 0 maintenance alerts, 45 GiB free; vault validator clean (729 notes).",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-30",
   "summary": "Session journal for 2026-12-30: False Memory 2020 special transcoded for CRT, kiosk on, survey submitted, AI NAS doc search built (126 docs / 76,952 chunks); crons green.",
   "highlights": [
    "The AI NAS idea is now real here: local search over 126 NAS documents (76,952 chunks) on the existing vault RAG stack, in ~5 minutes of build time — the campaign-style \"AI NAS\" box, minus the purchase.",
    "CRT shelf is complete: False Memory (2020) special transcoded to 8-bit H.264 because the CRT can't decode 10-bit HEVC; channel catalog rebuilt, day schedule restored.",
    "Job application pipeline work — details stay in the vault.",
-   "Kiosk is back on (VM 203 + RTX 3060); crons clean all day — 0 failed runs."
+   "Kiosk is back on (VM 203 + RTX 3060); crons clean all day — 0 failed runs.",
+   "**Closed**: the AI NAS build's open thread — the daily `nas-doc-index.sh` cron is scheduled now. New job `e5e63861dd81` \"NAS doc index refresh\", `20 4 * * *`, `--no-agent` (zero LLM cost, stdout silent on success), deliver `photon` so a failure line reaches Ayush. Verified the wrapper by hand: exit 0, empty stdout, log shows 126 docs / 76,952 chunks, 1 new chunk embedded, 16 s.",
+   "Job application pipeline work — details stay in the vault.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Cron**: 1,529 runs / 24 h across 41 jobs; the only failing record is Dashboard Live Refresh 1/216 (\"scheduler restarted after this execution's owner exited\") — a restart artifact, self-recovered; no incidents recorded. Vault validator clean: 729 notes, all counters 0 (3 reviews due)."
   ]
  },
  {
