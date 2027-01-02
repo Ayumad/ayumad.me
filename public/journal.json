@@ -1,11 +1,26 @@
 [
  {
+  "date": "2027-01-01",
+  "summary": "Session journal for 2027-01-01: Hermes canary update staged (restart pending), AI-Engineering wiki review (8 notes verified, 16 claims fixed), Dreamshift #9322/#9323, Odin 2 $200 skip; crons green.",
+  "highlights": [
+   "Hermes is updated on disk to canary `bbc16afe85ce` + local patches (`v1.1.2+6653.gaf6df37`) with the three self-improvement features — but the gateway is still running yesterday's process, so the restart from Terminal is the one thing left; the patch-re-apply cron stays paused until then.",
+   "Dreamshift day: #9324 fixed upstream, #9322 merged (PR #9328), #9323 in PR #9330 (green CI, waiting on a maintainer call).",
+   "AI-Engineering wiki got a real pass: 8 notes re-verified against sources, 16 claims corrected; 39 notes still unverified.",
+   "Job application pipeline work — details stay in the vault."
+  ]
+ },
+ {
   "date": "2026-12-31",
   "summary": "Session journal for 2026-12-31: Kodi on RetroPie fixed (usemmal off + kernel rollback to 5.4.83), kiosk nightly sleep 00:30–07:30, job application pipeline work; crons green.",
   "highlights": [
    "Kodi on the CRT box works again: `usemmal` off for mpeg2/h264, and the real bug — a Pi kernel 5.10 + Kodi 18.7 HEVC hardware-decode stop-hang — fixed by rolling back to kernel 5.4.83, with a rollback copy of the 5.10 boot files kept on the Pi.",
    "Kiosk-vm 203 is dark during sleep hours (00:30–07:30 nightly, wake at 07:30, reboot-safe).",
    "Everything else green: 0 failed cron runs, 0 maintenance alerts, 45 GiB free; vault validator clean (729 notes).",
+   "Job application pipeline work — details stay in the vault.",
+   "**Closed:** nothing new to repair — the day's two real fixes (Kodi on the RetroPie, kiosk nightly sleep) were verified before this pass started. Vault validator clean at 730 notes (all counters 0); cron 0 failures, 0 incidents; disk 51.2 GB free.",
+   "Job application pipeline work — details stay in the vault.",
+   "**Filed 1 task** (Google Tasks Tech → Apple twin via sync): RetroPie Pi card is 95 % full (6.2 G) — archive `[archive]` + `[archive]` (14.7 GB) to the NAS, then PSX bin/cue → CHD; the delete half needs his OK. Mirrored as a TODO Master hands-on line with the project link.",
+   "**Not fixed:** 1 uncommitted path (`99 System/Reports/Vault Validation Report.md`) left for the 15-min vault sync.",
    "Job application pipeline work — details stay in the vault."
   ]
  },
